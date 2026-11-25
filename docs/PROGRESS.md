@@ -10,7 +10,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | 3 | Connections panel, schema tree | done | 2026-11-25 | phase 3 | Password via env var or prompt; set_config read-only bypass closed |
 | 4 | Editor, run query, result grid | done | 2026-11-25 | phase 4 | Editor is `ratatui-textarea` (tui-textarea does not support ratatui 0.30) |
 | 5a | Built-in completion | done | 2026-11-25 | phase 5a | No CTE/subquery aliases, no column types in popup |
-| 5b | LSP (`sqls`) completion | done | 2026-11-25 | phase 5b | Verified against a fake server only; real `sqls` not installed |
+| 5b | LSP (`sqls`) completion | done | 2026-11-25 | phase 5b | Works against real sqls v0.2.48 on Postgres (in Docker); MySQL only probed outside the app |
 | 6 | Connection form, keyring, history, CSV | done | 2026-11-25 | phase 6 | TLS now libpq semantics + `verify-full`; history key is F2 |
 | 7 | CI, release binaries, README | done | 2026-11-25 | phase 7 | Workflows never run (no remote); no LICENSE chosen |
 
@@ -22,7 +22,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | G2 Connections incl. read-only | done, tested against Postgres 17 and MySQL 8.4 in Docker |
 | G3 Schema browser | done, tested against both databases |
 | G4 Queries | done, tested against both databases |
-| G5 Autocompletion | built-in: done and tested. `sqls` LSP: built, tested against a fake server only |
+| G5 Autocompletion | built-in: done and tested. `sqls` LSP: works against real sqls v0.2.48 on Postgres in the app; MySQL not tried in the app |
 | G6 Mouse | done in unit tests (hit-testing, clicks, wheel); not tried with a real mouse |
 | G7 Linux + Windows | Windows: builds, tests pass, app launches. Linux: build + unit tests passed once in a container; CI not yet run |
 
@@ -63,7 +63,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 
 - Use the app by hand in a real terminal (typing, mouse, Ctrl-Space, OSC 52 copy) — only
   automated tests and a look at the rendered screen so far.
-- Install `sqls` and check the LSP completion source against it.
+- Try `sqls` on your own machine and against MySQL (verified in Docker against Postgres only).
 - Add a git remote and see the CI and release workflows run.
 - Pick a license (no LICENSE file, no `license` field in Cargo.toml).
 - Linux: try with a real Secret Service keyring.
@@ -77,3 +77,10 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   "1 rows affected", keyring note cut off before its useful part. Still open: index/foreign-key
   text clipped in the 30%-wide schema panel (no horizontal scroll); help popup fills a 34-row
   screen; Esc followed instantly by a key is read as Alt+key (terminal behaviour).
+- 2026-11-25: LSP video docs/screenshots/lsp-completion.mp4/.gif (regenerate:
+  `pwsh docs/screenshots/make.ps1 -Video`). Real sqls v0.2.48, built from source in the
+  screenshot image, worked with the client unchanged (Postgres, TLS `prefer`). Only code change:
+  the popup now shows sqls's `detail` text. Found: sqls gives nothing after an alias of a
+  schema-qualified table or a CTE (built-in engine covers the first); sqls items equal to
+  built-in ones are dropped by the merge; if sqls cannot reach the database the status bar
+  still says `sqls` while it returns nothing (not fixed).

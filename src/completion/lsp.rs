@@ -381,7 +381,8 @@ fn item(v: &Value) -> Option<CompletionItem> {
     Some(CompletionItem {
         label: label.into(),
         kind,
-        detail: None,
+        // sqls's own detail ("schema", `column from "t"`) also marks its items in the popup.
+        detail: v.get("detail").and_then(Value::as_str).map(Into::into),
         insert_text: insert.into(),
         group: LSP_GROUP,
     })
@@ -624,6 +625,12 @@ mod tests {
                 s("public", ItemKind::Schema, "public"),
             ]
         );
+        let details: Vec<_> = items(json!([{ "label": "users", "kind": 7, "detail": "table" },
+            { "label": "id", "kind": 5 }]))
+        .into_iter()
+        .map(|i| i.detail)
+        .collect();
+        assert_eq!(details, [Some("table".into()), None]);
         assert!(items(json!([{ "label": "a", "kind": 14 }])).len() == 1);
         assert!(items(Value::Null).is_empty());
     }

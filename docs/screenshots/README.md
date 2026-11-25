@@ -31,6 +31,34 @@ emulator.
 | `14-add-connection` | Add-connection form, partly filled in |
 | `15-help` | Help popup (`?`) |
 
+## LSP completion video
+
+`lsp-completion.mp4` (and `lsp-completion.gif`, about 23 s) shows completion from the real
+[sqls](https://github.com/sqls-server/sqls) language server, v0.2.48, built from source
+(`go install github.com/sqls-server/sqls@v0.2.48`) in the first stage of `Dockerfile`. It
+lives at `/opt/sqls/sqls`, off PATH, so the still screenshots above keep built-in completion
+only; `lsp-video.sh` passes it to the app with `DBXCTR_SQLS`.
+
+The status bar says `connected to docker-pg · sqls` once sqls is running. Then
+`select table_name from information_schema.tables where table_schema = 'shop'` is typed one
+key at a time, and the schema, the table and the column are each picked from a popup. All
+three popups come from sqls only: the built-in engine leaves out system schemas such as
+`information_schema`, and the same keys without sqls show no popup at all. sqls items carry
+sqls's own detail text (`schema`, `table`, `column from "tables"`). Last, F5 runs the query
+and the result grid lists the four tables of `shop`.
+
+As with the stills, every step waits for the text it expects (and, before each accept, for
+the highlighted popup row) and the run fails on a timeout. One SVG frame is saved after each
+key and each wait; `frames.txt` gives each frame its duration (1.5 s on each popup), and
+ffmpeg turns them into the video. Frames go to `video-frames/` (gitignored).
+
+```
+docker compose up -d --wait
+pwsh docs/screenshots/make.ps1 -Video
+```
+
+Needs ffmpeg on PATH as well as Edge or Chrome. It does not touch the still screenshots.
+
 ## Regenerate
 
 On Windows, from the repo root, with the databases running:
@@ -40,7 +68,7 @@ docker compose up -d --wait
 pwsh docs/screenshots/make.ps1
 ```
 
-`make.ps1` builds the image from `Dockerfile` (rust:1-slim plus tmux and python3), runs
+`make.ps1` builds the image from `Dockerfile` (rust:1-slim plus tmux, python3 and sqls), runs
 `scenes.sh` in it on the `db-xctr_default` network (`-Network` to change it), and converts the
 SVGs to PNG with Edge or Chrome if one is installed (otherwise SVG only). The cargo registry
 and build output are kept in the Docker volumes `db-xctr-screenshots-cargo` and

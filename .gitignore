@@ -6,3 +6,6 @@
 # already existing elements were commented out
 
 #/target
+
+# Per-frame files of the LSP video (docs/screenshots/make.ps1 -Video)
+/docs/screenshots/video-frames/
