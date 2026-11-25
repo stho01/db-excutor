@@ -2,6 +2,10 @@
 name = "db-xctr"
 version = "0.1.0"
 edition = "2024"
+description = "Terminal database client for PostgreSQL and MySQL, inspired by DataGrip"
+readme = "README.md"
+keywords = ["tui", "database", "postgres", "mysql", "sql"]
+categories = ["command-line-utilities", "database"]
 
 [dependencies]
 anyhow = "1.0.105"
@@ -18,3 +22,7 @@ tokio = { version = "1.54.1", features = ["full"] }
 tokio-postgres = "0.7.18"
 tokio-postgres-rustls = { version = "0.14.0", features = ["webpki-roots"] }
 toml = "1.2.3"
+
+[profile.release]
+lto = "thin"
+strip = true

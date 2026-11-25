@@ -41,7 +41,8 @@ const HELP: &[&str] = &[
     "Up/Down j/k  move · Mouse: click, again: open",
     "F2           query history (any panel)",
     "? / Esc      toggle / close this help",
-    "q Ctrl-C     quit (not in editor) · Ctrl-Q: quit",
+    "q Ctrl-C     quit (not in editor) · Ctrl-C closes popups",
+    "Ctrl-Q       quit from anywhere",
     "",
     "Connections: Enter connect · d disconnect",
     "a / e / x    add / edit / delete",
@@ -515,7 +516,7 @@ mod tests {
             .collect();
         assert!(text.contains("jump to panel"));
         for s in [
-            "Ctrl-Q: quit",
+            "Ctrl-Q ",
             "cancel running query",
             "a / e / x",
             "Ctrl-T test",

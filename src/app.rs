@@ -1136,7 +1136,7 @@ impl App {
             KeyCode::Char('c') if ctrl => {
                 if self.running.is_some() {
                     self.cancel_query();
-                } else if self.focus != Panel::Editor {
+                } else if !self.close_topmost_popup() && self.focus != Panel::Editor {
                     self.quit = true;
                 }
                 return;
@@ -1220,6 +1220,23 @@ impl App {
             KeyCode::BackTab => self.focus = self.focus.prev(),
             code => self.panel_key(code),
         }
+    }
+
+    /// Closes the popup that is drawn on top (same order as `ui::draw`). False if none is open.
+    fn close_topmost_popup(&mut self) -> bool {
+        if self.dismiss_error() {
+            return true;
+        }
+        if self.password_prompt.take().is_some()
+            || self.confirm_delete.take().is_some()
+            || self.form.take().is_some()
+            || self.history_popup.take().is_some()
+            || self.export.take().is_some()
+            || self.cell_popup.take().is_some()
+        {
+            return true;
+        }
+        std::mem::take(&mut self.show_help)
     }
 
     fn popup_key(&mut self, code: KeyCode) {
@@ -2210,6 +2227,33 @@ pub mod tests {
         }
         let (mut app, _rx) = new_app();
         app.handle(ctrl('c'));
+        assert!(app.quit);
+    }
+
+    #[test]
+    fn ctrl_c_closes_popups_before_quitting() {
+        let (mut app, _rx) = new_app();
+        app.handle(key(KeyCode::Char('a')));
+        text(&mut app, "typed");
+        assert!(app.form.is_some());
+        app.handle(ctrl('c'));
+        assert!(app.form.is_none() && !app.quit);
+        app.handle(key(KeyCode::F(2)));
+        assert!(app.history_popup.is_some());
+        app.handle(ctrl('c'));
+        assert!(app.history_popup.is_none() && !app.quit);
+        app.show_help = true;
+        app.cell_popup = Some(("v".into(), 0));
+        app.handle(ctrl('c'));
+        assert!(app.cell_popup.is_none() && app.show_help && !app.quit);
+        app.handle(ctrl('c'));
+        assert!(!app.show_help && !app.quit);
+        // Nothing open: quits as before. Ctrl-Q quits even with a popup open.
+        app.handle(ctrl('c'));
+        assert!(app.quit);
+        let (mut app, _rx) = new_app();
+        app.handle(key(KeyCode::Char('a')));
+        app.handle(ctrl('q'));
         assert!(app.quit);
     }
 

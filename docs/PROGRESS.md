@@ -12,19 +12,19 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | 5a | Built-in completion | done | 2026-11-25 | phase 5a | No CTE/subquery aliases, no column types in popup |
 | 5b | LSP (`sqls`) completion | done | 2026-11-25 | phase 5b | Verified against a fake server only; real `sqls` not installed |
 | 6 | Connection form, keyring, history, CSV | done | 2026-11-25 | phase 6 | TLS now libpq semantics + `verify-full`; history key is F2 |
-| 7 | CI, release binaries, README | not started | | | |
+| 7 | CI, release binaries, README | done | 2026-11-25 | phase 7 | Workflows never run (no remote); no LICENSE chosen |
 
 ## Goal status
 
 | Goal | Status |
 |------|--------|
-| G1 Functional tool | not started |
-| G2 Connections incl. read-only | not started |
-| G3 Schema browser | not started |
-| G4 Queries | not started |
-| G5 Autocompletion | not started |
-| G6 Mouse | not started |
-| G7 Linux + Windows | not started |
+| G1 Functional tool | done in tests; interactive use in a real terminal not yet tried by a person |
+| G2 Connections incl. read-only | done, tested against Postgres 17 and MySQL 8.4 in Docker |
+| G3 Schema browser | done, tested against both databases |
+| G4 Queries | done, tested against both databases |
+| G5 Autocompletion | built-in: done and tested. `sqls` LSP: built, tested against a fake server only |
+| G6 Mouse | done in unit tests (hit-testing, clicks, wheel); not tried with a real mouse |
+| G7 Linux + Windows | Windows: builds, tests pass, app launches. Linux: build + unit tests passed once in a container; CI not yet run |
 
 ## Log
 
@@ -55,3 +55,15 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   `verify-full` verifies. TLS tested against self-signed certs on both databases. Linux build +
   unit tests passed in a rust:1-slim container (subagent's run, not repeated by orchestrator).
   Limits: popup text fields have no cursor movement; Ctrl-C with a popup open quits (fix in 7).
+- 2026-11-25: Phase 7 done; all planned phases complete. Checks run by orchestrator: fmt, clippy,
+  103 unit tests, integration tests with the CI skip list, release build (8.8 MB exe), release
+  binary launched in a real terminal (layout draws; quit restores the terminal).
+
+## Open items for the owner
+
+- Use the app by hand in a real terminal (typing, mouse, Ctrl-Space, OSC 52 copy) — only
+  automated tests and a look at the rendered screen so far.
+- Install `sqls` and check the LSP completion source against it.
+- Add a git remote and see the CI and release workflows run.
+- Pick a license (no LICENSE file, no `license` field in Cargo.toml).
+- Linux: try with a real Secret Service keyring.

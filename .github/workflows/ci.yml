@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo build
+      - run: cargo test
+
+  integration:
+    name: integration (databases)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Start Postgres and MySQL
+        run: docker compose up -d --wait
+      # real_keyring_round_trip needs an OS keyring (Secret Service), which the runner lacks.
+      - name: Integration tests
+        run: cargo test -- --ignored --skip real_keyring_round_trip
+      - name: Database logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop databases
+        if: always()
+        run: docker compose down -v
