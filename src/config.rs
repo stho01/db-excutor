@@ -12,14 +12,48 @@ pub enum DbKind {
     Mysql,
 }
 
-/// `Require` and `Prefer` verify the server certificate against the Mozilla roots.
+/// libpq semantics. `Prefer` and `Require` encrypt without checking the certificate (so
+/// self-signed servers work); only `VerifyFull` checks it against the Mozilla roots and the
+/// host name.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TlsMode {
     Disable,
+    /// TLS if the server offers it, else plaintext.
     #[default]
     Prefer,
+    /// TLS or fail.
     Require,
+    #[serde(rename = "verify-full")]
+    VerifyFull,
+}
+
+impl TlsMode {
+    pub const ALL: [TlsMode; 4] = [
+        TlsMode::Disable,
+        TlsMode::Prefer,
+        TlsMode::Require,
+        TlsMode::VerifyFull,
+    ];
+
+    /// The name used in connections.toml.
+    pub fn name(self) -> &'static str {
+        match self {
+            TlsMode::Disable => "disable",
+            TlsMode::Prefer => "prefer",
+            TlsMode::Require => "require",
+            TlsMode::VerifyFull => "verify-full",
+        }
+    }
+}
+
+impl DbKind {
+    pub fn default_port(self) -> u16 {
+        match self {
+            DbKind::Postgres => 5432,
+            DbKind::Mysql => 3306,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,10 +137,21 @@ mod tests {
                 read_only: false,
                 tls: TlsMode::Disable,
             },
+            ConnectionConfig {
+                name: "v".into(),
+                kind: DbKind::Postgres,
+                host: "db".into(),
+                port: 5432,
+                user: "u".into(),
+                database: None,
+                read_only: false,
+                tls: TlsMode::VerifyFull,
+            },
         ];
         save(&path, &conns).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(!text.contains("password"));
+        assert!(text.contains("tls = \"verify-full\""), "{text}");
         assert_eq!(load(&path).unwrap(), conns);
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }

@@ -27,14 +27,14 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
             .as_ref()
             .map_or("connections.toml".into(), |p| p.display().to_string());
         let mut lines = vec![
-            Line::from("No connections. Create").dark_gray(),
+            Line::from("No connections. Press a to add one, or create").dark_gray(),
             Line::from(path).yellow(),
             Line::from("like this:").dark_gray(),
         ];
         lines.extend(EXAMPLE.lines().map(Line::from));
         lines.push(
             Line::from(format!(
-                "Password: env {} or prompt",
+                "Password: env {}, keyring or prompt",
                 password_env("local-pg")
             ))
             .dark_gray(),

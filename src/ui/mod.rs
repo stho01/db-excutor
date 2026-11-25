@@ -1,5 +1,6 @@
 mod connections;
 pub mod grid;
+mod popups;
 mod results;
 mod schema;
 pub mod tree;
@@ -12,30 +13,45 @@ use ratatui::{
     widgets::{Block, Clear, Paragraph, Wrap},
 };
 
-use crate::app::{App, COMPLETION_ROWS, Panel, Status, password_env};
+use crate::app::{App, COMPLETION_ROWS, Panel, Status};
 
 fn status_hints(app: &App) -> &'static str {
     match app.focus {
         Panel::Editor if app.completion.is_some() => {
             "Enter/Tab: accept · Up/Down: choose · Esc: close list"
         }
-        Panel::Editor => "F5/Ctrl-R: run · Ctrl-Space: complete · Esc: leave editor · Ctrl-Q: quit",
-        Panel::Results => "Enter: view cell · y/Y: copy cell/row · ?: help · q: quit",
-        _ => "1-4/Tab: focus · Enter: open · F5: run · ?: help · q: quit",
+        Panel::Editor => {
+            "F5/Ctrl-R: run · Ctrl-Space: complete · F2: history · Esc: leave editor · Ctrl-Q: quit"
+        }
+        Panel::Results => {
+            "Enter: view cell · y/Y: copy cell/row · e: export CSV · F2: history · ?: help"
+        }
+        Panel::Connections => {
+            "Enter: connect · a/e/x: add/edit/delete · d: disconnect · F2: history · ?: help"
+        }
+        Panel::Schema => {
+            "Enter: open · r: reload · s: select rows · F2: history · ?: help · q: quit"
+        }
     }
 }
 
 const HELP: &[&str] = &[
     "1-4          jump to panel",
-    "Tab          next panel",
-    "Shift-Tab    previous panel",
-    "Up/Down j/k  move",
-    "Enter        connect / expand-collapse",
-    "d            disconnect",
-    "Right/Left   expand / collapse",
+    "Tab S-Tab    next / previous panel",
+    "Up/Down j/k  move · Mouse: click, again: open",
+    "F2           query history (any panel)",
+    "? / Esc      toggle / close this help",
+    "q Ctrl-C     quit (not in editor) · Ctrl-Q: quit",
+    "",
+    "Connections: Enter connect · d disconnect",
+    "a / e / x    add / edit / delete",
+    "  form: Tab/Up/Down field · Space toggle",
+    "  Enter save · Ctrl-T test · Esc cancel",
+    "  password prompt: Tab = save in keyring",
+    "Schema: Enter Right/Left  open / close",
     "r            reload schema node",
     "s            SELECT * from table, run it",
-    "Mouse        click: select, again: open",
+    "History      type to filter · Enter: insert",
     "",
     "Editor: keys are typed; Tab indents",
     "F5 Ctrl-R    run selection or statement",
@@ -52,14 +68,9 @@ const HELP: &[&str] = &[
     "g / G        first / last row",
     "Enter        show full cell value",
     "y / Y        copy cell / row (OSC 52)",
+    "e            export loaded rows as CSV",
     "Shift-wheel  scroll columns",
     "Esc Ctrl-C   cancel running query",
-    "",
-    "?            toggle this help",
-    "Esc          close help",
-    "q            quit (not in editor)",
-    "Ctrl-C       quit (not in editor)",
-    "Ctrl-Q       quit",
 ];
 
 /// Draws the whole screen and records panel areas on `app` for hit-testing.
@@ -98,18 +109,60 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     draw_editor(frame, inner(editor), app);
     results::draw(frame, inner(results), app);
 
-    draw_status(frame, status, app);
     if app.focus == Panel::Editor {
         draw_completion(frame, inner(editor), app);
     }
+    draw_status(frame, status, app);
 
-    if let Some(p) = &app.password_prompt {
-        draw_password(frame, frame.area(), app, p.index, p.input.chars().count());
-    } else if let Some((text, scroll)) = &app.cell_popup {
-        draw_cell(frame, frame.area(), text, *scroll);
-    } else if app.show_help {
-        draw_help(frame, frame.area());
+    let screen = frame.area();
+    app.modal_area = if let Some(p) = &app.password_prompt {
+        Some(popups::password(frame, screen, app, p))
+    } else if let Some(f) = &app.form {
+        Some(popups::form(frame, screen, f))
+    } else if let Some(i) = app.confirm_delete {
+        Some(popups::confirm_delete(
+            frame,
+            screen,
+            &app.connections[i].name,
+        ))
+    } else if let Some(mut h) = app.history_popup.take() {
+        let r = popups::history(frame, screen, app, &mut h);
+        app.history_popup = Some(h);
+        Some(r)
+    } else if let Some(x) = &app.export {
+        Some(popups::export(frame, screen, x))
+    } else {
+        if let Some((text, scroll)) = &app.cell_popup {
+            draw_cell(frame, screen, text, *scroll);
+        } else if app.show_help {
+            draw_help(frame, screen);
+        }
+        None
+    };
+    // Last, so nothing covers it; the next key or click closes it.
+    if let Status::Error(e) = &app.status
+        && error_needs_popup(e, app.status_width)
+    {
+        draw_error(frame, screen, e);
     }
+}
+
+/// Buttons on one line, one space apart.
+pub fn buttons(labels: &[&str]) -> Line<'static> {
+    Line::from(labels.join(" ")).bold()
+}
+
+/// Which of `buttons(labels)` is at column `dx` of its line.
+pub fn button_at(labels: &[&str], dx: u16) -> Option<usize> {
+    let mut x = 0;
+    for (i, l) in labels.iter().enumerate() {
+        let w = l.chars().count();
+        if (x..x + w).contains(&(dx as usize)) {
+            return Some(i);
+        }
+        x += w + 1;
+    }
+    None
 }
 
 /// The cursor is only shown while the editor has focus.
@@ -255,9 +308,6 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
                     .bold(),
                 area,
             );
-            if error_needs_popup(e, area.width) {
-                draw_error(frame, frame.area(), e);
-            }
             return;
         }
         _ if app.running.is_some() => {
@@ -307,23 +357,6 @@ fn draw_error(frame: &mut Frame, area: Rect, error: &str) {
     let height = (lines as u16 + 3).min(area.height);
     let r = popup(frame, area, width, height);
     frame.render_widget(text, r);
-}
-
-fn draw_password(frame: &mut Frame, area: Rect, app: &App, index: usize, len: usize) {
-    let name = &app.connections[index].name;
-    let lines = vec![
-        Line::from(format!("> {}", "*".repeat(len))),
-        Line::from(format!(
-            "Enter: connect · Esc: cancel · or set {}",
-            password_env(name)
-        ))
-        .dark_gray(),
-    ];
-    let r = popup(frame, area, area.width.saturating_sub(4).min(70), 4);
-    frame.render_widget(
-        Paragraph::new(lines).block(Block::bordered().title(format!("Password for {name}"))),
-        r,
-    );
 }
 
 /// In as many columns as a short terminal needs.
@@ -481,7 +514,48 @@ mod tests {
             .map(|p| buf[p].symbol().to_string())
             .collect();
         assert!(text.contains("jump to panel"));
-        assert!(text.contains("Ctrl-Q       quit"));
+        for s in [
+            "Ctrl-Q: quit",
+            "cancel running query",
+            "a / e / x",
+            "Ctrl-T test",
+            "F2",
+            "export loaded rows as CSV",
+        ] {
+            assert!(text.contains(s), "{s}");
+        }
+    }
+
+    #[test]
+    fn button_hit_testing() {
+        let b = ["[ Yes ]", "[ No ]"]; // "[ Yes ] [ No ]"
+        assert_eq!(button_at(&b, 0), Some(0));
+        assert_eq!(button_at(&b, 6), Some(0));
+        assert_eq!(button_at(&b, 7), None); // the gap
+        assert_eq!(button_at(&b, 8), Some(1));
+        assert_eq!(button_at(&b, 13), Some(1));
+        assert_eq!(button_at(&b, 14), None);
+    }
+
+    #[test]
+    fn error_popup_is_drawn_over_the_completion_list() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        app.focus = Panel::Editor;
+        app.editor.insert_str("\n".repeat(9)); // the list opens mid-screen
+        app.update_completion(true, true);
+        app.status = Status::Error(format!("{}\nsecond line", "e".repeat(70)));
+        let lines = screen(&mut app);
+        let r = app.completion.as_ref().unwrap().area.unwrap();
+        // The error box is centred; its title row must not be overwritten by the list.
+        let title = lines
+            .iter()
+            .position(|l| l.contains("Error · any key closes"))
+            .unwrap();
+        assert!(
+            title as u16 >= r.y && (title as u16) < r.bottom(),
+            "test needs overlap"
+        );
     }
 
     #[test]

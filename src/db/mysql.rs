@@ -26,10 +26,18 @@ impl MyDriver {
             .user(Some(config.user.clone()))
             .pass(Some(password))
             .db_name(config.database.clone());
-        let tls = OptsBuilder::from_opts(base.clone()).ssl_opts(SslOpts::default());
+        // Prefer and Require: encrypted, certificate not checked (libpq semantics).
+        let unverified = SslOpts::default()
+            .with_danger_accept_invalid_certs(true)
+            .with_danger_skip_domain_validation(true);
+        let tls = OptsBuilder::from_opts(base.clone()).ssl_opts(unverified);
         let (mut conn, opts) = match config.tls {
             TlsMode::Disable => (Conn::new(base.clone()).await?, base),
             TlsMode::Require => (Conn::new(tls.clone()).await?, tls),
+            TlsMode::VerifyFull => {
+                let verified = OptsBuilder::from_opts(base).ssl_opts(SslOpts::default());
+                (Conn::new(verified.clone()).await?, verified)
+            }
             TlsMode::Prefer => match Conn::new(tls.clone()).await {
                 Ok(c) => (c, tls),
                 Err(_) => (Conn::new(base.clone()).await?, base),

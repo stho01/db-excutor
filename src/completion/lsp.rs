@@ -298,11 +298,8 @@ impl Sqls {
 pub fn connection_config(c: &ConnectionConfig, password: &str) -> Value {
     match c.kind {
         DbKind::Postgres => {
-            let sslmode = match c.tls {
-                TlsMode::Disable => "disable",
-                TlsMode::Prefer => "prefer",
-                TlsMode::Require => "require",
-            };
+            // pgx follows libpq: prefer/require skip certificate checks, verify-full checks.
+            let sslmode = c.tls.name();
             let mut v = json!({
                 "driver": "postgresql",
                 "proto": "tcp",
@@ -318,10 +315,12 @@ pub fn connection_config(c: &ConnectionConfig, password: &str) -> Value {
             v
         }
         DbKind::Mysql => {
+            // go-sql-driver: preferred = skip-verify with plaintext fallback, true = verified.
             let tls = match c.tls {
                 TlsMode::Disable => "false",
                 TlsMode::Prefer => "preferred",
-                TlsMode::Require => "true",
+                TlsMode::Require => "skip-verify",
+                TlsMode::VerifyFull => "true",
             };
             let host = if c.host.contains(':') {
                 format!("[{}]", c.host)
@@ -659,6 +658,17 @@ mod tests {
             connection_config(&c, "")["dataSourceName"],
             "me:@tcp([::1]:5433)/?tls=false"
         );
+        for (mode, my, pg) in [
+            (TlsMode::Require, "skip-verify", "require"),
+            (TlsMode::VerifyFull, "true", "verify-full"),
+        ] {
+            c.tls = mode;
+            c.kind = DbKind::Mysql;
+            let dsn = connection_config(&c, "")["dataSourceName"].clone();
+            assert!(dsn.as_str().unwrap().ends_with(&format!("?tls={my}")));
+            c.kind = DbKind::Postgres;
+            assert_eq!(connection_config(&c, "")["params"]["sslmode"], pg);
+        }
     }
 
     #[test]

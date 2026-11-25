@@ -32,11 +32,11 @@ impl PgDriver {
             tokio::spawn(conn);
             (client, None)
         } else {
-            let mode = match config.tls {
-                TlsMode::Require => SslMode::Require,
-                _ => SslMode::Prefer,
+            let (mode, tls) = match config.tls {
+                TlsMode::Prefer => (SslMode::Prefer, unverified_tls()?),
+                TlsMode::Require => (SslMode::Require, unverified_tls()?),
+                _ => (SslMode::Require, MakeRustlsConnect::with_webpki_roots()),
             };
-            let tls = MakeRustlsConnect::with_webpki_roots();
             let (client, conn) = pg.ssl_mode(mode).connect(tls.clone()).await?;
             tokio::spawn(conn);
             (client, Some(tls))
@@ -103,6 +103,69 @@ impl PgDriver {
     async fn rows(&self, sql: &str) -> Result<Vec<Row>> {
         Ok(super::rows_of(self.query(sql, usize::MAX).await?))
     }
+}
+
+/// TLS that accepts any server certificate (libpq `prefer`/`require`): encrypted, but not
+/// authenticated. Handshake signatures are still checked.
+fn unverified_tls() -> Result<MakeRustlsConnect> {
+    use rustls::DigitallySignedStruct;
+    use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+    use rustls::crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signature};
+    use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
+    use std::sync::Arc;
+
+    #[derive(Debug)]
+    struct AnyCert(Arc<CryptoProvider>);
+
+    impl ServerCertVerifier for AnyCert {
+        fn verify_server_cert(
+            &self,
+            _: &CertificateDer<'_>,
+            _: &[CertificateDer<'_>],
+            _: &ServerName<'_>,
+            _: &[u8],
+            _: UnixTime,
+        ) -> Result<ServerCertVerified, rustls::Error> {
+            Ok(ServerCertVerified::assertion())
+        }
+        fn verify_tls12_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, rustls::Error> {
+            verify_tls12_signature(
+                message,
+                cert,
+                dss,
+                &self.0.signature_verification_algorithms,
+            )
+        }
+        fn verify_tls13_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, rustls::Error> {
+            verify_tls13_signature(
+                message,
+                cert,
+                dss,
+                &self.0.signature_verification_algorithms,
+            )
+        }
+        fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+            self.0.signature_verification_algorithms.supported_schemes()
+        }
+    }
+
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let config = rustls::ClientConfig::builder_with_provider(provider.clone())
+        .with_safe_default_protocol_versions()?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(AnyCert(provider)))
+        .with_no_client_auth();
+    Ok(MakeRustlsConnect::new(config))
 }
 
 /// SQL string literal (standard_conforming_strings: only quotes are special).

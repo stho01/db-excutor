@@ -11,7 +11,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | 4 | Editor, run query, result grid | done | 2026-11-25 | phase 4 | Editor is `ratatui-textarea` (tui-textarea does not support ratatui 0.30) |
 | 5a | Built-in completion | done | 2026-11-25 | phase 5a | No CTE/subquery aliases, no column types in popup |
 | 5b | LSP (`sqls`) completion | done | 2026-11-25 | phase 5b | Verified against a fake server only; real `sqls` not installed |
-| 6 | Connection form, keyring, history, CSV | not started | | | |
+| 6 | Connection form, keyring, history, CSV | done | 2026-11-25 | phase 6 | TLS now libpq semantics + `verify-full`; history key is F2 |
 | 7 | CI, release binaries, README | not started | | | |
 
 ## Goal status
@@ -50,3 +50,8 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   no orphan processes. LSP client is hand-written (serde_json only). sqls gets the connection
   via `initializationOptions.connectionConfig`; password travels only over the child's stdin.
   UNVERIFIED: everything about the real `sqls` binary (config shape accepted, TLS mapping, timing).
+- 2026-11-25: Phase 6 done. Checks run by orchestrator: fmt, clippy, unit and integration tests.
+  Decision: TLS `prefer`/`require` encrypt without verifying the certificate (libpq semantics);
+  `verify-full` verifies. TLS tested against self-signed certs on both databases. Linux build +
+  unit tests passed in a rust:1-slim container (subagent's run, not repeated by orchestrator).
+  Limits: popup text fields have no cursor movement; Ctrl-C with a popup open quits (fix in 7).

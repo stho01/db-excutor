@@ -7,6 +7,7 @@ edition = "2024"
 anyhow = "1.0.105"
 directories = "6.0.0"
 futures-util = { version = "0.3.34", default-features = false }
+keyring = { version = "4.2.0", default-features = false, features = ["v1"] }
 mysql_async = { version = "0.37.1", default-features = false, features = ["default-rustls-ring"] }
 ratatui = "0.30.2"
 ratatui-textarea = "0.9.4"

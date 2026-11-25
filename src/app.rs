@@ -8,6 +8,8 @@ use db_xctr::completion::lsp::{self, Sqls};
 use db_xctr::completion::{self, CompletionItem, SchemaCache, TableInfo, builtin};
 use db_xctr::config::{self, ConnectionConfig, DbKind};
 use db_xctr::db::{self, Driver, NodePath, QueryResult, SchemaNode, readonly};
+use db_xctr::secrets::{self, OsKeyring, Secrets};
+use db_xctr::{export, history};
 use ratatui::{
     DefaultTerminal,
     crossterm::event::{
@@ -19,6 +21,7 @@ use ratatui::{
 use ratatui_textarea::{CursorMove, TextArea};
 use tokio::sync::mpsc;
 
+use crate::form::{self, Form};
 use crate::ui::{self, grid::Grid, tree::Tree};
 
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
@@ -41,8 +44,26 @@ pub enum AppMsg {
     },
     Query {
         generation: u64,
+        /// For the history.
+        sql: String,
+        connection: String,
         result: Result<QueryResult, String>,
         elapsed: Duration,
+    },
+    /// Password from the keyring for connection `name`; `Ok(None)`: none saved.
+    KeyringLookup {
+        name: String,
+        result: Result<Option<String>, String>,
+    },
+    /// A keyring write or delete finished; `done` is shown on success.
+    Keyring {
+        done: Option<String>,
+        result: Result<(), String>,
+    },
+    /// Result of the form's "Test connection" number `seq`.
+    TestConnection {
+        seq: u64,
+        result: Result<(), String>,
     },
     /// Tables and columns of one schema for the completion cache.
     SchemaTables {
@@ -137,6 +158,32 @@ pub enum Status {
 pub struct PasswordPrompt {
     pub index: usize,
     pub input: String,
+    /// Store the password in the keyring once the connect succeeds.
+    pub save: bool,
+}
+
+/// Buttons of the small popups, in drawing order.
+pub const PROMPT_BUTTONS: [&str; 2] = ["[ Connect ]", "[ Cancel ]"];
+pub const CONFIRM_BUTTONS: [&str; 2] = ["[ Yes (y) ]", "[ No (n) ]"];
+pub const EXPORT_BUTTONS: [&str; 2] = ["[ Export ]", "[ Cancel ]"];
+
+/// F2: past statements, newest first, filtered as you type.
+pub struct HistoryPopup {
+    pub filter: String,
+    /// Indexes into `App::history` that match `filter`, newest first.
+    pub matches: Vec<usize>,
+    pub selected: usize,
+    pub offset: usize,
+    /// Visible list rows at the last draw.
+    pub rows: usize,
+}
+
+/// `e` in Results: where to write the CSV.
+pub struct ExportPrompt {
+    pub path: String,
+    /// The file exists and the next Enter overwrites it.
+    pub confirm: bool,
+    pub error: Option<String>,
 }
 
 /// Rows of the completion popup when it is not clipped.
@@ -209,6 +256,23 @@ pub struct App {
     lsp_failures: u32,
     /// The `sqls` program, if found (`DBXCTR_SQLS` or PATH).
     pub sqls: Option<PathBuf>,
+    /// OS keyring; a fake in tests.
+    pub secrets: Arc<dyn Secrets>,
+    /// The "keyring unavailable" note was shown; it is shown once.
+    keyring_warned: bool,
+    /// (connection name, password) to store in the keyring when the connect succeeds.
+    save_after_connect: Option<(String, String)>,
+    pub form: Option<Form>,
+    form_seq: u64,
+    /// Connection index waiting for y/n before it is deleted.
+    pub confirm_delete: Option<usize>,
+    /// Query history, oldest first, and its file (none: not saved, as in tests).
+    pub history: Vec<history::Entry>,
+    pub history_path: Option<PathBuf>,
+    pub history_popup: Option<HistoryPopup>,
+    pub export: Option<ExportPrompt>,
+    /// Rectangle of the open modal popup at the last draw, for the mouse.
+    pub modal_area: Option<Rect>,
 }
 
 const LSP_MAX_FAILURES: u32 = 3;
@@ -276,6 +340,51 @@ impl App {
             lsp: None,
             lsp_failures: 0,
             sqls: lsp::find(),
+            secrets: Arc::new(OsKeyring),
+            keyring_warned: false,
+            save_after_connect: None,
+            form: None,
+            form_seq: 0,
+            confirm_delete: None,
+            history: Vec::new(),
+            history_path: None,
+            history_popup: None,
+            export: None,
+            modal_area: None,
+        }
+    }
+
+    /// A popup that takes all keys is open.
+    fn modal_open(&self) -> bool {
+        self.password_prompt.is_some()
+            || self.form.is_some()
+            || self.confirm_delete.is_some()
+            || self.history_popup.is_some()
+            || self.export.is_some()
+    }
+
+    /// Runs a keyring call off the UI thread (it may block on D-Bus or an unlock prompt).
+    fn keyring<T: Send + 'static>(
+        &self,
+        call: impl FnOnce(&dyn Secrets) -> Result<T, String> + Send + 'static,
+        msg: impl FnOnce(Result<T, String>) -> AppMsg + Send + 'static,
+    ) {
+        let s = self.secrets.clone();
+        self.spawn(async move {
+            let r = tokio::task::spawn_blocking(move || call(s.as_ref()))
+                .await
+                .unwrap_or_else(|e| Err(e.to_string()));
+            msg(r)
+        });
+    }
+
+    /// Shown once per run: the keyring failed, so passwords come from the prompt.
+    fn keyring_note(&mut self, e: &str) {
+        if !self.keyring_warned {
+            self.keyring_warned = true;
+            self.status = Status::Info(format!(
+                "keyring unavailable ({e}) · passwords are not saved, enter them at the prompt"
+            ));
         }
     }
 
@@ -627,23 +736,28 @@ impl App {
             return;
         }
         let driver = active.driver.clone();
+        let connection = self.connections[active.index].name.clone();
         let generation = self.generation;
         let tx = self.tx.clone();
         let start = Instant::now();
         self.running = Some(start);
         self.status = Status::None;
         self.spawn(async move {
-            let exec = driver.execute(&sql, db::DEFAULT_ROW_LIMIT);
-            tokio::pin!(exec);
-            let mut tick = tokio::time::interval_at((start + TICK).into(), TICK);
-            let result = loop {
-                tokio::select! {
-                    r = &mut exec => break r,
-                    _ = tick.tick() => { let _ = tx.send(AppMsg::Tick); }
+            let result = {
+                let exec = driver.execute(&sql, db::DEFAULT_ROW_LIMIT);
+                tokio::pin!(exec);
+                let mut tick = tokio::time::interval_at((start + TICK).into(), TICK);
+                loop {
+                    tokio::select! {
+                        r = &mut exec => break r,
+                        _ = tick.tick() => { let _ = tx.send(AppMsg::Tick); }
+                    }
                 }
             };
             AppMsg::Query {
                 generation,
+                sql,
+                connection,
                 result: result.map_err(|e| format!("{e:#}")),
                 elapsed: start.elapsed(),
             }
@@ -697,6 +811,37 @@ impl App {
         if !self.connections.is_empty() {
             self.conn_list.select(Some(0));
         }
+        let loaded = history::default_path().and_then(|p| {
+            self.history_path = Some(p.clone());
+            history::load(&p)
+        });
+        match loaded {
+            Ok(h) => self.history = h,
+            Err(e) => self.status = Status::Error(format!("history: {e:#}")),
+        }
+    }
+
+    /// Appends an executed statement to the history (and its file, if any).
+    fn record(&mut self, sql: String, connection: String, ok: bool, elapsed: Duration) {
+        let entry = history::Entry {
+            ts: history::timestamp(),
+            connection,
+            sql,
+            ok,
+            ms: elapsed.as_millis() as u64,
+        };
+        match &self.history_path {
+            Some(p) => {
+                if let Err(e) = history::append(p, &mut self.history, entry) {
+                    self.status = Status::Error(format!("history: {e:#}"));
+                }
+            }
+            None => {
+                self.history.push(entry);
+                let old = self.history.len().saturating_sub(history::CAP);
+                self.history.drain(..old);
+            }
+        }
     }
 
     /// Runs `task` on the runtime and feeds its message back into the event loop.
@@ -743,6 +888,17 @@ impl App {
     }
 
     pub fn handle(&mut self, msg: AppMsg) {
+        // Every statement goes into the history, also when its connection is gone.
+        if let AppMsg::Query {
+            sql,
+            connection,
+            result,
+            elapsed,
+            ..
+        } = &msg
+        {
+            self.record(sql.clone(), connection.clone(), result.is_ok(), *elapsed);
+        }
         match msg {
             AppMsg::Input(ev) => self.handle_input(ev),
             AppMsg::Connected {
@@ -751,7 +907,8 @@ impl App {
                 result,
             } if generation == self.generation => {
                 self.connecting = None;
-                let name = &self.connections[index].name;
+                let name = self.connections[index].name.clone();
+                let save = self.save_after_connect.take();
                 match result {
                     Ok(driver) => {
                         self.status = Status::Info(format!("connected to {name}"));
@@ -759,11 +916,53 @@ impl App {
                         if let Some(p) = self.tree.refresh() {
                             self.load_children(p);
                         }
+                        if let Some((account, password)) = save {
+                            let done = format!("connected to {name} · password saved in keyring");
+                            self.keyring(
+                                move |s| s.set(&account, &password),
+                                |result| AppMsg::Keyring {
+                                    done: Some(done),
+                                    result,
+                                },
+                            );
+                        }
                     }
                     Err(e) => {
                         self.status = Status::Error(format!("{name}: {e}"));
                         self.stop_lsp();
                     }
+                }
+            }
+            AppMsg::KeyringLookup { name, result } => {
+                let index = self.connections.iter().position(|c| c.name == name);
+                // The user moved on (another popup) or the connection is gone.
+                let Some(index) = index.filter(|_| !self.modal_open()) else {
+                    return;
+                };
+                match result {
+                    Ok(Some(password)) => self.connect(index, password),
+                    Ok(None) => self.prompt_password(index),
+                    Err(e) => {
+                        self.prompt_password(index);
+                        self.keyring_note(&e);
+                    }
+                }
+            }
+            AppMsg::Keyring { done, result } => match result {
+                Ok(()) => {
+                    if let Some(d) = done {
+                        self.status = Status::Info(d);
+                    }
+                }
+                Err(e) => self.keyring_note(&e),
+            },
+            AppMsg::TestConnection { seq, result } => {
+                if let Some(f) = self.form.as_mut().filter(|f| f.test_seq == Some(seq)) {
+                    f.test_seq = None;
+                    f.message = Some(match result {
+                        Ok(()) => (false, "connection OK".into()),
+                        Err(e) => (true, e),
+                    });
                 }
             }
             AppMsg::Children {
@@ -782,7 +981,9 @@ impl App {
                             .collect();
                         self.reset_cache(names);
                     }
-                    self.tree.loaded(&path, Some(items));
+                    for p in self.tree.loaded(&path, Some(items)) {
+                        self.load_children(p);
+                    }
                 }
                 Err(e) => {
                     self.tree.loaded(&path, None);
@@ -793,6 +994,7 @@ impl App {
                 generation,
                 result,
                 elapsed,
+                ..
             } if generation == self.generation => {
                 self.running = None;
                 let outcome = match result {
@@ -876,12 +1078,27 @@ impl App {
         match ev {
             // Windows reports key release too; act on press only.
             Event::Key(key) if key.kind == KeyEventKind::Press => self.key(key),
-            Event::Paste(s) if self.focus == Panel::Editor && self.password_prompt.is_none() => {
+            Event::Paste(s) if self.modal_open() => {
+                let line = || s.chars().filter(|c| !c.is_control());
+                if let Some(p) = &mut self.password_prompt {
+                    p.input.extend(line());
+                } else if let Some(f) = &mut self.form {
+                    f.paste(&s);
+                } else if let Some(h) = &mut self.history_popup {
+                    h.filter.extend(line());
+                    self.history_filter();
+                } else if let Some(x) = &mut self.export {
+                    x.path.extend(line());
+                    x.confirm = false;
+                }
+            }
+            Event::Paste(s) if self.focus == Panel::Editor => {
                 self.editor
                     .insert_str(s.replace("\r\n", "\n").replace('\r', "\n"));
                 self.update_completion(false, false);
             }
-            Event::Mouse(m) if self.password_prompt.is_none() => {
+            Event::Mouse(m) if self.modal_open() => self.modal_mouse(m.kind, m.column, m.row),
+            Event::Mouse(m) => {
                 if self.completion_mouse(m.kind, m.column, m.row) {
                     return;
                 }
@@ -926,15 +1143,41 @@ impl App {
             }
             _ => {}
         }
+        // The error popup is drawn on top of everything, so it takes the key first.
+        if self.dismiss_error() {
+            return;
+        }
         if self.password_prompt.is_some() {
             self.prompt_key(key.code);
+            return;
+        }
+        if let Some(i) = self.confirm_delete {
+            match key.code {
+                KeyCode::Char('y' | 'Y') | KeyCode::Enter => self.delete_connection(i),
+                KeyCode::Char('n' | 'N') | KeyCode::Esc => self.confirm_delete = None,
+                _ => {}
+            }
+            return;
+        }
+        if let Some(f) = &mut self.form {
+            let action = f.key(key);
+            self.form_action(action);
+            return;
+        }
+        if self.history_popup.is_some() {
+            self.history_key(key.code);
+            return;
+        }
+        if self.export.is_some() {
+            self.export_key(key.code);
             return;
         }
         if self.cell_popup.is_some() {
             self.popup_key(key.code);
             return;
         }
-        if self.dismiss_error() {
+        if key.code == KeyCode::F(2) {
+            self.open_history();
             return;
         }
         let run = match key.code {
@@ -1064,6 +1307,16 @@ impl App {
             (Panel::Connections, KeyCode::Down | KeyCode::Char('j')) => self.conn_move(1),
             (Panel::Connections, KeyCode::Enter) => self.connect_selected(),
             (Panel::Connections, KeyCode::Char('d')) => self.disconnect(),
+            (Panel::Connections, KeyCode::Char('a')) => self.form = Some(Form::new()),
+            (Panel::Connections, KeyCode::Char('e')) => {
+                if let Some(i) = self.selected_connection() {
+                    self.form = Some(Form::edit(i, &self.connections[i]));
+                }
+            }
+            (Panel::Connections, KeyCode::Char('x')) => {
+                self.confirm_delete = self.selected_connection();
+            }
+            (Panel::Results, KeyCode::Char('e')) => self.open_export(),
             (Panel::Schema, KeyCode::Up | KeyCode::Char('k')) => self.tree.move_by(-1),
             (Panel::Schema, KeyCode::Down | KeyCode::Char('j')) => self.tree.move_by(1),
             (Panel::Schema, KeyCode::Left) => self.tree.collapse(),
@@ -1098,31 +1351,179 @@ impl App {
         }
     }
 
-    fn connect_selected(&mut self) {
-        let Some(i) = self
-            .conn_list
+    fn selected_connection(&self) -> Option<usize> {
+        self.conn_list
             .selected()
             .filter(|&i| i < self.connections.len())
-        else {
+    }
+
+    /// Password from the env var, else the keyring (in the background), else the prompt.
+    fn connect_selected(&mut self) {
+        let Some(i) = self.selected_connection() else {
             return;
         };
         if self.active.as_ref().is_some_and(|a| a.index == i) {
             self.status = Status::Info("already connected · d: disconnect".into());
             return;
         }
-        match std::env::var(password_env(&self.connections[i].name)) {
+        let name = self.connections[i].name.clone();
+        match std::env::var(password_env(&name)) {
             Ok(password) => self.connect(i, password),
             Err(_) => {
-                self.password_prompt = Some(PasswordPrompt {
-                    index: i,
-                    input: String::new(),
-                })
+                let account = name.clone();
+                self.keyring(
+                    move |s| s.get(&account),
+                    |result| AppMsg::KeyringLookup { name, result },
+                );
             }
         }
     }
 
+    fn prompt_password(&mut self, index: usize) {
+        self.password_prompt = Some(PasswordPrompt {
+            index,
+            input: String::new(),
+            save: false,
+        });
+    }
+
+    fn form_action(&mut self, action: form::Action) {
+        match action {
+            form::Action::None => {}
+            form::Action::Cancel => self.form = None,
+            form::Action::Save => self.save_form(),
+            form::Action::Test => self.test_form(),
+        }
+    }
+
+    /// Validates the form, writes connections.toml, then updates the keyring in the
+    /// background. Errors stay in the form.
+    fn save_form(&mut self) {
+        let Some(f) = &mut self.form else { return };
+        let config = match f.validate(&self.connections) {
+            Ok(c) => c,
+            Err(e) => {
+                f.message = Some((true, e));
+                return;
+            }
+        };
+        let Some(path) = self.config_path.clone() else {
+            f.message = Some((true, "no config file path".into()));
+            return;
+        };
+        let mut connections = self.connections.clone();
+        let index = match f.editing {
+            Some(i) => {
+                connections[i] = config.clone();
+                i
+            }
+            None => {
+                connections.push(config.clone());
+                connections.len() - 1
+            }
+        };
+        if let Err(e) = config::save(&path, &connections) {
+            f.message = Some((true, format!("{e:#}")));
+            return;
+        }
+        let f = self.form.take().unwrap();
+        let busy = self.active.as_ref().map(|a| a.index).or(self.connecting);
+        if f.editing.is_some() && busy == f.editing {
+            self.disconnect();
+        }
+        let old = f.editing.map(|i| self.connections[i].name.clone());
+        self.connections = connections;
+        self.conn_list.select(Some(index));
+        self.status = Status::Info(format!("saved {}", config.name));
+        let change = f.keyring_change();
+        if old.is_none() && !matches!(change, secrets::Change::Set(_)) {
+            return; // a new connection without a password: nothing in the keyring
+        }
+        let done = matches!(change, secrets::Change::Set(_))
+            .then(|| format!("saved {} · password saved in keyring", config.name));
+        let new = config.name;
+        self.keyring(
+            move |s| secrets::apply(s, old.as_deref(), &new, &change),
+            |result| AppMsg::Keyring { done, result },
+        );
+    }
+
+    /// Connects with the form's values in the background; the result shows in the form.
+    fn test_form(&mut self) {
+        let Some(f) = &mut self.form else { return };
+        let config = match f.validate(&self.connections) {
+            Ok(c) => c,
+            Err(e) => {
+                f.message = Some((true, e));
+                return;
+            }
+        };
+        self.form_seq += 1;
+        let seq = self.form_seq;
+        f.test_seq = Some(seq);
+        f.message = Some((false, format!("testing {}…", config.name)));
+        // An empty password field: the env var, then the keyring of the saved name.
+        let account = f
+            .editing
+            .map_or(config.name.clone(), |i| self.connections[i].name.clone());
+        let typed = Some(f.password.clone())
+            .filter(|p| !p.is_empty())
+            .or_else(|| std::env::var(password_env(&account)).ok());
+        let s = self.secrets.clone();
+        self.spawn(async move {
+            let password = match typed {
+                Some(p) => p,
+                None => tokio::task::spawn_blocking(move || s.get(&account))
+                    .await
+                    .ok()
+                    .and_then(|r| r.ok().flatten())
+                    .unwrap_or_default(),
+            };
+            let connect = db::connect(&config, &password);
+            let result = match tokio::time::timeout(Duration::from_secs(15), connect).await {
+                Ok(Ok(_driver)) => Ok(()),
+                Ok(Err(e)) => Err(format!("{e:#}")),
+                Err(_) => Err("no answer in 15 s".into()),
+            };
+            AppMsg::TestConnection { seq, result }
+        });
+    }
+
+    /// Deletes connection `i` from the list, the file and the keyring; disconnects first
+    /// when it is the open one.
+    fn delete_connection(&mut self, i: usize) {
+        self.confirm_delete = None;
+        let Some(path) = self.config_path.clone() else {
+            self.status = Status::Error("no config file path".into());
+            return;
+        };
+        let mut connections = self.connections.clone();
+        let removed = connections.remove(i);
+        if let Err(e) = config::save(&path, &connections) {
+            self.status = Status::Error(format!("{e:#}"));
+            return;
+        }
+        // A connect in progress carries its index: drop it rather than fix it up.
+        if self.active.as_ref().is_some_and(|a| a.index == i) || self.connecting.is_some() {
+            self.disconnect();
+        }
+        if let Some(a) = self.active.as_mut().filter(|a| a.index > i) {
+            a.index -= 1;
+        }
+        self.connections = connections;
+        let last = self.connections.len().checked_sub(1);
+        self.conn_list.select(last.map(|l| i.min(l)));
+        self.status = Status::Info(format!("deleted {}", removed.name));
+        let name = removed.name;
+        self.keyring(
+            move |s| s.delete(&name),
+            |result| AppMsg::Keyring { done: None, result },
+        );
+    }
+
     fn connect(&mut self, index: usize, password: String) {
         self.disconnect();
+        self.save_after_connect = None;
         self.connecting = Some(index);
         let config = self.connections[index].clone();
         self.status = Status::Info(format!("connecting to {}…", config.name));
@@ -1185,12 +1586,234 @@ impl App {
             KeyCode::Backspace => {
                 p.input.pop();
             }
+            KeyCode::Tab | KeyCode::BackTab => p.save = !p.save,
             KeyCode::Esc => self.password_prompt = None,
-            KeyCode::Enter => {
-                let p = self.password_prompt.take().unwrap();
-                self.connect(p.index, p.input);
+            KeyCode::Enter => self.prompt_connect(),
+            _ => {}
+        }
+    }
+
+    fn prompt_connect(&mut self) {
+        let Some(p) = self.password_prompt.take() else {
+            return;
+        };
+        let name = self.connections[p.index].name.clone();
+        self.connect(p.index, p.input.clone());
+        if p.save {
+            self.save_after_connect = Some((name, p.input));
+        }
+    }
+
+    /// Mouse while a modal popup is open: clicks on its rows and buttons, the wheel in the
+    /// history list. A click outside closes it, except the form (it would lose input).
+    fn modal_mouse(&mut self, kind: MouseEventKind, x: u16, y: u16) {
+        let Some(area) = self.modal_area else { return };
+        let inner = area.inner(ratatui::layout::Margin::new(1, 1));
+        let inside = inner.contains(Position { x, y });
+        let (dx, dy) = (x.saturating_sub(inner.x), y.saturating_sub(inner.y));
+        let click = matches!(kind, MouseEventKind::Down(MouseButton::Left));
+        if self.history_popup.is_some() {
+            match kind {
+                MouseEventKind::ScrollUp => self.history_move(-3, false),
+                MouseEventKind::ScrollDown => self.history_move(3, false),
+                _ if click && !area.contains(Position { x, y }) => self.history_popup = None,
+                // Row 0 is the filter; a click selects, a click on the selected row inserts.
+                _ if click && inside && dy > 0 => {
+                    let h = self.history_popup.as_mut().unwrap();
+                    let i = h.offset + dy as usize - 1;
+                    if i < h.matches.len() {
+                        if i == h.selected {
+                            self.history_insert();
+                        } else {
+                            h.selected = i;
+                        }
+                    }
+                }
+                _ => {}
+            }
+            return;
+        }
+        if !click {
+            return;
+        }
+        if !area.contains(Position { x, y }) {
+            self.password_prompt = None;
+            self.confirm_delete = None;
+            self.export = None;
+            return;
+        }
+        if !inside {
+            return;
+        }
+        if let Some(f) = &mut self.form {
+            let action = f.click(dx, dy);
+            self.form_action(action);
+        } else if let Some(p) = &mut self.password_prompt {
+            match dy {
+                1 => p.save = !p.save,
+                2 => match ui::button_at(&PROMPT_BUTTONS, dx) {
+                    Some(0) => self.prompt_connect(),
+                    Some(_) => self.password_prompt = None,
+                    None => {}
+                },
+                _ => {}
+            }
+        } else if let Some(i) = self.confirm_delete {
+            match ui::button_at(&CONFIRM_BUTTONS, dx).filter(|_| dy == 1) {
+                Some(0) => self.delete_connection(i),
+                Some(_) => self.confirm_delete = None,
+                None => {}
+            }
+        } else if self.export.is_some() {
+            match ui::button_at(&EXPORT_BUTTONS, dx).filter(|_| dy == 2) {
+                Some(0) => self.export_write(),
+                Some(_) => self.export = None,
+                None => {}
+            }
+        }
+    }
+
+    fn open_history(&mut self) {
+        self.close_completion();
+        self.history_popup = Some(HistoryPopup {
+            filter: String::new(),
+            matches: Vec::new(),
+            selected: 0,
+            offset: 0,
+            rows: 1,
+        });
+        self.history_filter();
+    }
+
+    /// Recomputes the matches after the filter changed; the selection goes to the newest.
+    fn history_filter(&mut self) {
+        if let Some(h) = &mut self.history_popup {
+            h.matches = history::matches(&self.history, &h.filter);
+            h.selected = 0;
+            h.offset = 0;
+        }
+    }
+
+    /// `select`: move the selection (keys); else scroll only (wheel).
+    fn history_move(&mut self, delta: isize, select: bool) {
+        let Some(h) = &mut self.history_popup else {
+            return;
+        };
+        let last = h.matches.len().saturating_sub(1);
+        let rows = h.rows.max(1);
+        if select {
+            h.selected = h.selected.saturating_add_signed(delta).min(last);
+            h.offset = h
+                .offset
+                .min(h.selected)
+                .max((h.selected + 1).saturating_sub(rows));
+        } else {
+            h.offset = h
+                .offset
+                .saturating_add_signed(delta)
+                .min(h.matches.len().saturating_sub(rows));
+        }
+    }
+
+    fn history_key(&mut self, code: KeyCode) {
+        let Some(h) = &mut self.history_popup else {
+            return;
+        };
+        let page = h.rows.max(1) as isize;
+        match code {
+            KeyCode::Esc => self.history_popup = None,
+            KeyCode::Enter => self.history_insert(),
+            KeyCode::Up => self.history_move(-1, true),
+            KeyCode::Down => self.history_move(1, true),
+            KeyCode::PageUp => self.history_move(-page, true),
+            KeyCode::PageDown => self.history_move(page, true),
+            KeyCode::Char(c) => {
+                h.filter.push(c);
+                self.history_filter();
+            }
+            KeyCode::Backspace => {
+                h.filter.pop();
+                self.history_filter();
             }
             _ => {}
+        }
+    }
+
+    /// Inserts the selected statement at the editor cursor (does not run it).
+    fn history_insert(&mut self) {
+        let Some(h) = self.history_popup.take() else {
+            return;
+        };
+        if let Some(&i) = h.matches.get(h.selected) {
+            self.editor.insert_str(&self.history[i].sql);
+            self.focus = Panel::Editor;
+        }
+    }
+
+    fn open_export(&mut self) {
+        if self.grid().is_none() {
+            self.status = Status::Info("no result rows to export".into());
+            return;
+        }
+        let (y, mo, d, h, mi, s) = history::utc(history::now_secs());
+        self.export = Some(ExportPrompt {
+            path: format!("./result-{y:04}{mo:02}{d:02}-{h:02}{mi:02}{s:02}.csv"),
+            confirm: false,
+            error: None,
+        });
+    }
+
+    fn export_key(&mut self, code: KeyCode) {
+        let Some(x) = &mut self.export else { return };
+        match code {
+            KeyCode::Esc => self.export = None,
+            KeyCode::Enter => self.export_write(),
+            KeyCode::Char(c) => {
+                x.path.push(c);
+                x.confirm = false;
+            }
+            KeyCode::Backspace => {
+                x.path.pop();
+                x.confirm = false;
+            }
+            _ => {}
+        }
+    }
+
+    /// Writes the loaded rows as CSV. An existing file needs a second Enter.
+    fn export_write(&mut self) {
+        let Some(x) = &self.export else { return };
+        let (path, confirm) = (PathBuf::from(x.path.trim()), x.confirm);
+        if path.as_os_str().is_empty() {
+            return;
+        }
+        let Some(Results {
+            outcome: Outcome::Rows(g),
+            ..
+        }) = &self.results
+        else {
+            self.export = None;
+            return;
+        };
+        let result = export::write_csv(&path, &g.columns, &g.rows, confirm);
+        let (rows, truncated) = (g.rows.len(), g.truncated);
+        let x = self.export.as_mut().unwrap();
+        match result {
+            Ok(()) => {
+                let shown = std::path::absolute(&path).unwrap_or(path);
+                let mut msg = format!("exported {rows} rows to {}", shown.display());
+                if truncated {
+                    msg +=
+                        &format!(" · result was cut at {rows} rows, the rest is not in the file");
+                }
+                self.status = Status::Info(msg);
+                self.export = None;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                x.confirm = true;
+                x.error = None;
+            }
+            Err(e) => x.error = Some(e.to_string()),
         }
     }
 
@@ -1368,6 +1991,7 @@ pub mod tests {
     use crate::ui::tree::tests::{column, schema, table};
     use db_xctr::config::{DbKind, TlsMode};
     use db_xctr::db::{BoxFuture, QueryResult};
+    use db_xctr::secrets::FakeKeyring;
     use ratatui::{
         Terminal,
         backend::TestBackend,
@@ -1449,6 +2073,7 @@ pub mod tests {
         let (tx, rx) = mpsc::unbounded_channel();
         let mut app = App::new(tx);
         app.sqls = None; // an installed sqls must not change the tests
+        app.secrets = Arc::new(FakeKeyring::default());
         (app, rx)
     }
 
@@ -1707,6 +2332,8 @@ pub mod tests {
         app.results = None;
         app.handle(AppMsg::Query {
             generation: old,
+            sql: "update".into(),
+            connection: "a".into(),
             result: Ok(QueryResult::Affected(1)),
             elapsed: Duration::ZERO,
         });
@@ -1744,6 +2371,8 @@ pub mod tests {
         let (mut app, _rx) = connected_app().await;
         app.handle(AppMsg::Query {
             generation: app.generation,
+            sql: "select".into(),
+            connection: "a".into(),
             result: Ok(QueryResult::Rows {
                 columns: (0..10).map(|c| format!("c{c}")).collect(),
                 rows: (0..100)
@@ -1843,13 +2472,17 @@ pub mod tests {
         assert_eq!(password_env("Ünï.db"), "DBXCTR_PASSWORD__N__DB");
     }
 
-    #[test]
-    fn password_prompt_takes_keys_and_cancels() {
-        let (mut app, _rx) = new_app();
+    #[tokio::test]
+    async fn password_prompt_takes_keys_and_cancels() {
+        let (mut app, mut rx) = new_app();
         app.connections = vec![conn("no such env var here")];
         app.conn_list.select(Some(0));
         app.handle(key(KeyCode::Enter));
+        app.handle(next(&mut rx).await); // keyring: nothing saved
         assert!(app.password_prompt.is_some());
+        app.handle(AppMsg::Input(Event::Paste("p\r\n".into())));
+        assert_eq!(app.password_prompt.as_ref().unwrap().input, "p");
+        app.handle(key(KeyCode::Backspace));
         for c in ['q', '1', 'x'] {
             app.handle(key(KeyCode::Char(c)));
         }
@@ -1859,6 +2492,388 @@ pub mod tests {
         app.handle(key(KeyCode::Esc));
         assert!(app.password_prompt.is_none());
         assert!(app.connecting.is_none());
+    }
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("db-xctr-{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn with_keyring(app: &mut App) -> Arc<FakeKeyring> {
+        let k = Arc::new(FakeKeyring::default());
+        app.secrets = k.clone();
+        k
+    }
+
+    fn keyring_entries(k: &FakeKeyring) -> Vec<(String, String)> {
+        k.entries.lock().unwrap().clone().into_iter().collect()
+    }
+
+    fn text(app: &mut App, s: &str) {
+        for c in s.chars() {
+            app.handle(key(KeyCode::Char(c)));
+        }
+    }
+
+    /// Waits for the next keyring message and handles it.
+    async fn keyring_done(app: &mut App, rx: &mut mpsc::UnboundedReceiver<AppMsg>) {
+        loop {
+            let m = next(rx).await;
+            let done = matches!(m, AppMsg::Keyring { .. } | AppMsg::KeyringLookup { .. });
+            app.handle(m);
+            if done {
+                return;
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn form_add_edit_rename_delete() {
+        let dir = temp_dir("form");
+        let path = dir.join("connections.toml");
+        let (mut app, mut rx) = new_app();
+        let k = with_keyring(&mut app);
+        app.config_path = Some(path.clone());
+        draw(&mut app);
+
+        // Add: validation errors stay in the form.
+        app.handle(key(KeyCode::Char('a')));
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(
+            app.form.as_ref().unwrap().message,
+            Some((true, "name is empty".into()))
+        );
+        text(&mut app, "pg one");
+        for (field, value) in [(4, "me"), (8, "s3cret")] {
+            app.form.as_mut().unwrap().focus = field;
+            text(&mut app, value);
+        }
+        app.handle(key(KeyCode::Enter));
+        assert!(app.form.is_none());
+        let saved = config::load(&path).unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!((saved[0].port, saved[0].user.as_str()), (5432, "me"));
+        assert!(!std::fs::read_to_string(&path).unwrap().contains("s3cret"));
+        keyring_done(&mut app, &mut rx).await;
+        assert_eq!(keyring_entries(&k), [("pg one".into(), "s3cret".into())]);
+
+        // Duplicate name.
+        app.handle(key(KeyCode::Char('a')));
+        text(&mut app, "pg one");
+        app.handle(key(KeyCode::Enter));
+        assert!(
+            app.form
+                .as_ref()
+                .unwrap()
+                .message
+                .as_ref()
+                .unwrap()
+                .1
+                .contains("exists")
+        );
+        app.handle(key(KeyCode::Esc));
+        assert!(app.form.is_none());
+
+        // Edit the open connection: it is disconnected, renamed, and the password moves.
+        app.handle(AppMsg::Connected {
+            generation: app.generation,
+            index: 0,
+            result: Ok(Arc::new(FakeDriver::default())),
+        });
+        app.handle(key(KeyCode::Char('e')));
+        assert_eq!(app.form.as_ref().unwrap().name, "pg one");
+        text(&mut app, "!");
+        app.handle(key(KeyCode::Enter));
+        assert!(app.active.is_none());
+        assert_eq!(config::load(&path).unwrap()[0].name, "pg one!");
+        keyring_done(&mut app, &mut rx).await;
+        assert_eq!(keyring_entries(&k), [("pg one!".into(), "s3cret".into())]);
+
+        // Delete asks first; n keeps it, y deletes it and its password.
+        app.handle(key(KeyCode::Char('x')));
+        app.handle(key(KeyCode::Char('n')));
+        assert_eq!(app.connections.len(), 1);
+        app.handle(key(KeyCode::Char('x')));
+        assert!(app.confirm_delete.is_some());
+        app.handle(key(KeyCode::Char('y')));
+        assert!(app.connections.is_empty());
+        assert!(config::load(&path).unwrap().is_empty());
+        keyring_done(&mut app, &mut rx).await;
+        assert!(keyring_entries(&k).is_empty());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn delete_before_open_connection_shifts_its_index() {
+        let dir = temp_dir("shift");
+        let (mut app, mut rx) = connected_app().await;
+        app.config_path = Some(dir.join("connections.toml"));
+        app.conn_list.select(Some(0));
+        app.handle(AppMsg::Connected {
+            generation: app.generation,
+            index: 1,
+            result: Ok(Arc::new(FakeDriver::default())),
+        });
+        app.handle(key(KeyCode::Char('x')));
+        app.handle(key(KeyCode::Enter));
+        keyring_done(&mut app, &mut rx).await;
+        assert_eq!(app.active.as_ref().unwrap().index, 0);
+        assert_eq!(app.connections[0].name, "b");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn form_mouse_and_test_connection() {
+        let (mut app, mut rx) = new_app();
+        app.handle(key(KeyCode::Char('a')));
+        draw(&mut app);
+        let inner = app
+            .modal_area
+            .unwrap()
+            .inner(ratatui::layout::Margin::new(1, 1));
+        // A click on the Kind row toggles it; the port follows.
+        app.handle(click(inner.x + 20, inner.y + 1));
+        assert_eq!(app.form.as_ref().unwrap().port, "3306");
+        // A click outside the form does not close it.
+        app.handle(click(0, 0));
+        assert!(app.form.is_some());
+        let f = app.form.as_mut().unwrap();
+        (f.name, f.user, f.host, f.port) = ("t".into(), "u".into(), "127.0.0.1".into(), "1".into());
+        // [ Test ] on the button row: nothing listens on port 1.
+        app.handle(click(inner.x + 10, inner.y + form::BUTTON_ROW as u16));
+        assert!(app.form.as_ref().unwrap().test_seq.is_some());
+        loop {
+            let m = next(&mut rx).await;
+            let done = matches!(m, AppMsg::TestConnection { .. });
+            app.handle(m);
+            if done {
+                break;
+            }
+        }
+        let f = app.form.as_ref().unwrap();
+        assert!(f.message.as_ref().is_some_and(|m| m.0), "{:?}", f.message);
+        // [ Cancel ].
+        app.handle(click(inner.x + 20, inner.y + form::BUTTON_ROW as u16));
+        assert!(app.form.is_none());
+    }
+
+    #[test]
+    fn form_renders() {
+        let (mut app, _rx) = new_app();
+        app.connections = vec![conn("a")];
+        app.conn_list.select(Some(0));
+        app.handle(key(KeyCode::Char('e')));
+        app.form.as_mut().unwrap().message = Some((true, "port must be a number".into()));
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| ui::draw(f, &mut app)).unwrap();
+        let buf = term.backend().buffer();
+        let screen: String = (0..30)
+            .flat_map(|y| (0..100).map(move |x| (x, y)))
+            .map(|p| buf[p].symbol().to_string())
+            .collect();
+        for s in [
+            "Edit connection",
+            "Name            a",
+            "Kind            postgres",
+            "Read-only       [x]",
+            "TLS             disable",
+            "Save password   [x]",
+            "empty: keep saved",
+            "port must be a number",
+            "[ Save ] [ Test ] [ Cancel ]",
+            "Ctrl-T: test",
+        ] {
+            assert!(screen.contains(s), "missing {s}");
+        }
+    }
+
+    #[tokio::test]
+    async fn password_lookup_env_then_keyring_then_prompt() {
+        let (mut app, mut rx) = new_app();
+        let k = with_keyring(&mut app);
+        let env_name = format!("env-first-{}", std::process::id());
+        app.connections = vec![conn(&env_name), conn("in-keyring"), conn("nowhere")];
+        k.set("in-keyring", "pw").unwrap();
+        k.set(&env_name, "from-keyring").unwrap();
+        // SAFETY: a name only this test uses; no other thread reads it.
+        unsafe { std::env::set_var(password_env(&env_name), "from-env") };
+        // Env var: connects at once, no keyring lookup.
+        app.conn_list.select(Some(0));
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.connecting, Some(0));
+        unsafe { std::env::remove_var(password_env(&env_name)) };
+        // Keyring: connects after the lookup, no prompt.
+        app.conn_list.select(Some(1));
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.connecting, Some(0));
+        keyring_done(&mut app, &mut rx).await;
+        assert_eq!(app.connecting, Some(1));
+        assert!(app.password_prompt.is_none());
+        // Neither: the prompt.
+        app.conn_list.select(Some(2));
+        app.handle(key(KeyCode::Enter));
+        keyring_done(&mut app, &mut rx).await;
+        assert_eq!(app.password_prompt.as_ref().map(|p| p.index), Some(2));
+    }
+
+    #[tokio::test]
+    async fn prompt_saves_to_keyring_after_connect() {
+        let (mut app, mut rx) = new_app();
+        let k = with_keyring(&mut app);
+        app.connections = vec![conn("p")];
+        app.conn_list.select(Some(0));
+        app.handle(key(KeyCode::Enter));
+        keyring_done(&mut app, &mut rx).await;
+        text(&mut app, "pw");
+        app.handle(key(KeyCode::Tab));
+        assert!(app.password_prompt.as_ref().unwrap().save);
+        app.handle(key(KeyCode::Enter));
+        // Nothing is stored before the connect succeeds.
+        assert!(keyring_entries(&k).is_empty());
+        app.handle(AppMsg::Connected {
+            generation: app.generation,
+            index: 0,
+            result: Ok(Arc::new(FakeDriver::default())),
+        });
+        keyring_done(&mut app, &mut rx).await;
+        assert_eq!(keyring_entries(&k), [("p".into(), "pw".into())]);
+        assert!(matches!(app.status, Status::Info(ref s) if s.contains("saved in keyring")));
+    }
+
+    #[tokio::test]
+    async fn keyring_unavailable_falls_back_to_prompt_with_one_note() {
+        let (mut app, mut rx) = new_app();
+        app.secrets = Arc::new(FakeKeyring {
+            unavailable: true,
+            ..Default::default()
+        });
+        app.connections = vec![conn("k")];
+        app.conn_list.select(Some(0));
+        app.handle(key(KeyCode::Enter));
+        keyring_done(&mut app, &mut rx).await;
+        assert!(app.password_prompt.is_some());
+        assert!(
+            matches!(app.status, Status::Info(ref s) if s.starts_with("keyring unavailable (no secret service)"))
+        );
+        // The second failure says nothing new.
+        app.status = Status::None;
+        app.handle(key(KeyCode::Esc));
+        app.handle(key(KeyCode::Enter));
+        keyring_done(&mut app, &mut rx).await;
+        assert!(app.password_prompt.is_some());
+        assert!(matches!(app.status, Status::None));
+    }
+
+    #[tokio::test]
+    async fn history_records_filters_and_inserts() {
+        let dir = temp_dir("history");
+        let (mut app, mut rx) = connected_app().await;
+        app.history_path = Some(dir.join("history.jsonl"));
+        for sql in ["select 1", "fail", "SELECT name"] {
+            app.execute(sql.into());
+            app.handle(next(&mut rx).await);
+        }
+        let saved = history::load(app.history_path.as_ref().unwrap()).unwrap();
+        assert_eq!(saved.len(), 3);
+        assert_eq!((saved[1].sql.as_str(), saved[1].ok), ("fail", false));
+        assert_eq!(saved[0].connection, "a");
+
+        app.focus = Panel::Editor;
+        app.editor.insert_str("-- ");
+        app.handle(key(KeyCode::F(2)));
+        let h = app.history_popup.as_ref().unwrap();
+        assert_eq!(h.matches, [2, 1, 0]); // newest first
+        text(&mut app, "sel");
+        assert_eq!(app.history_popup.as_ref().unwrap().matches, [2, 0]);
+        app.handle(key(KeyCode::Down));
+        app.handle(key(KeyCode::Enter));
+        assert!(app.history_popup.is_none());
+        assert_eq!(app.editor.lines(), ["-- select 1"]);
+        assert!(app.running.is_none(), "insert must not run");
+
+        // Mouse: the wheel scrolls, a click selects, a second click on it inserts.
+        for i in 0..50 {
+            app.history.push(history::Entry {
+                ts: "2026-01-01T00:00:00Z".into(),
+                connection: "a".into(),
+                sql: format!("select {i}"),
+                ok: true,
+                ms: 0,
+            });
+        }
+        app.handle(key(KeyCode::F(2)));
+        draw(&mut app);
+        let inner = app
+            .modal_area
+            .unwrap()
+            .inner(ratatui::layout::Margin::new(1, 1));
+        app.handle(mouse(MouseEventKind::ScrollDown, inner.x + 5, inner.y + 5));
+        assert_eq!(app.history_popup.as_ref().unwrap().offset, 3);
+        app.handle(click(inner.x + 5, inner.y + 1)); // first list row
+        assert_eq!(app.history_popup.as_ref().unwrap().selected, 3);
+        app.handle(click(inner.x + 5, inner.y + 1));
+        assert!(app.history_popup.is_none());
+        assert_eq!(app.editor.lines(), ["-- select 1select 46"]);
+        // A click outside closes it.
+        app.handle(key(KeyCode::F(2)));
+        app.handle(click(0, 0));
+        assert!(app.history_popup.is_none());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn csv_export_writes_refuses_overwrite_and_warns_on_truncation() {
+        let dir = temp_dir("export");
+        let (mut app, _rx) = connected_app().await;
+        app.focus = Panel::Results;
+        app.handle(key(KeyCode::Char('e')));
+        assert!(app.export.is_none(), "no result yet");
+        app.handle(AppMsg::Query {
+            generation: app.generation,
+            sql: "select".into(),
+            connection: "a".into(),
+            result: Ok(QueryResult::Rows {
+                columns: vec!["a".into(), "b".into()],
+                rows: vec![vec![Some("x,y".into()), None]],
+                truncated: true,
+            }),
+            elapsed: Duration::ZERO,
+        });
+        app.handle(key(KeyCode::Char('e')));
+        let default = app.export.as_ref().unwrap().path.clone();
+        assert!(
+            default.starts_with("./result-") && default.ends_with(".csv"),
+            "{default}"
+        );
+        let file = dir.join("out.csv");
+        app.export.as_mut().unwrap().path.clear();
+        app.handle(AppMsg::Input(Event::Paste(file.display().to_string())));
+        app.handle(key(KeyCode::Enter));
+        assert!(app.export.is_none());
+        assert_eq!(
+            std::fs::read_to_string(&file).unwrap(),
+            "a,b\r\n\"x,y\",\r\n"
+        );
+        assert!(
+            matches!(app.status, Status::Info(ref s) if s.contains("exported 1 rows to") && s.contains("cut at 1 rows")),
+        );
+        // Again: the file exists, so Enter asks first; the second Enter overwrites.
+        std::fs::write(&file, "keep").unwrap();
+        app.handle(key(KeyCode::Char('e')));
+        app.export.as_mut().unwrap().path = file.display().to_string();
+        app.handle(key(KeyCode::Enter));
+        assert!(app.export.as_ref().unwrap().confirm);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "keep");
+        draw(&mut app);
+        let inner = app
+            .modal_area
+            .unwrap()
+            .inner(ratatui::layout::Margin::new(1, 1));
+        app.handle(click(inner.x + 2, inner.y + 2)); // [ Export ]
+        assert!(app.export.is_none());
+        assert!(std::fs::read_to_string(&file).unwrap().starts_with("a,b"));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]
@@ -2255,19 +3270,14 @@ pub mod tests {
     /// The `fake_sqls` example as a child process (`cargo test` builds examples).
     #[tokio::test]
     async fn sqls_process_end_to_end() {
-        let exe = std::env::current_exe().unwrap();
-        let exe = exe
-            .parent()
-            .unwrap()
-            .parent()
-            .unwrap()
-            .join("examples")
-            .join(format!("fake_sqls{}", std::env::consts::EXE_SUFFIX));
-        assert!(
-            exe.is_file(),
-            "{} missing: cargo build --examples",
-            exe.display()
-        );
+        let test_exe = std::env::current_exe().unwrap();
+        let name = format!("fake_sqls{}", std::env::consts::EXE_SUFFIX);
+        // target/debug/examples; newer cargo puts test binaries deeper (build-dir layout).
+        let exe = test_exe
+            .ancestors()
+            .map(|a| a.join("examples").join(&name))
+            .find(|p| p.is_file())
+            .unwrap_or_else(|| panic!("{name} missing: cargo build --examples"));
         let (mut app, mut rx) = new_app();
         app.sqls = Some(exe);
         app.connections = vec![conn("a")];

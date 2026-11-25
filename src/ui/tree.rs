@@ -276,25 +276,61 @@ impl Tree {
         if let Some(n) = node_mut(&mut self.root, &path) {
             n.expanded = true;
         }
-        *self.children_mut(&path)? = Children::Loading;
+        // Loaded children stay until the new ones arrive, so `loaded` can keep them open.
+        let c = self.children_mut(&path)?;
+        if !matches!(c, Children::Loaded(_)) {
+            *c = Children::Loading;
+        }
         self.load_path(&path)
     }
 
     /// Stores a driver result. `None` (an error) collapses the node so it can be retried.
-    pub fn loaded(&mut self, at: &NodePath, items: Option<Vec<SchemaNode>>) {
+    /// Children that were expanded before a reload stay expanded; returns what to load
+    /// for them.
+    pub fn loaded(&mut self, at: &NodePath, items: Option<Vec<SchemaNode>>) -> Vec<NodePath> {
         let Some(path) = self.index_path(at) else {
-            return;
+            return Vec::new();
         };
         let failed = items.is_none();
+        let mut reopen = Vec::new();
         if let Some(c) = self.children_mut(&path) {
+            let was_open: Vec<String> = match c {
+                Children::Loaded(v) => v
+                    .iter()
+                    .filter(|n| n.expanded)
+                    .filter_map(|n| n.name().map(str::to_string))
+                    .collect(),
+                _ => Vec::new(),
+            };
             *c = match items {
-                Some(items) => Children::Loaded(items.into_iter().map(Node::new).collect()),
+                Some(items) => Children::Loaded(
+                    items
+                        .into_iter()
+                        .map(|item| {
+                            let mut n = Node::new(item);
+                            if n.name().is_some_and(|s| was_open.iter().any(|o| o == s)) {
+                                n.expanded = true;
+                                n.children = Children::Loading;
+                                reopen.push(n.name().unwrap().to_string());
+                            }
+                            n
+                        })
+                        .collect(),
+                ),
                 None => Children::NotLoaded,
             };
         }
         if let Some(n) = node_mut(&mut self.root, &path).filter(|_| failed) {
             n.expanded = false;
         }
+        reopen
+            .into_iter()
+            .filter_map(|name| {
+                let mut p = path.clone();
+                p.push(position(self.children_mut(&path)?, &name)?);
+                self.load_path(&p)
+            })
+            .collect()
     }
 }
 
@@ -428,6 +464,40 @@ pub mod tests {
         t.loaded(&p, Some(vec![column("id", true)]));
         t.move_by(1);
         assert_eq!(t.refresh(), Some(p));
+    }
+
+    #[test]
+    fn refresh_keeps_expanded_nodes_open() {
+        let mut t = sample();
+        let tp = t.expand().unwrap();
+        t.loaded(&tp, Some(vec![column("id", true)]));
+        t.move_by(-1); // shop
+        let shop = NodePath::Schema("shop".into());
+        assert_eq!(t.refresh(), Some(shop.clone()));
+        // The old children stay visible while the reload runs.
+        assert_eq!(labels(&t).len(), 5);
+        let again = t.loaded(
+            &shop,
+            Some(vec![table("customers", false), table("new_table", false)]),
+        );
+        assert_eq!(again, [table_path_of("customers")]);
+        assert_eq!(
+            labels(&t),
+            ["public", "shop", " customers", "  …", " new_table"]
+        );
+        assert!(
+            t.loaded(&again[0], Some(vec![column("id", true)]))
+                .is_empty()
+        );
+        assert_eq!(labels(&t)[3], "  id");
+        assert_eq!(t.selected(), Some(1));
+    }
+
+    fn table_path_of(name: &str) -> NodePath {
+        NodePath::Table {
+            schema: "shop".into(),
+            table: name.into(),
+        }
     }
 
     #[test]

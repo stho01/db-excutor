@@ -1,4 +1,5 @@
 mod app;
+mod form;
 mod ui;
 
 use ratatui::crossterm::{

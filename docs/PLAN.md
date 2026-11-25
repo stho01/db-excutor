@@ -104,7 +104,7 @@ Not in the original requirements. Defaults below are used unless the owner says 
 
 | Question | Default |
 |----------|---------|
-| SSH tunnels and TLS options for connections | TLS in phase 2 (`sslmode`), SSH tunnel not planned |
+| SSH tunnels and TLS options for connections | TLS modes disable/prefer/require (no cert check, like libpq) and verify-full (2026-11-25); SSH tunnel not planned |
 | Editing rows in the result grid | Not planned |
 | Transaction control (manual commit / rollback) | Auto-commit only |
 | Several editor tabs / consoles per connection | One editor per connection |

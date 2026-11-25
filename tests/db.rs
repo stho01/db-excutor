@@ -24,7 +24,7 @@ fn config(kind: DbKind, read_only: bool) -> ConnectionConfig {
         user: "test".into(),
         database: Some(database.into()),
         read_only,
-        // Neither test server has a trusted certificate: this exercises the fallback.
+        // Both test servers have a self-signed certificate: prefer encrypts without checking it.
         tls: TlsMode::Prefer,
     }
 }
@@ -235,6 +235,51 @@ async fn read_only_rejects_writes_on_both_layers() {
     let off = "SELECT set_config('default_transaction_read_only','off',false)";
     assert!(d.execute(off, 10).await.is_err());
     assert!(d.execute(insert, 10).await.is_err());
+}
+
+/// Is the session encrypted, asked from the server side.
+async fn encrypted(d: &dyn Driver, kind: DbKind) -> bool {
+    let sql = match kind {
+        DbKind::Postgres => "SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
+        DbKind::Mysql => "SHOW SESSION STATUS LIKE 'Ssl_cipher'",
+    };
+    let (_, data, _) = rows(d.execute(sql, 10).await.unwrap());
+    let v = data[0].last().unwrap().clone().unwrap_or_default();
+    match kind {
+        DbKind::Postgres => v == "t",
+        DbKind::Mysql => !v.is_empty(),
+    }
+}
+
+/// Both servers use a self-signed certificate (docker-compose.yml).
+#[tokio::test]
+#[ignore]
+async fn tls_modes_against_self_signed_servers() {
+    for kind in KINDS {
+        let with = |tls| ConnectionConfig {
+            tls,
+            ..config(kind, false)
+        };
+        for (mode, want) in [
+            (TlsMode::Require, true),
+            (TlsMode::Prefer, true),
+            (TlsMode::Disable, false),
+        ] {
+            let d = db::connect(&with(mode), "test")
+                .await
+                .unwrap_or_else(|e| panic!("{kind:?} {mode:?}: {e:#}"));
+            assert_eq!(encrypted(d.as_ref(), kind).await, want, "{kind:?} {mode:?}");
+        }
+        let err = match db::connect(&with(TlsMode::VerifyFull), "test").await {
+            Ok(_) => panic!("{kind:?}: verify-full accepted a self-signed certificate"),
+            Err(e) => format!("{e:#}").to_lowercase(),
+        };
+        eprintln!("{kind:?} verify-full: {err}");
+        assert!(
+            err.contains("certificate") || err.contains("tls") || err.contains("ssl"),
+            "{kind:?}: {err}"
+        );
+    }
 }
 
 #[tokio::test]
