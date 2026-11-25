@@ -1,0 +1,449 @@
+//! Schema tree state: lazy children, expansion, selection and scrolling. No drawing here.
+
+use db_xctr::db::{NodePath, SchemaNode};
+
+#[derive(Debug, Default)]
+pub enum Children {
+    #[default]
+    NotLoaded,
+    Loading,
+    Loaded(Vec<Node>),
+}
+
+#[derive(Debug)]
+pub struct Node {
+    pub item: SchemaNode,
+    pub expanded: bool,
+    pub children: Children,
+}
+
+impl Node {
+    fn new(item: SchemaNode) -> Node {
+        Node {
+            item,
+            expanded: false,
+            children: Children::NotLoaded,
+        }
+    }
+
+    /// Schemas and tables have children; columns, indexes and foreign keys do not.
+    pub fn expandable(&self) -> bool {
+        self.name().is_some()
+    }
+
+    fn name(&self) -> Option<&str> {
+        match &self.item {
+            SchemaNode::Schema { name } | SchemaNode::Table { name, .. } => Some(name),
+            _ => None,
+        }
+    }
+}
+
+/// One visible line. `node` is `None` for the "loading…" placeholder.
+pub struct Row<'a> {
+    pub depth: usize,
+    /// Child indexes from the root; a placeholder ends in `PLACEHOLDER`.
+    pub path: Vec<usize>,
+    pub node: Option<&'a Node>,
+}
+
+const PLACEHOLDER: usize = usize::MAX;
+
+#[derive(Debug, Default)]
+pub struct Tree {
+    /// Schemas (Postgres) or databases (MySQL).
+    pub root: Children,
+    /// Index path of the selected node. A node that is gone resolves to its nearest ancestor.
+    selected: Vec<usize>,
+    /// First visible row.
+    pub offset: usize,
+    /// Visible rows at the last draw, for keeping the selection in view.
+    pub height: usize,
+}
+
+fn push_rows<'a>(c: &'a Children, depth: usize, prefix: &mut Vec<usize>, out: &mut Vec<Row<'a>>) {
+    match c {
+        Children::NotLoaded => {}
+        Children::Loading => {
+            let mut path = prefix.clone();
+            path.push(PLACEHOLDER);
+            out.push(Row {
+                depth,
+                path,
+                node: None,
+            });
+        }
+        Children::Loaded(nodes) => {
+            for (i, n) in nodes.iter().enumerate() {
+                prefix.push(i);
+                out.push(Row {
+                    depth,
+                    path: prefix.clone(),
+                    node: Some(n),
+                });
+                if n.expanded {
+                    push_rows(&n.children, depth + 1, prefix, out);
+                }
+                prefix.pop();
+            }
+        }
+    }
+}
+
+fn node<'a>(c: &'a Children, path: &[usize]) -> Option<&'a Node> {
+    let (&first, rest) = path.split_first()?;
+    let Children::Loaded(v) = c else { return None };
+    let n = v.get(first)?;
+    if rest.is_empty() {
+        Some(n)
+    } else {
+        node(&n.children, rest)
+    }
+}
+
+fn node_mut<'a>(c: &'a mut Children, path: &[usize]) -> Option<&'a mut Node> {
+    let (&first, rest) = path.split_first()?;
+    let Children::Loaded(v) = c else { return None };
+    let n = v.get_mut(first)?;
+    if rest.is_empty() {
+        Some(n)
+    } else {
+        node_mut(&mut n.children, rest)
+    }
+}
+
+fn position(c: &Children, name: &str) -> Option<usize> {
+    match c {
+        Children::Loaded(v) => v.iter().position(|n| n.name() == Some(name)),
+        _ => None,
+    }
+}
+
+impl Tree {
+    /// Empties the tree; keeps the height from the last draw.
+    pub fn clear(&mut self) {
+        *self = Tree {
+            height: self.height,
+            ..Tree::default()
+        };
+    }
+
+    /// The tree flattened to the rows that are visible when nothing scrolls.
+    pub fn rows(&self) -> Vec<Row<'_>> {
+        let mut out = Vec::new();
+        push_rows(&self.root, 0, &mut Vec::new(), &mut out);
+        out
+    }
+
+    /// Row index of the selection; the first row when nothing (left) is selected.
+    pub fn selected(&self) -> Option<usize> {
+        let rows = self.rows();
+        let mut p = self.selected.as_slice();
+        while !p.is_empty() {
+            if let Some(i) = rows.iter().position(|r| r.path == p) {
+                return Some(i);
+            }
+            p = &p[..p.len() - 1];
+        }
+        (!rows.is_empty()).then_some(0)
+    }
+
+    fn selected_path(&self) -> Option<Vec<usize>> {
+        Some(self.rows()[self.selected()?].path.clone())
+    }
+
+    pub fn select(&mut self, row: usize) {
+        if let Some(path) = self.rows().get(row).map(|r| r.path.clone()) {
+            self.selected = path;
+        }
+        self.ensure_visible();
+    }
+
+    pub fn move_by(&mut self, delta: isize) {
+        let len = self.rows().len();
+        if let Some(cur) = self.selected() {
+            self.select(cur.saturating_add_signed(delta).min(len - 1));
+        }
+    }
+
+    /// Scrolls without moving the selection (mouse wheel).
+    pub fn scroll(&mut self, delta: isize) {
+        let max = self.rows().len().saturating_sub(self.height);
+        self.offset = self.offset.saturating_add_signed(delta).min(max);
+    }
+
+    fn ensure_visible(&mut self) {
+        let Some(sel) = self.selected() else { return };
+        if sel < self.offset {
+            self.offset = sel;
+        } else if self.height > 0 && sel >= self.offset + self.height {
+            self.offset = sel + 1 - self.height;
+        }
+    }
+
+    /// What to ask the driver for to load the children at `path`.
+    fn load_path(&self, path: &[usize]) -> Option<NodePath> {
+        let name = |p: &[usize]| node(&self.root, p)?.name().map(str::to_string);
+        match path {
+            [] => Some(NodePath::Root),
+            [_] => Some(NodePath::Schema(name(path)?)),
+            [s, _] => Some(NodePath::Table {
+                schema: name(&[*s])?,
+                table: name(path)?,
+            }),
+            _ => None,
+        }
+    }
+
+    /// Inverse of `load_path`: finds the node by name, so results survive index shifts.
+    fn index_path(&self, at: &NodePath) -> Option<Vec<usize>> {
+        Some(match at {
+            NodePath::Root => vec![],
+            NodePath::Schema(s) => vec![position(&self.root, s)?],
+            NodePath::Table { schema, table } => {
+                let s = position(&self.root, schema)?;
+                vec![s, position(&node(&self.root, &[s])?.children, table)?]
+            }
+        })
+    }
+
+    fn children_mut(&mut self, path: &[usize]) -> Option<&mut Children> {
+        if path.is_empty() {
+            Some(&mut self.root)
+        } else {
+            node_mut(&mut self.root, path).map(|n| &mut n.children)
+        }
+    }
+
+    /// Expands the selected node, or moves into it when it is already expanded.
+    /// Returns what to load when its children were never loaded.
+    pub fn expand(&mut self) -> Option<NodePath> {
+        let path = self.selected_path()?;
+        let n = node_mut(&mut self.root, &path).filter(|n| n.expandable())?;
+        if n.expanded {
+            if !matches!(&n.children, Children::Loaded(v) if v.is_empty()) {
+                self.move_by(1);
+            }
+            return None;
+        }
+        n.expanded = true;
+        if !matches!(n.children, Children::NotLoaded) {
+            return None;
+        }
+        n.children = Children::Loading;
+        self.load_path(&path)
+    }
+
+    /// Collapses the selected node, or selects its parent when there is nothing to collapse.
+    pub fn collapse(&mut self) {
+        let Some(path) = self.selected_path() else {
+            return;
+        };
+        match node_mut(&mut self.root, &path) {
+            Some(n) if n.expanded => n.expanded = false,
+            _ if path.len() > 1 => {
+                self.selected = path[..path.len() - 1].to_vec();
+                self.ensure_visible();
+            }
+            _ => {}
+        }
+    }
+
+    pub fn toggle(&mut self) -> Option<NodePath> {
+        let path = self.selected_path()?;
+        if node(&self.root, &path).is_some_and(|n| n.expanded) {
+            self.collapse();
+            None
+        } else {
+            self.expand()
+        }
+    }
+
+    /// Reloads the selected node, or the nearest expandable ancestor (the root at the top).
+    pub fn refresh(&mut self) -> Option<NodePath> {
+        let mut path = self.selected_path().unwrap_or_default();
+        while !path.is_empty() && !node(&self.root, &path).is_some_and(Node::expandable) {
+            path.pop();
+        }
+        if let Some(n) = node_mut(&mut self.root, &path) {
+            n.expanded = true;
+        }
+        *self.children_mut(&path)? = Children::Loading;
+        self.load_path(&path)
+    }
+
+    /// Stores a driver result. `None` (an error) collapses the node so it can be retried.
+    pub fn loaded(&mut self, at: &NodePath, items: Option<Vec<SchemaNode>>) {
+        let Some(path) = self.index_path(at) else {
+            return;
+        };
+        let failed = items.is_none();
+        if let Some(c) = self.children_mut(&path) {
+            *c = match items {
+                Some(items) => Children::Loaded(items.into_iter().map(Node::new).collect()),
+                None => Children::NotLoaded,
+            };
+        }
+        if let Some(n) = node_mut(&mut self.root, &path).filter(|_| failed) {
+            n.expanded = false;
+        }
+    }
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+
+    pub fn schema(name: &str) -> SchemaNode {
+        SchemaNode::Schema { name: name.into() }
+    }
+    pub fn table(name: &str, view: bool) -> SchemaNode {
+        SchemaNode::Table {
+            name: name.into(),
+            view,
+        }
+    }
+    pub fn column(name: &str, pk: bool) -> SchemaNode {
+        SchemaNode::Column {
+            name: name.into(),
+            data_type: "integer".into(),
+            nullable: !pk,
+            primary_key: pk,
+        }
+    }
+
+    fn labels(t: &Tree) -> Vec<String> {
+        t.rows()
+            .iter()
+            .map(|r| {
+                let name = match r.node.map(|n| &n.item) {
+                    None => "…",
+                    Some(SchemaNode::Schema { name } | SchemaNode::Table { name, .. }) => name,
+                    Some(SchemaNode::Column { name, .. }) => name,
+                    Some(_) => "?",
+                };
+                format!("{}{name}", " ".repeat(r.depth))
+            })
+            .collect()
+    }
+
+    /// public, shop (expanded: customers, orders_view), with customers selected.
+    pub fn sample() -> Tree {
+        let mut t = Tree::default();
+        t.loaded(
+            &NodePath::Root,
+            Some(vec![schema("public"), schema("shop")]),
+        );
+        t.move_by(1);
+        assert_eq!(t.expand(), Some(NodePath::Schema("shop".into())));
+        t.loaded(
+            &NodePath::Schema("shop".into()),
+            Some(vec![table("customers", false), table("orders_view", true)]),
+        );
+        t.move_by(1);
+        t
+    }
+
+    #[test]
+    fn flatten_and_lazy_expand() {
+        let mut t = Tree::default();
+        assert!(t.rows().is_empty());
+        assert_eq!(t.selected(), None);
+        t.root = Children::Loading;
+        assert_eq!(labels(&t), ["…"]);
+
+        let mut t = sample();
+        assert_eq!(labels(&t), ["public", "shop", " customers", " orders_view"]);
+        assert_eq!(t.selected(), Some(2));
+
+        let table_path = NodePath::Table {
+            schema: "shop".into(),
+            table: "customers".into(),
+        };
+        assert_eq!(t.expand(), Some(table_path.clone()));
+        assert_eq!(labels(&t)[3], "  …");
+        t.loaded(
+            &table_path,
+            Some(vec![column("id", true), column("name", false)]),
+        );
+        assert_eq!(
+            labels(&t),
+            [
+                "public",
+                "shop",
+                " customers",
+                "  id",
+                "  name",
+                " orders_view"
+            ]
+        );
+        // Columns are leaves.
+        t.move_by(1);
+        assert_eq!(t.expand(), None);
+        assert_eq!(t.selected(), Some(3));
+    }
+
+    #[test]
+    fn collapse_keeps_children_and_moves_to_parent() {
+        let mut t = sample();
+        t.collapse(); // customers is not expanded: go to shop
+        assert_eq!(t.selected(), Some(1));
+        t.collapse();
+        assert_eq!(labels(&t), ["public", "shop"]);
+        // Already loaded: expanding again needs no load and Right then moves into it.
+        assert_eq!(t.toggle(), None);
+        assert_eq!(labels(&t).len(), 4);
+        assert_eq!(t.expand(), None);
+        assert_eq!(t.selected(), Some(2));
+    }
+
+    #[test]
+    fn selection_survives_collapse_of_ancestor() {
+        let mut t = sample();
+        t.move_by(1); // orders_view
+        // Collapsing shop from elsewhere hides the selection: it falls back to shop.
+        if let Some(n) = node_mut(&mut t.root, &[1]) {
+            n.expanded = false;
+        }
+        assert_eq!(t.selected(), Some(1));
+    }
+
+    #[test]
+    fn failed_load_collapses_and_refresh_reloads() {
+        let mut t = sample();
+        let p = t.expand().unwrap();
+        t.loaded(&p, None);
+        assert!(!node(&t.root, &[1, 0]).unwrap().expanded);
+        assert_eq!(t.selected(), Some(2));
+        // r on a table reloads it; on a column it reloads the table.
+        assert_eq!(t.refresh(), Some(p.clone()));
+        t.loaded(&p, Some(vec![column("id", true)]));
+        t.move_by(1);
+        assert_eq!(t.refresh(), Some(p));
+    }
+
+    #[test]
+    fn move_clamps_and_scrolls_into_view() {
+        let mut t = Tree::default();
+        t.loaded(
+            &NodePath::Root,
+            Some((0..10).map(|i| schema(&format!("s{i}"))).collect()),
+        );
+        t.height = 3;
+        t.move_by(-1);
+        assert_eq!((t.selected(), t.offset), (Some(0), 0));
+        t.move_by(4);
+        assert_eq!((t.selected(), t.offset), (Some(4), 2));
+        t.move_by(100);
+        assert_eq!((t.selected(), t.offset), (Some(9), 7));
+        t.move_by(-8);
+        assert_eq!((t.selected(), t.offset), (Some(1), 1));
+        // The wheel scrolls without moving the selection, within bounds.
+        t.scroll(3);
+        assert_eq!((t.selected(), t.offset), (Some(1), 4));
+        t.scroll(100);
+        assert_eq!(t.offset, 7);
+        t.scroll(-100);
+        assert_eq!(t.offset, 0);
+    }
+}

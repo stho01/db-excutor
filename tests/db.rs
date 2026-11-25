@@ -230,6 +230,11 @@ async fn read_only_rejects_writes_on_both_layers() {
         assert!(msg.starts_with("read-only connection"), "{kind:?}: {msg}");
         assert!(d.execute("SELECT 1", 10).await.is_ok());
     }
+    // A SELECT that switches the server layer off is rejected by the client check.
+    let d = connect(DbKind::Postgres, true).await;
+    let off = "SELECT set_config('default_transaction_read_only','off',false)";
+    assert!(d.execute(off, 10).await.is_err());
+    assert!(d.execute(insert, 10).await.is_err());
 }
 
 #[tokio::test]

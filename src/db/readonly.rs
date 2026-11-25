@@ -38,10 +38,22 @@ const EXPLAIN_OPTIONS: &[&str] = &[
     "1",
 ];
 
+/// Names that switch the server-side read-only layer off from inside a `SELECT`
+/// (Postgres `set_config('default_transaction_read_only', 'off', false)`).
+const FORBIDDEN: &[&str] = &["SET_CONFIG", "TRANSACTION_READ_ONLY"];
+
 /// Rejects input unless every statement starts with an allowed keyword.
 /// `EXPLAIN ANALYZE` runs its statement, so that statement must be allowed too.
 pub fn check(sql: &str) -> Result<()> {
-    for stmt in statements(sql) {
+    let (stmts, idents) = statements(sql);
+    let words = stmts.iter().flatten().flatten().chain(&idents);
+    if let Some(w) = words
+        .into_iter()
+        .find(|w| FORBIDDEN.iter().any(|f| w.contains(f)))
+    {
+        bail!("read-only connection: {w} is not allowed");
+    }
+    for stmt in stmts {
         let Some(first) = stmt.first() else { continue };
         let ok = match first.as_deref() {
             Some("EXPLAIN" | "DESCRIBE" | "DESC") => explain_ok(&stmt[1..]),
@@ -74,11 +86,14 @@ fn explain_ok(rest: &[Option<String>]) -> bool {
 /// word (uppercased), `None` for anything else. Comments and whitespace are dropped.
 /// Backslash is never an escape and block comments do not nest: when the dialects
 /// disagree this sees more statements, never fewer, so it errs on rejecting.
-fn statements(sql: &str) -> Vec<Vec<Option<String>>> {
+/// Also returns the uppercased content of quoted identifiers; a Postgres `U&"..."`
+/// identifier (escapes could spell any name) comes back as `SET_CONFIG` so it is rejected.
+fn statements(sql: &str) -> (Vec<Vec<Option<String>>>, Vec<String>) {
     let b: Vec<char> = sql.chars().collect();
     let n = b.len();
     let at = |i: usize, c: char| b.get(i) == Some(&c);
     let mut out = vec![Vec::new()];
+    let mut idents = Vec::new();
     let mut i = 0;
     while i < n {
         let c = b[i];
@@ -98,9 +113,18 @@ fn statements(sql: &str) -> Vec<Vec<Option<String>>> {
             out.push(Vec::new());
             i += 1;
         } else if c == '\'' || c == '"' || c == '`' {
+            let s = i + 1;
             i += 1;
             while i < n && b[i] != c {
                 i += 1;
+            }
+            if c != '\'' {
+                let unicode = c == '"' && at(s.wrapping_sub(2), '&');
+                idents.push(if unicode {
+                    "SET_CONFIG".to_string()
+                } else {
+                    b[s..i.min(n)].iter().collect::<String>().to_uppercase()
+                });
             }
             i += 1;
             out.last_mut().unwrap().push(None);
@@ -124,7 +148,7 @@ fn statements(sql: &str) -> Vec<Vec<Option<String>>> {
             out.last_mut().unwrap().push(None);
         }
     }
-    out
+    (out, idents)
 }
 
 /// `$$` or `$name$` at the start of `s`.
@@ -200,6 +224,18 @@ mod tests {
         ok("select 'a;b', \"c;d\", `e;f`; select 2");
         ok("select $$ ; delete $$; select $tag$;$tag$");
         no("select $$x$$; delete from t");
+    }
+
+    #[test]
+    fn server_read_only_switches() {
+        no("SELECT set_config('default_transaction_read_only','off',false)");
+        no("select PG_CATALOG.Set_Config('transaction_read_only', 'off', true)");
+        no("select \"set_config\"('x', 'y', false)");
+        no(r#"select U&"set\005Fconfig"('x', 'y', false)"#);
+        no("select @@session.transaction_read_only");
+        no("show transaction_read_only");
+        ok("select 'set_config' -- set_config\n /* transaction_read_only */");
+        ok("select \"name\" from t");
     }
 
     #[test]
