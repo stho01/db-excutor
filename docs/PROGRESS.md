@@ -67,3 +67,13 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 - Add a git remote and see the CI and release workflows run.
 - Pick a license (no LICENSE file, no `license` field in Cargo.toml).
 - Linux: try with a real Secret Service keyring.
+
+## After phase 7
+
+- 2026-11-25: Screenshots in docs/screenshots/ (regenerate: `pwsh docs/screenshots/make.ps1`).
+  The Linux build runs in tmux in a Docker container against both databases, driven by real
+  key presses and SGR mouse reports; 15 scenes. First interactive run and first real Linux run
+  of the app: no crash. Fixed from it: unreadable kind label on the selected unfocused row,
+  "1 rows affected", keyring note cut off before its useful part. Still open: index/foreign-key
+  text clipped in the 30%-wide schema panel (no horizontal scroll); help popup fills a 34-row
+  screen; Esc followed instantly by a key is read as Alt+key (terminal behaviour).

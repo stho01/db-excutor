@@ -1,0 +1,585 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="670" viewBox="0 0 1104 670">
+<rect width="1104" height="670" fill="#1e1e1e"/>
+<g font-family="'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="15" xml:space="preserve" style="white-space:pre">
+<path d="M16.5 21.5V31M16.5 21.5H21" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="26" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">[1</text>
+<path d="M43.5 21.5V31M43.5 21.5H48" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="26" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Keys</text>
+<path d="M84 21.5H88.5M88.5 21.5H93" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M93 21.5H97.5M97.5 21.5H102" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M102 21.5H106.5M106.5 21.5H111" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M111 21.5H115.5M115.5 21.5H120" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M120 21.5H124.5M124.5 21.5H129" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M129 21.5H133.5M133.5 21.5H138" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M138 21.5H142.5M142.5 21.5H147" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M147 21.5H151.5M151.5 21.5H156" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M156 21.5H160.5M160.5 21.5H165" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M165 21.5H169.5M169.5 21.5H174" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M174 21.5H178.5M178.5 21.5H183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M183 21.5H187.5M187.5 21.5H192" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M192 21.5H196.5M196.5 21.5H201" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M201 21.5H205.5M205.5 21.5H210" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M210 21.5H214.5M214.5 21.5H219" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M219 21.5H223.5M223.5 21.5H228" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M228 21.5H232.5M232.5 21.5H237" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M237 21.5H241.5M241.5 21.5H246" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M246 21.5H250.5M250.5 21.5H255" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M255 21.5H259.5M259.5 21.5H264" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M264 21.5H268.5M268.5 21.5H273" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M273 21.5H277.5M277.5 21.5H282" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M282 21.5H286.5M286.5 21.5H291" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M291 21.5H295.5M295.5 21.5H300" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M300 21.5H304.5M304.5 21.5H309" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M309 21.5H313.5M313.5 21.5H318" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M318 21.5H322.5M322.5 21.5H327" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M327 21.5H331.5M331.5 21.5H336" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M336 21.5H340.5M340.5 21.5H345" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M345 21.5H349.5M349.5 21.5H354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M354 21.5H358.5M358.5 21.5H363" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M363 21.5H367.5M367.5 21.5H372" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M372 21.5H376.5M376.5 21.5H381" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M381 21.5H385.5M385.5 21.5H390" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M390 21.5H394.5M394.5 21.5H399" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M399 21.5H403.5M403.5 21.5H408" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M408 21.5H412.5M412.5 21.5H417" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M417 21.5H421.5M421.5 21.5H426" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M426 21.5H430.5M430.5 21.5H435" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M435 21.5H439.5M439.5 21.5H444" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M444 21.5H448.5M448.5 21.5H453" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M453 21.5H457.5M457.5 21.5H462" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M462 21.5H466.5M466.5 21.5H471" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M471 21.5H475.5M475.5 21.5H480" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M480 21.5H484.5M484.5 21.5H489" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M489 21.5H493.5M493.5 21.5H498" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M498 21.5H502.5M502.5 21.5H507" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M507 21.5H511.5M511.5 21.5H516" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M516 21.5H520.5M520.5 21.5H525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M525 21.5H529.5M529.5 21.5H534" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M534 21.5H538.5M538.5 21.5H543" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M543 21.5H547.5M547.5 21.5H552" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M552 21.5H556.5M556.5 21.5H561" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M561 21.5H565.5M565.5 21.5H570" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M570 21.5H574.5M574.5 21.5H579" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M579 21.5H583.5M583.5 21.5H588" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M588 21.5H592.5M592.5 21.5H597" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M597 21.5H601.5M601.5 21.5H606" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M606 21.5H610.5M610.5 21.5H615" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M615 21.5H619.5M619.5 21.5H624" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M624 21.5H628.5M628.5 21.5H633" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M633 21.5H637.5M637.5 21.5H642" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M642 21.5H646.5M646.5 21.5H651" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M651 21.5H655.5M655.5 21.5H660" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M660 21.5H664.5M664.5 21.5H669" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M669 21.5H673.5M673.5 21.5H678" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M678 21.5H682.5M682.5 21.5H687" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M687 21.5H691.5M691.5 21.5H696" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M696 21.5H700.5M700.5 21.5H705" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M705 21.5H709.5M709.5 21.5H714" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M714 21.5H718.5M718.5 21.5H723" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M723 21.5H727.5M727.5 21.5H732" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M732 21.5H736.5M736.5 21.5H741" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M741 21.5H745.5M745.5 21.5H750" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M750 21.5H754.5M754.5 21.5H759" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M759 21.5H763.5M763.5 21.5H768" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M768 21.5H772.5M772.5 21.5H777" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M777 21.5H781.5M781.5 21.5H786" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M786 21.5H790.5M790.5 21.5H795" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M795 21.5H799.5M799.5 21.5H804" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M804 21.5H808.5M808.5 21.5H813" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M813 21.5H817.5M817.5 21.5H822" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M822 21.5H826.5M826.5 21.5H831" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M831 21.5H835.5M835.5 21.5H840" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M840 21.5H844.5M844.5 21.5H849" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M849 21.5H853.5M853.5 21.5H858" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M858 21.5H862.5M862.5 21.5H867" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M867 21.5H871.5M871.5 21.5H876" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M876 21.5H880.5M880.5 21.5H885" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M885 21.5H889.5M889.5 21.5H894" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M894 21.5H898.5M898.5 21.5H903" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M903 21.5H907.5M907.5 21.5H912" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M912 21.5H916.5M916.5 21.5H921" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M921 21.5H925.5M925.5 21.5H930" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M930 21.5H934.5M934.5 21.5H939" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M939 21.5H943.5M943.5 21.5H948" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M948 21.5H952.5M952.5 21.5H957" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M957 21.5H961.5M961.5 21.5H966" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M966 21.5H970.5M970.5 21.5H975" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M975 21.5H979.5M979.5 21.5H984" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M984 21.5H988.5M988.5 21.5H993" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M993 21.5H997.5M997.5 21.5H1002" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1002 21.5H1006.5M1006.5 21.5H1011" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1011 21.5H1015.5M1015.5 21.5H1020" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1020 21.5H1024.5M1024.5 21.5H1029" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1029 21.5H1033.5M1033.5 21.5H1038" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1038 21.5H1042.5M1042.5 21.5H1047" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1047 21.5H1051.5M1051.5 21.5H1056" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1060.5 21.5V31M1056 21.5H1060.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1065 21.5H1069.5M1069.5 21.5H1074" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1074 21.5H1078.5M1078.5 21.5H1083" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 21.5V31M1083 21.5H1087.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 31V40.5M16.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 31V40.5M43.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="45" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">1-4</text>
+<text x="165" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">jump</text>
+<text x="210" y="45" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">to</text>
+<text x="237" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">panel</text>
+<text x="552" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">y</text>
+<text x="570" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="588" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Y</text>
+<text x="669" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">copy</text>
+<text x="714" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cell</text>
+<text x="759" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="777" y="45" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row</text>
+<text x="813" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(OSC</text>
+<text x="858" y="45" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">52)</text>
+<path d="M1060.5 31V40.5M1060.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 31V40.5M1087.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 50V59.5M16.5 59.5V69" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<rect x="21" y="50" width="18" height="19" fill="#8cc265"/>
+<text x="21" y="64" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">●</text>
+<path d="M43.5 50V59.5M43.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="64" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Tab</text>
+<text x="84" y="64" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">S-Tab</text>
+<text x="165" y="64" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">next</text>
+<text x="210" y="64" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="228" y="64" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">previous</text>
+<text x="309" y="64" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">panel</text>
+<text x="552" y="64" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">e</text>
+<text x="669" y="64" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">export</text>
+<text x="732" y="64" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">loaded</text>
+<text x="795" y="64" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">rows</text>
+<text x="840" y="64" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">as</text>
+<text x="867" y="64" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">CSV</text>
+<path d="M1060.5 50V59.5M1060.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 50V59.5M1087.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 69V78.5M16.5 78.5V88" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 69V78.5M43.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="83" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Up/Down</text>
+<text x="120" y="83" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">j/k</text>
+<text x="165" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">move</text>
+<text x="210" y="83" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="228" y="83" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Mouse:</text>
+<text x="291" y="83" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">click,</text>
+<text x="354" y="83" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">again:</text>
+<text x="417" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">open</text>
+<text x="552" y="83" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Shift-wheel</text>
+<text x="669" y="83" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">scroll</text>
+<text x="732" y="83" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">columns</text>
+<path d="M1060.5 69V78.5M1060.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 69V78.5M1087.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 88V97.5M16.5 97.5V107" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 88V97.5M43.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="102" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">F2</text>
+<text x="165" y="102" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">query</text>
+<text x="219" y="102" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">history</text>
+<text x="291" y="102" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(any</text>
+<text x="336" y="102" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">panel)</text>
+<text x="552" y="102" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc</text>
+<text x="588" y="102" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-C</text>
+<text x="669" y="102" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cancel</text>
+<text x="732" y="102" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">running</text>
+<text x="804" y="102" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">query</text>
+<path d="M1060.5 88V97.5M1060.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 88V97.5M1087.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 107V116.5M16.5 116.5V126" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 107V116.5M43.5 116.5V126" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">?</text>
+<text x="66" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="84" y="121" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc</text>
+<text x="165" y="121" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">toggle</text>
+<text x="228" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="246" y="121" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">close</text>
+<text x="300" y="121" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">this</text>
+<text x="345" y="121" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">help</text>
+<path d="M1060.5 107V116.5M1060.5 116.5V126" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 107V116.5M1087.5 116.5V126" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 126V135.5M16.5 135.5V145" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 126V135.5M43.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="140" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">q</text>
+<text x="66" y="140" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-C</text>
+<text x="165" y="140" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">quit</text>
+<text x="210" y="140" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(not</text>
+<text x="255" y="140" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">in</text>
+<text x="282" y="140" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">editor)</text>
+<text x="354" y="140" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="372" y="140" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-C</text>
+<text x="435" y="140" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">closes</text>
+<text x="498" y="140" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">popups</text>
+<path d="M1060.5 126V135.5M1060.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 126V135.5M1087.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 145V154.5M16.5 154.5V164" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 145V154.5M43.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="159" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Q</text>
+<text x="165" y="159" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">quit</text>
+<text x="210" y="159" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">from</text>
+<text x="255" y="159" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">anywhere</text>
+<path d="M1060.5 145V154.5M1060.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 145V154.5M1087.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 164V173.5M16.5 173.5V183" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 164V173.5M43.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1060.5 164V173.5M1060.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 164V173.5M1087.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 183V192.5M16.5 192.5V202" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 183V192.5M43.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="197" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Connections:</text>
+<text x="165" y="197" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Enter</text>
+<text x="219" y="197" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">connect</text>
+<text x="291" y="197" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="309" y="197" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">d</text>
+<text x="327" y="197" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">disconnect</text>
+<path d="M1060.5 183V192.5M1060.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 183V192.5M1087.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 202V211.5M16.5 211.5V221" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 202V211.5M43.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="216" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">a</text>
+<text x="66" y="216" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="84" y="216" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">e</text>
+<text x="102" y="216" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="120" y="216" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">x</text>
+<text x="165" y="216" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">add</text>
+<text x="201" y="216" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="219" y="216" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">edit</text>
+<text x="264" y="216" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="282" y="216" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">delete</text>
+<path d="M1060.5 202V211.5M1060.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 202V211.5M1087.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 221V230.5M16.5 230.5V240" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 221V230.5M43.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="66" y="235" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">form:</text>
+<text x="120" y="235" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Tab/Up/Down</text>
+<text x="228" y="235" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">field</text>
+<text x="282" y="235" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="300" y="235" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Space</text>
+<text x="354" y="235" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">toggle</text>
+<path d="M1060.5 221V230.5M1060.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 221V230.5M1087.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 240V249.5M16.5 249.5H21" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M21 249.5H25.5M25.5 249.5H30" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M30 249.5H34.5M34.5 249.5H39" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 240V249.5M43.5 249.5V259" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="66" y="254" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Enter</text>
+<text x="120" y="254" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">save</text>
+<text x="165" y="254" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="183" y="254" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-T</text>
+<text x="246" y="254" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">test</text>
+<text x="291" y="254" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="309" y="254" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc</text>
+<text x="345" y="254" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cancel</text>
+<path d="M1060.5 240V249.5M1060.5 249.5V259" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1065 249.5H1069.5M1069.5 249.5H1074" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1074 249.5H1078.5M1078.5 249.5H1083" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 240V249.5M1083 249.5H1087.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 268.5V278M16.5 268.5H21" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="273" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">[2</text>
+<path d="M43.5 259V268.5M43.5 268.5V278" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="66" y="273" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">password</text>
+<text x="147" y="273" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">prompt:</text>
+<text x="219" y="273" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Tab</text>
+<text x="255" y="273" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">=</text>
+<text x="273" y="273" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">save</text>
+<text x="318" y="273" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">in</text>
+<text x="345" y="273" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">keyring</text>
+<path d="M1060.5 259V268.5M1060.5 268.5V278" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1065 268.5H1069.5M1069.5 268.5H1074" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1074 268.5H1078.5M1078.5 268.5H1083" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 268.5V278M1083 268.5H1087.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 278V287.5M16.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="292" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
+<path d="M43.5 278V287.5M43.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="292" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Schema:</text>
+<text x="120" y="292" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Enter</text>
+<text x="174" y="292" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Right/Left</text>
+<text x="282" y="292" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">open</text>
+<text x="327" y="292" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="345" y="292" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">close</text>
+<path d="M1060.5 278V287.5M1060.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 278V287.5M1087.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 297V306.5M16.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 297V306.5M43.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="311" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">r</text>
+<text x="165" y="311" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">reload</text>
+<text x="228" y="311" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">schema</text>
+<text x="291" y="311" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">node</text>
+<path d="M1060.5 297V306.5M1060.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 297V306.5M1087.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 316V325.5M16.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<rect x="21" y="316" width="18" height="19" fill="#444444"/>
+<path d="M43.5 316V325.5M43.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">s</text>
+<text x="165" y="330" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">SELECT</text>
+<text x="228" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">*</text>
+<text x="246" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">from</text>
+<text x="291" y="330" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">table,</text>
+<text x="354" y="330" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">run</text>
+<text x="390" y="330" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">it</text>
+<path d="M1060.5 316V325.5M1060.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 316V325.5M1087.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 335V344.5M16.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 335V344.5M43.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="349" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">History</text>
+<text x="165" y="349" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">type</text>
+<text x="210" y="349" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">to</text>
+<text x="237" y="349" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">filter</text>
+<text x="300" y="349" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="318" y="349" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Enter:</text>
+<text x="381" y="349" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">insert</text>
+<path d="M1060.5 335V344.5M1060.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 335V344.5M1087.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 354V363.5M16.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 354V363.5M43.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1060.5 354V363.5M1060.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 354V363.5M1087.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 373V382.5M16.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 373V382.5M43.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="387" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Editor:</text>
+<text x="120" y="387" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">keys</text>
+<text x="165" y="387" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">are</text>
+<text x="201" y="387" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">typed;</text>
+<text x="264" y="387" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Tab</text>
+<text x="300" y="387" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">indents</text>
+<path d="M1060.5 373V382.5M1060.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 373V382.5M1087.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 392V401.5M16.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 392V401.5M43.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="406" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">F5</text>
+<text x="75" y="406" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-R</text>
+<text x="165" y="406" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">run</text>
+<text x="201" y="406" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">selection</text>
+<text x="291" y="406" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">or</text>
+<text x="318" y="406" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">statement</text>
+<path d="M1060.5 392V401.5M1060.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 392V401.5M1087.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 411V420.5M16.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 411V420.5M43.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="425" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Enter</text>
+<text x="165" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">run</text>
+<text x="201" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(if</text>
+<text x="237" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">the</text>
+<text x="273" y="425" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">terminal</text>
+<text x="354" y="425" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">sends</text>
+<text x="408" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">it)</text>
+<path d="M1060.5 411V420.5M1060.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 411V420.5M1087.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 430V439.5M16.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 430V439.5M43.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="444" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Shift-arrow</text>
+<text x="165" y="444" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
+<text x="228" y="444" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="246" y="444" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-U/X/Y</text>
+<text x="345" y="444" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">undo/cut/paste</text>
+<path d="M1060.5 430V439.5M1060.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 430V439.5M1087.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 449V458.5M16.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 449V458.5M43.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="463" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc</text>
+<text x="165" y="463" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">leave</text>
+<text x="219" y="463" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">editor</text>
+<path d="M1060.5 449V458.5M1060.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 449V458.5M1087.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 468V477.5M16.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 468V477.5M43.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="482" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Space</text>
+<text x="165" y="482" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">complete</text>
+<text x="246" y="482" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(also</text>
+<text x="300" y="482" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-N;</text>
+<text x="372" y="482" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">opens</text>
+<text x="426" y="482" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">as</text>
+<text x="453" y="482" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">you</text>
+<text x="489" y="482" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">type)</text>
+<path d="M1060.5 468V477.5M1060.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 468V477.5M1087.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 487V496.5M16.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 487V496.5M43.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="501" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Up/Down</text>
+<text x="165" y="501" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">choose</text>
+<text x="228" y="501" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="246" y="501" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-N/P</text>
+<text x="327" y="501" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">too</text>
+<text x="363" y="501" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">while</text>
+<text x="417" y="501" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">open</text>
+<path d="M1060.5 487V496.5M1060.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 487V496.5M1087.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 506V515.5M16.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 506V515.5M43.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="520" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Enter</text>
+<text x="102" y="520" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Tab</text>
+<text x="165" y="520" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">accept</text>
+<text x="228" y="520" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="246" y="520" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc:</text>
+<text x="291" y="520" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">close</text>
+<text x="345" y="520" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">list</text>
+<text x="390" y="520" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="408" y="520" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">click:</text>
+<text x="471" y="520" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">accept</text>
+<path d="M1060.5 506V515.5M1060.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 506V515.5M1087.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 525V534.5M16.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 525V534.5M43.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="539" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">sqls</text>
+<text x="165" y="539" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">on</text>
+<text x="192" y="539" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">PATH:</text>
+<text x="246" y="539" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">adds</text>
+<text x="291" y="539" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">its</text>
+<text x="327" y="539" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">suggestions</text>
+<path d="M1060.5 525V534.5M1060.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 525V534.5M1087.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 544V553.5M16.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 544V553.5M43.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1060.5 544V553.5M1060.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 544V553.5M1087.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 563V572.5M16.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 563V572.5M43.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="577" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Results:</text>
+<path d="M1060.5 563V572.5M1060.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 563V572.5M1087.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 582V591.5M16.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 582V591.5M43.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="596" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">arrows</text>
+<text x="111" y="596" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">hjkl</text>
+<text x="165" y="596" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">move</text>
+<text x="210" y="596" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="228" y="596" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">PgUp/PgDn</text>
+<text x="318" y="596" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="336" y="596" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Home/End</text>
+<path d="M1060.5 582V591.5M1060.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 582V591.5M1087.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 601V610.5M16.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 601V610.5M43.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="615" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">g</text>
+<text x="66" y="615" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="84" y="615" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">G</text>
+<text x="165" y="615" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">first</text>
+<text x="219" y="615" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="237" y="615" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">last</text>
+<text x="282" y="615" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row</text>
+<path d="M1060.5 601V610.5M1060.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 601V610.5M1087.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M16.5 620V629.5M16.5 629.5H21" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M21 629.5H25.5M25.5 629.5H30" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M30 629.5H34.5M34.5 629.5H39" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M43.5 620V629.5M43.5 629.5V639" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="48" y="634" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Enter</text>
+<text x="165" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">show</text>
+<text x="210" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">full</text>
+<text x="255" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cell</text>
+<text x="300" y="634" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">value</text>
+<path d="M1060.5 620V629.5M1060.5 629.5V639" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1065 629.5H1069.5M1069.5 629.5H1074" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1074 629.5H1078.5M1078.5 629.5H1083" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1087.5 620V629.5M1083 629.5H1087.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">do</text>
+<path d="M43.5 639V648.5M43.5 648.5H48" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M48 648.5H52.5M52.5 648.5H57" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M57 648.5H61.5M61.5 648.5H66" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M66 648.5H70.5M70.5 648.5H75" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M75 648.5H79.5M79.5 648.5H84" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M84 648.5H88.5M88.5 648.5H93" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M93 648.5H97.5M97.5 648.5H102" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M102 648.5H106.5M106.5 648.5H111" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M111 648.5H115.5M115.5 648.5H120" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M120 648.5H124.5M124.5 648.5H129" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M129 648.5H133.5M133.5 648.5H138" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M138 648.5H142.5M142.5 648.5H147" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M147 648.5H151.5M151.5 648.5H156" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M156 648.5H160.5M160.5 648.5H165" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M165 648.5H169.5M169.5 648.5H174" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M174 648.5H178.5M178.5 648.5H183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M183 648.5H187.5M187.5 648.5H192" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M192 648.5H196.5M196.5 648.5H201" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M201 648.5H205.5M205.5 648.5H210" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M210 648.5H214.5M214.5 648.5H219" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M219 648.5H223.5M223.5 648.5H228" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M228 648.5H232.5M232.5 648.5H237" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M237 648.5H241.5M241.5 648.5H246" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M246 648.5H250.5M250.5 648.5H255" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M255 648.5H259.5M259.5 648.5H264" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M264 648.5H268.5M268.5 648.5H273" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M273 648.5H277.5M277.5 648.5H282" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M282 648.5H286.5M286.5 648.5H291" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M291 648.5H295.5M295.5 648.5H300" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M300 648.5H304.5M304.5 648.5H309" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M309 648.5H313.5M313.5 648.5H318" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M318 648.5H322.5M322.5 648.5H327" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M327 648.5H331.5M331.5 648.5H336" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M336 648.5H340.5M340.5 648.5H345" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M345 648.5H349.5M349.5 648.5H354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M354 648.5H358.5M358.5 648.5H363" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M363 648.5H367.5M367.5 648.5H372" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M372 648.5H376.5M376.5 648.5H381" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M381 648.5H385.5M385.5 648.5H390" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M390 648.5H394.5M394.5 648.5H399" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M399 648.5H403.5M403.5 648.5H408" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M408 648.5H412.5M412.5 648.5H417" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M417 648.5H421.5M421.5 648.5H426" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M426 648.5H430.5M430.5 648.5H435" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M435 648.5H439.5M439.5 648.5H444" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M444 648.5H448.5M448.5 648.5H453" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M453 648.5H457.5M457.5 648.5H462" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M462 648.5H466.5M466.5 648.5H471" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M471 648.5H475.5M475.5 648.5H480" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M480 648.5H484.5M484.5 648.5H489" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M489 648.5H493.5M493.5 648.5H498" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M498 648.5H502.5M502.5 648.5H507" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M507 648.5H511.5M511.5 648.5H516" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M516 648.5H520.5M520.5 648.5H525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M525 648.5H529.5M529.5 648.5H534" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M534 648.5H538.5M538.5 648.5H543" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M543 648.5H547.5M547.5 648.5H552" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M552 648.5H556.5M556.5 648.5H561" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M561 648.5H565.5M565.5 648.5H570" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M570 648.5H574.5M574.5 648.5H579" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M579 648.5H583.5M583.5 648.5H588" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M588 648.5H592.5M592.5 648.5H597" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M597 648.5H601.5M601.5 648.5H606" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M606 648.5H610.5M610.5 648.5H615" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M615 648.5H619.5M619.5 648.5H624" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M624 648.5H628.5M628.5 648.5H633" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M633 648.5H637.5M637.5 648.5H642" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M642 648.5H646.5M646.5 648.5H651" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M651 648.5H655.5M655.5 648.5H660" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M660 648.5H664.5M664.5 648.5H669" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M669 648.5H673.5M673.5 648.5H678" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M678 648.5H682.5M682.5 648.5H687" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M687 648.5H691.5M691.5 648.5H696" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M696 648.5H700.5M700.5 648.5H705" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M705 648.5H709.5M709.5 648.5H714" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M714 648.5H718.5M718.5 648.5H723" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M723 648.5H727.5M727.5 648.5H732" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M732 648.5H736.5M736.5 648.5H741" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M741 648.5H745.5M745.5 648.5H750" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M750 648.5H754.5M754.5 648.5H759" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M759 648.5H763.5M763.5 648.5H768" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M768 648.5H772.5M772.5 648.5H777" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M777 648.5H781.5M781.5 648.5H786" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M786 648.5H790.5M790.5 648.5H795" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M795 648.5H799.5M799.5 648.5H804" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M804 648.5H808.5M808.5 648.5H813" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M813 648.5H817.5M817.5 648.5H822" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M822 648.5H826.5M826.5 648.5H831" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M831 648.5H835.5M835.5 648.5H840" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M840 648.5H844.5M844.5 648.5H849" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M849 648.5H853.5M853.5 648.5H858" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M858 648.5H862.5M862.5 648.5H867" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M867 648.5H871.5M871.5 648.5H876" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M876 648.5H880.5M880.5 648.5H885" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M885 648.5H889.5M889.5 648.5H894" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M894 648.5H898.5M898.5 648.5H903" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M903 648.5H907.5M907.5 648.5H912" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M912 648.5H916.5M916.5 648.5H921" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M921 648.5H925.5M925.5 648.5H930" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M930 648.5H934.5M934.5 648.5H939" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M939 648.5H943.5M943.5 648.5H948" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M948 648.5H952.5M952.5 648.5H957" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M957 648.5H961.5M961.5 648.5H966" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M966 648.5H970.5M970.5 648.5H975" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M975 648.5H979.5M979.5 648.5H984" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M984 648.5H988.5M988.5 648.5H993" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M993 648.5H997.5M997.5 648.5H1002" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1002 648.5H1006.5M1006.5 648.5H1011" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1011 648.5H1015.5M1015.5 648.5H1020" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1020 648.5H1024.5M1024.5 648.5H1029" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1029 648.5H1033.5M1033.5 648.5H1038" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1038 648.5H1042.5M1042.5 648.5H1047" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1047 648.5H1051.5M1051.5 648.5H1056" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M1060.5 639V648.5M1056 648.5H1060.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+</g></svg>

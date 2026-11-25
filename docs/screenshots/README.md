@@ -1,0 +1,56 @@
+# Screenshots
+
+These images come from the real `db-xctr` binary (Linux debug build) running in a real
+pseudo-terminal: tmux inside a Docker container on the docker compose network, against the
+compose Postgres and MySQL databases with their seed data. The script sends real key
+presses, bracketed pastes and SGR mouse reports (clicks), waits for the text each scene
+expects on screen (a timeout fails the run), and saves the screen with
+`tmux capture-pane -e`. `ansi2svg.py` turns that ANSI text into an SVG, and headless Edge or
+Chrome turns the SVG into a PNG.
+
+So they show exactly the characters and colours the app sent to the terminal. They are not
+photos of a terminal window: the font, the colour palette (a dark xterm-like theme in
+`ansi2svg.py`) and the box-drawing lines are drawn by the converter, not by a terminal
+emulator.
+
+| Image | Shows |
+|-------|-------|
+| `01-connections` | Connection list, nothing connected; `docker-mysql-ro` has the `ro` marker |
+| `02-password-prompt` | Masked password prompt for `docker-pg`; the status bar has the "keyring unavailable" note (no Secret Service in the container) |
+| `03-schema-tree` | Postgres schema `shop` and table `orders` expanded by mouse clicks: columns with types and PK, indexes, foreign key, the view |
+| `04-query-results` | Multi-line JOIN, 3 result rows with NULL cells, a cell selected by a mouse click, row count and time in the footer |
+| `05-complete-columns` | Completion of columns after the alias `c.` |
+| `06-complete-tables` | Completion of tables and the view after `from shop.` |
+| `07-write-ok` | `insert` on the normal Postgres connection: "1 rows affected" (the script deletes the row again and checks it is gone) |
+| `08-cell-popup` | Cell viewer (Enter on a cell) |
+| `09-mysql-readonly-select` | Read-only MySQL connection: tree of `shop`, a SELECT with results, "read-only" in the status bar |
+| `10-readonly-rejected` | An UPDATE on the read-only connection rejected, red error in Results |
+| `11-query-error` | Error for a missing table |
+| `12-history` | Query history (F2) with the statements run so far, a failed one marked |
+| `13-export-prompt` | CSV export prompt from Results (not written) |
+| `14-add-connection` | Add-connection form, partly filled in |
+| `15-help` | Help popup (`?`) |
+
+## Regenerate
+
+On Windows, from the repo root, with the databases running:
+
+```
+docker compose up -d --wait
+pwsh docs/screenshots/make.ps1
+```
+
+`make.ps1` builds the image from `Dockerfile` (rust:1-slim plus tmux and python3), runs
+`scenes.sh` in it on the `db-xctr_default` network (`-Network` to change it), and converts the
+SVGs to PNG with Edge or Chrome if one is installed (otherwise SVG only). The cargo registry
+and build output are kept in the Docker volumes `db-xctr-screenshots-cargo` and
+`db-xctr-screenshots-target`, apart from the Windows `target/`.
+
+On Linux or macOS run the container step by hand and convert the SVGs with any browser:
+
+```
+docker build -t db-xctr-screenshots docs/screenshots
+docker run --rm --network db-xctr_default -v "$PWD:/src" \
+  -v db-xctr-screenshots-target:/target -v db-xctr-screenshots-cargo:/usr/local/cargo/registry \
+  db-xctr-screenshots bash /src/docs/screenshots/scenes.sh
+```

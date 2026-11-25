@@ -280,7 +280,8 @@ fn selected_style(focused: bool) -> Style {
     if focused {
         Style::new().add_modifier(Modifier::REVERSED)
     } else {
-        Style::new().bg(Color::DarkGray)
+        // Darker than DarkGray, so dark-gray detail text on the row stays readable.
+        Style::new().bg(Color::Indexed(238))
     }
 }
 

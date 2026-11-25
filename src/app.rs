@@ -383,7 +383,7 @@ impl App {
         if !self.keyring_warned {
             self.keyring_warned = true;
             self.status = Status::Info(format!(
-                "keyring unavailable ({e}) · passwords are not saved, enter them at the prompt"
+                "keyring unavailable · passwords are not saved, enter them at the prompt ({e})"
             ));
         }
     }
@@ -2798,7 +2798,7 @@ pub mod tests {
         keyring_done(&mut app, &mut rx).await;
         assert!(app.password_prompt.is_some());
         assert!(
-            matches!(app.status, Status::Info(ref s) if s.starts_with("keyring unavailable (no secret service)"))
+            matches!(app.status, Status::Info(ref s) if s.starts_with("keyring unavailable") && s.ends_with("(no secret service)"))
         );
         // The second failure says nothing new.
         app.status = Status::None;

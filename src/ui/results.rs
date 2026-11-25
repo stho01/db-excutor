@@ -22,9 +22,13 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
     };
     match &mut r.outcome {
         Outcome::Rows(g) => draw_grid(frame, area, g, focused),
-        Outcome::Affected(n) => {
-            frame.render_widget(Paragraph::new(format!("{n} rows affected")), area)
-        }
+        Outcome::Affected(n) => frame.render_widget(
+            Paragraph::new(format!(
+                "{n} row{} affected",
+                if *n == 1 { "" } else { "s" }
+            )),
+            area,
+        ),
         Outcome::Error(e) => frame.render_widget(
             Paragraph::new(e.as_str()).red().wrap(Wrap { trim: false }),
             area,
