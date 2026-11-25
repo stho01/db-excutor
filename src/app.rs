@@ -1,9 +1,11 @@
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use db_xctr::config::{self, ConnectionConfig};
+use db_xctr::completion::{self, CompletionItem, SchemaCache, TableInfo, builtin};
+use db_xctr::config::{self, ConnectionConfig, DbKind};
 use db_xctr::db::{self, Driver, NodePath, QueryResult, SchemaNode, readonly};
 use ratatui::{
     DefaultTerminal,
@@ -40,6 +42,12 @@ pub enum AppMsg {
         generation: u64,
         result: Result<QueryResult, String>,
         elapsed: Duration,
+    },
+    /// Tables and columns of one schema for the completion cache.
+    SchemaTables {
+        generation: u64,
+        schema: String,
+        result: Result<BTreeMap<String, TableInfo>, String>,
     },
     /// Redraw only (elapsed time of a running query).
     Tick,
@@ -119,6 +127,21 @@ pub struct PasswordPrompt {
     pub input: String,
 }
 
+/// Rows of the completion popup when it is not clipped.
+pub const COMPLETION_ROWS: usize = 8;
+
+/// The completion list under the editor cursor.
+pub struct CompletionPopup {
+    /// Char index in `editor_text` where the replaced prefix starts.
+    pub start: usize,
+    pub items: Vec<CompletionItem>,
+    pub selected: usize,
+    pub offset: usize,
+    /// Screen rectangle and visible rows from the last draw, for the mouse and scrolling.
+    pub area: Option<Rect>,
+    pub rows: usize,
+}
+
 struct Click {
     at: Instant,
     panel: Panel,
@@ -157,6 +180,17 @@ pub struct App {
     pub cell_popup: Option<(String, u16)>,
     /// Text for the clipboard; the event loop sends it as OSC 52 and clears it.
     pub copy: Option<String>,
+    /// Schema names and loaded tables for completion; refreshed with the tree root.
+    pub cache: SchemaCache,
+    /// Schemas whose tables are being loaded into `cache`.
+    cache_loading: BTreeSet<String>,
+    /// Reopen completion when a schema load finishes (it was asked for with nothing to show).
+    completion_wanted: bool,
+    pub completion: Option<CompletionPopup>,
+    /// Id of the request the shown list answers, bumped per request. An async source (the
+    /// LSP in phase 5b) answers with the id it was given; only an answer for the current id
+    /// is merged into the list (`completion::merge`), older ones are dropped.
+    completion_seq: u64,
 }
 
 /// `DBXCTR_PASSWORD_<NAME>`: name uppercased, everything but ASCII letters and digits as `_`.
@@ -205,6 +239,211 @@ impl App {
             results: None,
             cell_popup: None,
             copy: None,
+            cache: SchemaCache::default(),
+            cache_loading: BTreeSet::new(),
+            completion_wanted: false,
+            completion: None,
+            completion_seq: 0,
+        }
+    }
+
+    fn db_kind(&self) -> DbKind {
+        self.active
+            .as_ref()
+            .map_or(DbKind::Postgres, |a| self.connections[a.index].kind)
+    }
+
+    /// Char index of the editor cursor in `editor_text`.
+    pub fn cursor_offset(&self) -> usize {
+        let c = self.editor.cursor();
+        self.editor_offset((c.0, c.1))
+    }
+
+    /// Recomputes the completion list. `open`: show it if there is something to show (else
+    /// only an open list is updated). Without `forced` it only shows while an identifier is
+    /// typed or right after a `.`, and not when the typed word is the only suggestion.
+    pub fn update_completion(&mut self, open: bool, forced: bool) {
+        self.completion_wanted = false;
+        if !open && self.completion.is_none() {
+            return;
+        }
+        let text = self.editor_text();
+        let cursor = self.cursor_offset();
+        let c = builtin::complete(
+            &completion::Request {
+                text: &text,
+                cursor,
+                kind: self.db_kind(),
+            },
+            &self.cache,
+        );
+        if let Some(schema) = c.missing_schema {
+            self.load_schema_tables(schema.clone());
+            self.completion_wanted = self.cache_loading.contains(&schema);
+        }
+        let prefix: String = text.chars().skip(c.start).take(cursor - c.start).collect();
+        let prefix = prefix.trim_start_matches(['"', '`']);
+        let after_dot = c.start > 0 && text.chars().nth(c.start - 1) == Some('.');
+        let only_itself = c.items.iter().all(|i| i.label.eq_ignore_ascii_case(prefix));
+        let show = forced || (!only_itself && (!prefix.is_empty() || after_dot));
+        if c.items.is_empty() || !show {
+            self.completion = None;
+            if forced && !self.completion_wanted {
+                self.status = Status::Info("no completions here".into());
+            }
+            return;
+        }
+        self.completion_wanted = false;
+        self.completion_seq += 1;
+        self.completion = Some(CompletionPopup {
+            start: c.start,
+            items: c.items,
+            selected: 0,
+            offset: 0,
+            area: None,
+            rows: COMPLETION_ROWS,
+        });
+        // Phase 5b: send the same request with `self.completion_seq` to the LSP here.
+    }
+
+    /// Replaces the typed prefix with item `index` and closes the list.
+    pub fn accept_completion(&mut self, index: usize) {
+        let Some(p) = self.completion.take() else {
+            return;
+        };
+        let Some(item) = p.items.get(index) else {
+            return;
+        };
+        let (row, col) = (self.editor.cursor().0, self.editor.cursor().1);
+        let n = self.cursor_offset().saturating_sub(p.start);
+        if n > col {
+            return; // the prefix starts on an earlier line; never produced by the engine
+        }
+        self.editor.cancel_selection();
+        self.editor
+            .move_cursor(CursorMove::Jump(row as u16, (col - n) as u16));
+        self.editor.delete_str(n);
+        self.editor.insert_str(&item.insert_text);
+    }
+
+    fn completion_move(&mut self, delta: isize) {
+        let Some(p) = &mut self.completion else {
+            return;
+        };
+        p.selected = p
+            .selected
+            .saturating_add_signed(delta)
+            .min(p.items.len() - 1);
+        let rows = p.rows.max(1);
+        p.offset = p
+            .offset
+            .min(p.selected)
+            .max((p.selected + 1).saturating_sub(rows));
+    }
+
+    /// Keys for an open completion list. False: not a list key, the editor gets it.
+    fn completion_key(&mut self, key: KeyEvent) -> bool {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        let plain = key.modifiers.is_empty();
+        match key.code {
+            KeyCode::Up if plain => self.completion_move(-1),
+            KeyCode::Down if plain => self.completion_move(1),
+            KeyCode::Char('p') if ctrl => self.completion_move(-1),
+            KeyCode::Char('n') if ctrl => self.completion_move(1),
+            KeyCode::PageUp => self.completion_move(-(COMPLETION_ROWS as isize)),
+            KeyCode::PageDown => self.completion_move(COMPLETION_ROWS as isize),
+            KeyCode::Enter | KeyCode::Tab if plain => {
+                let i = self.completion.as_ref().map_or(0, |p| p.selected);
+                self.accept_completion(i);
+            }
+            KeyCode::Esc => self.completion = None,
+            _ => return false,
+        }
+        true
+    }
+
+    /// Mouse on the completion list: click accepts, wheel scrolls. False: not on the list.
+    fn completion_mouse(&mut self, kind: MouseEventKind, x: u16, y: u16) -> bool {
+        let Some(p) = &mut self.completion else {
+            return false;
+        };
+        let Some(area) = p.area.filter(|a| a.contains(Position { x, y })) else {
+            return false;
+        };
+        match kind {
+            MouseEventKind::Down(MouseButton::Left) => {
+                let row = y.saturating_sub(area.y + 1) as usize;
+                if y > area.y && row < p.rows {
+                    let i = p.offset + row;
+                    self.accept_completion(i);
+                }
+            }
+            MouseEventKind::ScrollUp => p.offset = p.offset.saturating_sub(1),
+            MouseEventKind::ScrollDown => {
+                p.offset = (p.offset + 1).min(p.items.len().saturating_sub(p.rows));
+            }
+            _ => {}
+        }
+        true
+    }
+
+    /// Loads one schema's tables into the cache in the background, unless there is no
+    /// connection or it is already loaded or loading.
+    fn load_schema_tables(&mut self, schema: String) {
+        let Some(active) = &self.active else {
+            return;
+        };
+        if self.cache.tables.contains_key(&schema) || !self.cache_loading.insert(schema.clone()) {
+            return;
+        }
+        let driver = active.driver.clone();
+        let generation = self.generation;
+        self.spawn(async move {
+            let load = async {
+                let views: BTreeSet<String> = driver
+                    .list_children(&NodePath::Schema(schema.clone()))
+                    .await?
+                    .into_iter()
+                    .filter_map(|n| match n {
+                        SchemaNode::Table { name, view: true } => Some(name),
+                        _ => None,
+                    })
+                    .collect();
+                let columns = driver.schema_columns(&schema).await?;
+                anyhow::Ok(
+                    columns
+                        .into_iter()
+                        .map(|(t, columns)| {
+                            let view = views.contains(&t);
+                            (t, TableInfo { view, columns })
+                        })
+                        .collect(),
+                )
+            };
+            let result = load.await.map_err(|e| format!("{e:#}"));
+            AppMsg::SchemaTables {
+                generation,
+                schema,
+                result,
+            }
+        });
+    }
+
+    /// New schema names: forget loaded tables and load the default schemas again.
+    fn reset_cache(&mut self, schemas: Vec<String>) {
+        let defaults = match self.active.as_ref().map(|a| &self.connections[a.index]) {
+            Some(c) if c.kind == DbKind::Mysql => c.database.iter().cloned().collect(),
+            Some(_) => vec!["public".to_string()],
+            None => Vec::new(),
+        };
+        self.cache = SchemaCache {
+            schemas,
+            defaults: defaults.clone(),
+            tables: BTreeMap::new(),
+        };
+        self.cache_loading.clear();
+        for d in defaults {
+            self.load_schema_tables(d);
         }
     }
 
@@ -396,7 +635,19 @@ impl App {
                 path,
                 result,
             } if generation == self.generation => match result {
-                Ok(items) => self.tree.loaded(&path, Some(items)),
+                Ok(items) => {
+                    if path == NodePath::Root {
+                        let names = items
+                            .iter()
+                            .filter_map(|n| match n {
+                                SchemaNode::Schema { name } => Some(name.clone()),
+                                _ => None,
+                            })
+                            .collect();
+                        self.reset_cache(names);
+                    }
+                    self.tree.loaded(&path, Some(items));
+                }
                 Err(e) => {
                     self.tree.loaded(&path, None);
                     self.status = Status::Error(e);
@@ -422,9 +673,27 @@ impl App {
                 };
                 self.results = Some(Results { outcome, elapsed });
             }
+            AppMsg::SchemaTables {
+                generation,
+                schema,
+                result,
+            } if generation == self.generation => {
+                self.cache_loading.remove(&schema);
+                match result {
+                    Ok(tables) => {
+                        self.cache.tables.insert(schema, tables);
+                        let wanted = self.completion_wanted && self.focus == Panel::Editor;
+                        self.update_completion(wanted, false);
+                    }
+                    Err(e) => self.status = Status::Error(format!("completion: {e}")),
+                }
+            }
             AppMsg::Error(e) => self.status = Status::Error(e),
             // A result for a connection that is gone.
-            AppMsg::Connected { .. } | AppMsg::Children { .. } | AppMsg::Query { .. } => {}
+            AppMsg::Connected { .. }
+            | AppMsg::Children { .. }
+            | AppMsg::Query { .. }
+            | AppMsg::SchemaTables { .. } => {}
             AppMsg::Tick => {}
         }
     }
@@ -436,8 +705,15 @@ impl App {
             Event::Paste(s) if self.focus == Panel::Editor && self.password_prompt.is_none() => {
                 self.editor
                     .insert_str(s.replace("\r\n", "\n").replace('\r', "\n"));
+                self.update_completion(false, false);
             }
             Event::Mouse(m) if self.password_prompt.is_none() => {
+                if self.completion_mouse(m.kind, m.column, m.row) {
+                    return;
+                }
+                if matches!(m.kind, MouseEventKind::Down(_)) {
+                    self.completion = None;
+                }
                 let shift = m.modifiers.contains(KeyModifiers::SHIFT);
                 match m.kind {
                     MouseEventKind::Down(MouseButton::Left) => {
@@ -493,15 +769,25 @@ impl App {
             _ => false,
         };
         if run {
+            self.completion = None;
             self.run_editor();
             return;
         }
         if self.focus == Panel::Editor {
+            if self.completion.is_some() && self.completion_key(key) {
+                return;
+            }
+            let alt = key.modifiers.contains(KeyModifiers::ALT);
             match key.code {
+                // Ctrl-N too: some terminals send nothing for Ctrl-Space. Down still moves.
+                KeyCode::Char(' ' | 'n') if ctrl => self.update_completion(true, true),
                 KeyCode::Esc if self.show_help => self.show_help = false,
                 KeyCode::Esc => self.focus = Panel::Results,
-                _ => {
+                code => {
+                    let ident = matches!(code, KeyCode::Char(c) if !ctrl && !alt
+                        && (c.is_alphanumeric() || matches!(c, '_' | '.' | '"' | '`')));
                     self.editor.input(key);
+                    self.update_completion(ident, false);
                 }
             }
             return;
@@ -691,6 +977,9 @@ impl App {
         self.connecting = None;
         self.running = None;
         self.tree.clear();
+        self.cache = SchemaCache::default();
+        self.cache_loading.clear();
+        self.completion = None;
     }
 
     fn prompt_key(&mut self, code: KeyCode) {
@@ -928,11 +1217,21 @@ pub mod tests {
                 })
             })
         }
+        /// Only "shop" has columns.
         fn schema_columns<'a>(
             &'a self,
-            _: &'a str,
+            schema: &'a str,
         ) -> BoxFuture<'a, BTreeMap<String, Vec<String>>> {
-            Box::pin(async { Ok(BTreeMap::new()) })
+            Box::pin(async move {
+                let cols = |c: &[&str]| c.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+                Ok(match schema {
+                    "shop" => BTreeMap::from([
+                        ("customers".into(), cols(&["id", "name"])),
+                        ("totals".into(), cols(&["name", "total"])),
+                    ]),
+                    _ => BTreeMap::new(),
+                })
+            })
         }
     }
 
@@ -992,7 +1291,7 @@ pub mod tests {
             index: 0,
             result: Ok(Arc::new(FakeDriver::default())),
         });
-        let msg = rx.recv().await.unwrap();
+        let msg = next(&mut rx).await;
         app.handle(msg);
         draw(&mut app);
         (app, rx)
@@ -1005,11 +1304,11 @@ pub mod tests {
         )))
     }
 
-    /// Skips redraw ticks.
-    async fn next(rx: &mut mpsc::UnboundedReceiver<AppMsg>) -> AppMsg {
+    /// Skips redraw ticks and completion cache loads.
+    pub async fn next(rx: &mut mpsc::UnboundedReceiver<AppMsg>) -> AppMsg {
         loop {
             match rx.recv().await.unwrap() {
-                AppMsg::Tick => {}
+                AppMsg::Tick | AppMsg::SchemaTables { .. } => {}
                 m => return m,
             }
         }
@@ -1369,10 +1668,10 @@ pub mod tests {
         assert!(matches!(app.status, Status::Info(ref s) if s == "connected to a"));
         app.handle(key(KeyCode::Char('2')));
         app.handle(key(KeyCode::Right));
-        app.handle(rx.recv().await.unwrap());
+        app.handle(next(&mut rx).await);
         app.handle(key(KeyCode::Down));
         app.handle(key(KeyCode::Enter));
-        app.handle(rx.recv().await.unwrap());
+        app.handle(next(&mut rx).await);
         assert_eq!(app.tree.rows().len(), 5); // shop, customers, id, name, totals
 
         // A result from before a disconnect is dropped.
@@ -1380,7 +1679,7 @@ pub mod tests {
         app.handle(key(KeyCode::Char('1')));
         app.handle(key(KeyCode::Char('d')));
         assert!(app.active.is_none());
-        app.handle(rx.recv().await.unwrap());
+        app.handle(next(&mut rx).await);
         assert!(app.tree.rows().is_empty());
     }
 
@@ -1423,7 +1722,7 @@ pub mod tests {
         app.handle(click(1, 13));
         app.handle(click(1, 13));
         assert_eq!(app.focus, Panel::Schema);
-        app.handle(rx.recv().await.unwrap());
+        app.handle(next(&mut rx).await);
         assert_eq!(app.tree.rows().len(), 3);
         // Click on an unselected row selects, a click on the selected row toggles.
         app.handle(click(10, 14));
@@ -1431,7 +1730,7 @@ pub mod tests {
         assert_eq!(app.tree.rows().len(), 3);
         app.last_click = None;
         app.handle(click(10, 14));
-        app.handle(rx.recv().await.unwrap());
+        app.handle(next(&mut rx).await);
         assert_eq!(app.tree.rows().len(), 5);
     }
 
@@ -1449,6 +1748,187 @@ pub mod tests {
         assert_eq!(app.tree.selected(), Some(0));
         app.handle(mouse(MouseEventKind::ScrollDown, 5, 2));
         assert_eq!(app.conn_list.selected(), Some(1));
+    }
+
+    fn popup_labels(app: &App) -> Vec<String> {
+        let p = app.completion.as_ref().expect("no completion list");
+        p.items.iter().map(|i| i.label.clone()).collect()
+    }
+
+    #[test]
+    fn completion_opens_while_typing_enter_accepts_esc_closes() {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        type_text(&mut app, "sel");
+        assert_eq!(popup_labels(&app)[0], "SELECT");
+        // Enter accepts instead of inserting a newline.
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.editor.lines(), ["select"]);
+        assert!(app.completion.is_none());
+        // A space closes the list; the typed word as the only match shows none.
+        type_text(&mut app, " * fr");
+        assert!(popup_labels(&app).contains(&"FROM".to_string()));
+        app.handle(key(KeyCode::Char('o')));
+        app.handle(key(KeyCode::Char('m')));
+        assert!(app.completion.is_none(), "only FROM itself");
+        type_text(&mut app, " t wh");
+        assert!(app.completion.is_some());
+        // Esc closes the list but stays in the editor; the second Esc leaves.
+        app.handle(key(KeyCode::Esc));
+        assert!(app.completion.is_none());
+        assert_eq!(app.focus, Panel::Editor);
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.editor.lines(), ["select * from t wh", ""]);
+        app.handle(key(KeyCode::Esc));
+        assert_eq!(app.focus, Panel::Results);
+    }
+
+    #[test]
+    fn ctrl_space_forces_and_keys_move() {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        app.handle(ctrl(' '));
+        let labels = popup_labels(&app);
+        assert!(labels.len() > 10);
+        app.handle(key(KeyCode::Down));
+        app.handle(ctrl('n'));
+        app.handle(ctrl('p'));
+        assert_eq!(app.completion.as_ref().unwrap().selected, 1);
+        for _ in 0..19 {
+            app.handle(key(KeyCode::Down));
+        }
+        let p = app.completion.as_ref().unwrap();
+        assert_eq!(p.selected, 20);
+        assert_eq!(p.offset, 20 + 1 - COMPLETION_ROWS);
+        app.handle(key(KeyCode::Up));
+        app.handle(key(KeyCode::PageUp));
+        app.handle(key(KeyCode::Tab));
+        assert_eq!(app.editor.lines(), [labels[11].as_str()]);
+        // Ctrl-N with the list closed opens it.
+        type_text(&mut app, ";");
+        assert!(app.completion.is_none());
+        app.handle(ctrl('n'));
+        assert!(app.completion.is_some());
+        // F5 closes it and runs.
+        app.handle(key(KeyCode::F(5)));
+        assert!(app.completion.is_none());
+        assert!(matches!(app.status, Status::Error(ref e) if e == "not connected"));
+    }
+
+    #[test]
+    fn accept_replaces_only_the_prefix() {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        app.editor.insert_str("select 1;\nselect * fr t");
+        app.editor.move_cursor(CursorMove::Jump(1, 11));
+        app.handle(ctrl(' '));
+        assert_eq!(popup_labels(&app)[0], "FROM");
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.editor.lines(), ["select 1;", "select * from t"]);
+        assert_eq!(app.editor.cursor(), (1, 13));
+    }
+
+    #[tokio::test]
+    async fn cache_loads_defaults_and_schema_on_dot() {
+        let (mut app, mut rx) = connected_app().await;
+        assert_eq!(app.cache.schemas, ["shop"]);
+        assert_eq!(app.cache.defaults, ["public"]);
+        // The load of "public" was spawned on connect.
+        match rx.recv().await.unwrap() {
+            m @ AppMsg::SchemaTables { .. } => app.handle(m),
+            _ => panic!("expected the public schema"),
+        }
+        assert!(app.cache.tables["public"].is_empty());
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select c.na from shop.customers c");
+        // Typing "shop." asked for shop; once it is there the alias resolves.
+        app.handle(rx.recv().await.unwrap());
+        assert!(app.cache.tables["shop"]["totals"].view);
+        app.editor.move_cursor(CursorMove::Jump(0, 11));
+        app.handle(ctrl(' '));
+        assert_eq!(popup_labels(&app), ["name"]);
+        assert_eq!(
+            app.completion.as_ref().unwrap().items[0].detail.as_deref(),
+            Some("customers")
+        );
+        // Disconnect forgets the cache.
+        app.disconnect();
+        assert!(app.cache.schemas.is_empty() && app.completion.is_none());
+    }
+
+    #[tokio::test]
+    async fn completion_opens_after_dot_when_schema_arrives() {
+        let (mut app, mut rx) = connected_app().await;
+        app.handle(rx.recv().await.unwrap()); // public
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select * from shop.");
+        assert!(app.completion.is_none());
+        app.handle(rx.recv().await.unwrap());
+        assert_eq!(popup_labels(&app), ["customers", "totals"]);
+    }
+
+    #[test]
+    fn mouse_on_completion_list() {
+        let mut app = drawn_app();
+        app.focus = Panel::Editor;
+        app.handle(ctrl(' '));
+        draw(&mut app);
+        let p = app.completion.as_ref().unwrap();
+        let area = p.area.unwrap();
+        // Editor text starts at (31, 1); the list opens below the cursor, from its column.
+        assert_eq!((area.x, area.y), (31, 2));
+        app.handle(mouse(MouseEventKind::ScrollDown, area.x + 1, area.y + 1));
+        assert_eq!(app.completion.as_ref().unwrap().offset, 1);
+        let label = popup_labels(&app)[3].clone();
+        app.handle(click(area.x + 2, area.y + 3)); // third visible row
+        assert!(app.completion.is_none());
+        assert_eq!(app.editor.lines(), [label.as_str()]);
+        // A click elsewhere closes the list.
+        app.handle(ctrl(' '));
+        app.handle(click(50, 25));
+        assert!(app.completion.is_none());
+    }
+
+    /// Completes a column after an alias against the docker-compose databases.
+    #[tokio::test]
+    #[ignore]
+    async fn real_databases_completion() {
+        for (kind, port, database) in [
+            (DbKind::Postgres, 55432, "test"),
+            (DbKind::Mysql, 53306, "shop"),
+        ] {
+            let (mut app, mut rx) = new_app();
+            app.connections = vec![ConnectionConfig {
+                kind,
+                port,
+                user: "test".into(),
+                database: Some(database.into()),
+                tls: TlsMode::Prefer,
+                ..conn("docker")
+            }];
+            app.connect(0, "test".into());
+            app.focus = Panel::Editor;
+            app.editor
+                .insert_str("select o.total from shop.orders o join shop.customers c on c.");
+            app.update_completion(true, true);
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while app.completion.is_none() {
+                let msg = tokio::time::timeout_at(deadline.into(), rx.recv())
+                    .await
+                    .unwrap_or_else(|_| panic!("{kind:?}: no completion"))
+                    .unwrap();
+                app.handle(msg);
+                if let Status::Error(e) = &app.status {
+                    panic!("{kind:?}: {e}");
+                }
+                if app.active.is_some() && app.completion.is_none() && !app.completion_wanted {
+                    app.update_completion(true, true);
+                }
+            }
+            assert_eq!(popup_labels(&app), ["email", "id", "name"], "{kind:?}");
+            app.accept_completion(0);
+            assert!(app.editor_text().ends_with("on c.email"), "{kind:?}");
+        }
     }
 
     /// Connect, then expand shop and customers against the docker-compose databases.
@@ -1470,7 +1950,7 @@ pub mod tests {
             }];
             app.focus = Panel::Schema;
             app.connect(0, "test".into());
-            let connected = rx.recv().await.unwrap();
+            let connected = next(&mut rx).await;
             app.handle(connected);
             for name in ["", "shop", "customers"] {
                 if !name.is_empty() {
@@ -1484,7 +1964,7 @@ pub mod tests {
                         .select(i.unwrap_or_else(|| panic!("{kind:?}: no {name}")));
                     app.handle(key(KeyCode::Right));
                 }
-                let msg = rx.recv().await.unwrap();
+                let msg = next(&mut rx).await;
                 app.handle(msg);
                 if let Status::Error(e) = &app.status {
                     panic!("{kind:?}: {e}");

@@ -84,74 +84,137 @@ fn explain_ok(rest: &[Option<String>]) -> bool {
 
 type Statements = (Vec<Vec<Option<String>>>, Vec<String>, Vec<usize>);
 
-/// Splits on top-level `;` and returns each statement as tokens: `Some(WORD)` for a bare
-/// word (uppercased), `None` for anything else. Comments and whitespace are dropped.
-/// Backslash is never an escape and block comments do not nest: when the dialects
-/// disagree this sees more statements, never fewer, so it errs on rejecting.
-/// Also returns the uppercased content of quoted identifiers; a Postgres `U&"..."`
-/// identifier (escapes could spell any name) comes back as `SET_CONFIG` so it is rejected.
-/// Last: the char index of each top-level `;`.
-fn statements(sql: &str) -> Statements {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TokenKind {
+    /// Bare word: letters, digits, `_`, `$`.
+    Word,
+    /// `"..."` or `` `...` `` identifier.
+    Quoted,
+    /// `'...'` or Postgres `$tag$...$tag$`.
+    Str,
+    LineComment,
+    BlockComment,
+    Semicolon,
+    /// Any other single char.
+    Other,
+}
+
+/// A token as char indices `start..end` into the input. `closed` is false for a string,
+/// quoted identifier or block comment that runs to the end of the input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Token {
+    pub kind: TokenKind,
+    pub start: usize,
+    pub end: usize,
+    pub closed: bool,
+}
+
+/// Splits SQL into tokens; whitespace is dropped. Backslash is never an escape and block
+/// comments do not nest. Shared by the read-only check and completion.
+pub fn tokens(sql: &str) -> Vec<Token> {
     let b: Vec<char> = sql.chars().collect();
     let n = b.len();
     let at = |i: usize, c: char| b.get(i) == Some(&c);
-    let mut out = vec![Vec::new()];
-    let mut idents = Vec::new();
-    let mut splits = Vec::new();
+    let mut out = Vec::new();
     let mut i = 0;
     while i < n {
         let c = b[i];
-        if c.is_whitespace() {
+        let start = i;
+        let mut closed = true;
+        let kind = if c.is_whitespace() {
             i += 1;
+            continue;
         } else if c == '-' && at(i + 1, '-') {
             while i < n && b[i] != '\n' {
                 i += 1;
             }
+            TokenKind::LineComment
         } else if c == '/' && at(i + 1, '*') {
             i += 2;
             while i < n && !(b[i] == '*' && at(i + 1, '/')) {
                 i += 1;
             }
+            closed = i < n;
             i += 2;
+            TokenKind::BlockComment
         } else if c == ';' {
-            splits.push(i);
-            out.push(Vec::new());
             i += 1;
+            TokenKind::Semicolon
         } else if c == '\'' || c == '"' || c == '`' {
-            let s = i + 1;
             i += 1;
             while i < n && b[i] != c {
                 i += 1;
             }
-            if c != '\'' {
-                let unicode = c == '"' && at(s.wrapping_sub(2), '&');
-                idents.push(if unicode {
-                    "SET_CONFIG".to_string()
-                } else {
-                    b[s..i.min(n)].iter().collect::<String>().to_uppercase()
-                });
-            }
+            closed = i < n;
             i += 1;
-            out.last_mut().unwrap().push(None);
+            if c == '\'' {
+                TokenKind::Str
+            } else {
+                TokenKind::Quoted
+            }
         } else if c.is_alphanumeric() || c == '_' {
-            let s = i;
             while i < n && (b[i].is_alphanumeric() || b[i] == '_' || b[i] == '$') {
                 i += 1;
             }
-            let w: String = b[s..i].iter().collect();
-            out.last_mut().unwrap().push(Some(w.to_uppercase()));
+            TokenKind::Word
         } else if let Some(tag) = dollar_tag(&b[i..]) {
             // Postgres $tag$ ... $tag$ string.
             i += tag.len();
             while i < n && !b[i..].starts_with(&tag) {
                 i += 1;
             }
+            closed = i < n;
             i += tag.len();
-            out.last_mut().unwrap().push(None);
+            TokenKind::Str
         } else {
             i += 1;
-            out.last_mut().unwrap().push(None);
-        }
+            TokenKind::Other
+        };
+        out.push(Token {
+            kind,
+            start,
+            end: i.min(n),
+            closed,
+        });
+    }
+    out
+}
+
+/// Splits on top-level `;` and returns each statement as tokens: `Some(WORD)` for a bare
+/// word (uppercased), `None` for anything else. Comments are dropped.
+/// When the dialects disagree the tokenizer sees more statements, never fewer, so this
+/// errs on rejecting.
+/// Also returns the uppercased content of quoted identifiers; a Postgres `U&"..."`
+/// identifier (escapes could spell any name) comes back as `SET_CONFIG` so it is rejected.
+/// Last: the char index of each top-level `;`.
+fn statements(sql: &str) -> Statements {
+    let b: Vec<char> = sql.chars().collect();
+    let mut out = vec![Vec::new()];
+    let mut idents = Vec::new();
+    let mut splits = Vec::new();
+    for t in tokens(sql) {
+        let text = || b[t.start..t.end].iter().collect::<String>();
+        let tok = match t.kind {
+            TokenKind::LineComment | TokenKind::BlockComment => continue,
+            TokenKind::Semicolon => {
+                splits.push(t.start);
+                out.push(Vec::new());
+                continue;
+            }
+            TokenKind::Word => Some(text().to_uppercase()),
+            TokenKind::Quoted => {
+                let unicode = b[t.start] == '"' && t.start >= 1 && b[t.start - 1] == '&';
+                let inner = &b[t.start + 1..if t.closed { t.end - 1 } else { t.end }];
+                idents.push(if unicode {
+                    "SET_CONFIG".to_string()
+                } else {
+                    inner.iter().collect::<String>().to_uppercase()
+                });
+                None
+            }
+            TokenKind::Str | TokenKind::Other => None,
+        };
+        out.last_mut().unwrap().push(tok);
     }
     (out, idents, splits)
 }

@@ -12,11 +12,14 @@ use ratatui::{
     widgets::{Block, Clear, Paragraph, Wrap},
 };
 
-use crate::app::{App, Panel, Status, password_env};
+use crate::app::{App, COMPLETION_ROWS, Panel, Status, password_env};
 
-fn status_hints(focus: Panel) -> &'static str {
-    match focus {
-        Panel::Editor => "F5/Ctrl-R: run · Esc: leave editor · Ctrl-Q: quit",
+fn status_hints(app: &App) -> &'static str {
+    match app.focus {
+        Panel::Editor if app.completion.is_some() => {
+            "Enter/Tab: accept · Up/Down: choose · Esc: close list"
+        }
+        Panel::Editor => "F5/Ctrl-R: run · Ctrl-Space: complete · Esc: leave editor · Ctrl-Q: quit",
         Panel::Results => "Enter: view cell · y/Y: copy cell/row · ?: help · q: quit",
         _ => "1-4/Tab: focus · Enter: open · F5: run · ?: help · q: quit",
     }
@@ -39,6 +42,9 @@ const HELP: &[&str] = &[
     "Ctrl-Enter   run (if the terminal sends it)",
     "Shift-arrow  select · Ctrl-U/X/Y undo/cut/paste",
     "Esc          leave editor",
+    "Ctrl-Space   complete (also Ctrl-N; opens as you type)",
+    "Up/Down      choose · Ctrl-N/P too while open",
+    "Enter Tab    accept · Esc: close list · click: accept",
     "",
     "Results:",
     "arrows hjkl  move · PgUp/PgDn · Home/End",
@@ -92,6 +98,9 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     results::draw(frame, inner(results), app);
 
     draw_status(frame, status, app);
+    if app.focus == Panel::Editor {
+        draw_completion(frame, inner(editor), app);
+    }
 
     if let Some(p) = &app.password_prompt {
         draw_password(frame, frame.area(), app, p.index, p.input.chars().count());
@@ -111,6 +120,84 @@ fn draw_editor(frame: &mut Frame, area: Rect, app: &mut App) {
     };
     app.editor.set_cursor_style(cursor);
     frame.render_widget(&app.editor, area);
+}
+
+/// Completion list under the start of the typed word, above it if there is no room below.
+fn draw_completion(frame: &mut Frame, editor: Rect, app: &mut App) {
+    let back = app.cursor_offset();
+    let (top, left) = app.editor.scroll_offset();
+    let sc = app.editor.screen_cursor();
+    let Some(p) = &mut app.completion else {
+        return;
+    };
+    let back = back.saturating_sub(p.start) as u16;
+    let x = (editor.x + (sc.col as u16).saturating_sub(left)).saturating_sub(back);
+    let y = editor.y + (sc.row as u16).saturating_sub(top);
+    let label_w = p
+        .items
+        .iter()
+        .map(|i| i.label.chars().count())
+        .max()
+        .unwrap_or(0);
+    let detail_w = p
+        .items
+        .iter()
+        .filter_map(|i| i.detail.as_ref().map(|d| d.chars().count() + 1))
+        .max()
+        .unwrap_or(0);
+    let width = (label_w + detail_w + 4).clamp(16, 60) as u16;
+    let height = p.items.len().min(COMPLETION_ROWS) as u16 + 2;
+    let r = completion_rect(frame.area(), x, y, width, height);
+    p.rows = r.height.saturating_sub(2) as usize;
+    p.offset = p.offset.min(p.items.len().saturating_sub(p.rows));
+    p.area = Some(r);
+    let lines: Vec<Line> = p
+        .items
+        .iter()
+        .enumerate()
+        .skip(p.offset)
+        .take(p.rows)
+        .map(|(i, it)| {
+            let style = if i == p.selected {
+                Style::new().add_modifier(Modifier::REVERSED)
+            } else {
+                Style::new()
+            };
+            Line::from(vec![
+                Span::styled(
+                    format!("{} ", it.kind.marker()),
+                    Style::new().fg(Color::DarkGray),
+                ),
+                Span::raw(format!("{:label_w$}", it.label)),
+                Span::styled(
+                    format!(" {}", it.detail.as_deref().unwrap_or("")),
+                    Style::new().fg(Color::DarkGray),
+                ),
+            ])
+            .style(style)
+        })
+        .collect();
+    frame.render_widget(Clear, r);
+    frame.render_widget(
+        Paragraph::new(lines).block(Block::bordered().border_style(Color::DarkGray)),
+        r,
+    );
+}
+
+/// A `width` x `height` box below screen row `y` starting at column `x`; above `y` when it
+/// fits better there. Shrunk and moved left to stay on `screen`.
+pub fn completion_rect(screen: Rect, x: u16, y: u16, width: u16, height: u16) -> Rect {
+    let below = screen.bottom().saturating_sub(y + 1);
+    let above = y.saturating_sub(screen.y);
+    let (top, height) = if height <= below || below >= above {
+        (y + 1, height.min(below))
+    } else {
+        let h = height.min(above);
+        (y - h, h)
+    };
+    let width = width.min(screen.width);
+    let x = x.min(screen.right() - width).max(screen.x);
+    Rect::new(x, top, width, height)
 }
 
 fn draw_cell(frame: &mut Frame, area: Rect, text: &str, scroll: u16) {
@@ -188,7 +275,7 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
     };
     let line = Line::from(vec![
         Span::raw(format!(" {msg} · ")),
-        Span::styled(status_hints(app.focus), Style::new().fg(Color::DarkGray)),
+        Span::styled(status_hints(app), Style::new().fg(Color::DarkGray)),
     ]);
     frame.render_widget(Paragraph::new(line), area);
 }
@@ -232,19 +319,27 @@ fn draw_password(frame: &mut Frame, area: Rect, app: &App, index: usize, len: us
     );
 }
 
+/// In as many columns as a short terminal needs.
 fn draw_help(frame: &mut Frame, area: Rect) {
-    let r = popup(frame, area, 52, HELP.len() as u16 + 2);
-    frame.render_widget(
-        Paragraph::new(HELP.iter().map(|&l| Line::from(l)).collect::<Vec<_>>())
-            .block(Block::bordered().title("Keys")),
-        r,
-    );
+    const COL: u16 = 56;
+    let per = (area.height.saturating_sub(2) as usize).clamp(1, HELP.len());
+    let cols = HELP.len().div_ceil(per);
+    let r = popup(frame, area, COL * cols as u16 + 2, per as u16 + 2);
+    frame.render_widget(Block::bordered().title("Keys"), r);
+    for (i, chunk) in HELP.chunks(per).enumerate() {
+        let col =
+            Rect::new(r.x + 1 + COL * i as u16, r.y + 1, COL, per as u16).intersection(inner(r));
+        frame.render_widget(
+            Paragraph::new(chunk.iter().map(|&l| Line::from(l)).collect::<Vec<_>>()),
+            col,
+        );
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::tests::connected_app;
+    use crate::app::tests::{connected_app, next};
     use ratatui::{Terminal, backend::TestBackend, crossterm::event::KeyCode};
 
     fn screen(app: &mut App) -> Vec<String> {
@@ -320,6 +415,69 @@ mod tests {
     }
 
     #[test]
+    fn completion_placement() {
+        let screen = Rect::new(0, 0, 80, 24);
+        // Below the cursor row.
+        assert_eq!(
+            completion_rect(screen, 10, 5, 30, 10),
+            Rect::new(10, 6, 30, 10)
+        );
+        // No room below: above.
+        assert_eq!(
+            completion_rect(screen, 10, 20, 30, 10),
+            Rect::new(10, 10, 30, 10)
+        );
+        // Moved left to stay on screen.
+        assert_eq!(
+            completion_rect(screen, 70, 5, 30, 10),
+            Rect::new(50, 6, 30, 10)
+        );
+        // Neither side fits: the larger one, shrunk.
+        assert_eq!(
+            completion_rect(screen, 0, 15, 20, 30),
+            Rect::new(0, 0, 20, 15)
+        );
+        assert_eq!(
+            completion_rect(screen, 0, 5, 20, 30),
+            Rect::new(0, 6, 20, 18)
+        );
+        assert_eq!(
+            completion_rect(Rect::new(0, 0, 10, 24), 0, 5, 30, 4),
+            Rect::new(0, 6, 10, 4)
+        );
+    }
+
+    #[test]
+    fn renders_completion_under_cursor() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        app.focus = Panel::Editor;
+        app.editor.insert_str("select 1;\nsel");
+        app.update_completion(true, false);
+        let lines = screen(&mut app);
+        // Editor text from (31, 1); cursor on row 2 after "sel": list from (31, 3).
+        assert_eq!(lines[3].chars().nth(31), Some('┌'), "{}", lines[3]);
+        assert!(lines[4].contains("│k SELECT"), "{}", lines[4]);
+        assert!(lines[29].contains("Enter/Tab: accept"), "{}", lines[29]);
+    }
+
+    #[test]
+    fn help_fits_short_terminal_in_columns() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        app.show_help = true;
+        let mut term = Terminal::new(TestBackend::new(120, 20)).unwrap();
+        term.draw(|f| draw(f, &mut app)).unwrap();
+        let buf = term.backend().buffer();
+        let text: String = (0..20)
+            .flat_map(|y| (0..120).map(move |x| (x, y)))
+            .map(|p| buf[p].symbol().to_string())
+            .collect();
+        assert!(text.contains("jump to panel"));
+        assert!(text.contains("Ctrl-Q       quit"));
+    }
+
+    #[test]
     fn row_hit_testing() {
         let area = Rect::new(0, 10, 20, 5); // rows at y 11..=13
         assert_eq!(row_at(area, 0, 10, 1, 11), Some(0));
@@ -337,7 +495,7 @@ mod tests {
         app.handle(crate::app::AppMsg::Input(
             ratatui::crossterm::event::Event::Key(KeyCode::Enter.into()),
         ));
-        app.handle(rx.recv().await.unwrap());
+        app.handle(next(&mut rx).await);
         app.tree.move_by(1);
         app.handle(crate::app::AppMsg::Input(
             ratatui::crossterm::event::Event::Key(KeyCode::Right.into()),
@@ -364,7 +522,7 @@ mod tests {
                 ""
             ]
         );
-        app.handle(rx.recv().await.unwrap());
+        app.handle(next(&mut rx).await);
         let lines = screen(&mut app);
         let tree: Vec<String> = lines[13..18].iter().map(cells).collect();
         assert!(

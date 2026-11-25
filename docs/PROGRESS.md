@@ -9,7 +9,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | 2 | Drivers, config, read-only, test DBs | done | 2026-11-25 | phases 1+2 | TLS never negotiated in a test; Prefer/Require verify certs (self-signed fails) |
 | 3 | Connections panel, schema tree | done | 2026-11-25 | phase 3 | Password via env var or prompt; set_config read-only bypass closed |
 | 4 | Editor, run query, result grid | done | 2026-11-25 | phase 4 | Editor is `ratatui-textarea` (tui-textarea does not support ratatui 0.30) |
-| 5a | Built-in completion | not started | | | |
+| 5a | Built-in completion | done | 2026-11-25 | phase 5a | No CTE/subquery aliases, no column types in popup |
 | 5b | LSP (`sqls`) completion | not started | | | |
 | 6 | Connection form, keyring, history, CSV | not started | | | |
 | 7 | CI, release binaries, README | not started | | | |
@@ -42,3 +42,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   Decision: `ratatui-textarea` 0.9 replaces `tui-textarea`. Limits: MySQL backslash escapes
   split statements wrongly; column widths count chars, not display width; Ctrl-R is run, so
   editor redo is gone.
+- 2026-11-25: Phase 5a done. Checks run by orchestrator: fmt, clippy, unit and integration tests
+  (completion after an alias verified against both databases). App launched in a real terminal
+  after phase 4: layout draws, Ctrl-C quits and restores. Keyboard/mouse interaction in a real
+  terminal still unverified.
