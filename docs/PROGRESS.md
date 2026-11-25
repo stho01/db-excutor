@@ -8,7 +8,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | 1 | App skeleton, layout, focus, mouse | done | 2026-11-25 | phases 1+2 | Not yet run in a real terminal |
 | 2 | Drivers, config, read-only, test DBs | done | 2026-11-25 | phases 1+2 | TLS never negotiated in a test; Prefer/Require verify certs (self-signed fails) |
 | 3 | Connections panel, schema tree | done | 2026-11-25 | phase 3 | Password via env var or prompt; set_config read-only bypass closed |
-| 4 | Editor, run query, result grid | not started | | | |
+| 4 | Editor, run query, result grid | done | 2026-11-25 | phase 4 | Editor is `ratatui-textarea` (tui-textarea does not support ratatui 0.30) |
 | 5a | Built-in completion | not started | | | |
 | 5b | LSP (`sqls`) completion | not started | | | |
 | 6 | Connection form, keyring, history, CSV | not started | | | |
@@ -38,3 +38,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 - 2026-11-25: Phase 3 done. Checks run by orchestrator: fmt, clippy, 27 unit tests, 7 integration
   tests (incl. App-level connect + tree expand against both databases). Still not run in a real
   terminal. Limits: refresh collapses the node; pasting into the password prompt does not work.
+- 2026-11-25: Phase 4 done. Checks run by orchestrator: fmt, clippy, unit and integration tests.
+  Decision: `ratatui-textarea` 0.9 replaces `tui-textarea`. Limits: MySQL backslash escapes
+  split statements wrongly; column widths count chars, not display width; Ctrl-R is run, so
+  editor redo is gone.

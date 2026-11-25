@@ -4,20 +4,23 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use db_xctr::config::{self, ConnectionConfig};
-use db_xctr::db::{self, Driver, NodePath, SchemaNode};
+use db_xctr::db::{self, Driver, NodePath, QueryResult, SchemaNode, readonly};
 use ratatui::{
     DefaultTerminal,
     crossterm::event::{
-        self, Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
+        self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
     },
     layout::{Position, Rect},
     widgets::ListState,
 };
+use ratatui_textarea::{CursorMove, TextArea};
 use tokio::sync::mpsc;
 
-use crate::ui::{self, tree::Tree};
+use crate::ui::{self, grid::Grid, tree::Tree};
 
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
+/// How often the status bar's elapsed time is redrawn while a query runs.
+const TICK: Duration = Duration::from_millis(200);
 
 /// Everything the event loop reacts to. Background tasks send their results over the
 /// same channel; `generation` tells results of an old connection apart.
@@ -33,6 +36,27 @@ pub enum AppMsg {
         path: NodePath,
         result: Result<Vec<SchemaNode>, String>,
     },
+    Query {
+        generation: u64,
+        result: Result<QueryResult, String>,
+        elapsed: Duration,
+    },
+    /// Redraw only (elapsed time of a running query).
+    Tick,
+    /// Shown in the status bar.
+    Error(String),
+}
+
+/// What the Results panel shows.
+pub enum Outcome {
+    Rows(Grid),
+    Affected(u64),
+    Error(String),
+}
+
+pub struct Results {
+    pub outcome: Outcome,
+    pub elapsed: Duration,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -122,6 +146,17 @@ pub struct App {
     /// Status bar width at the last draw; longer errors are shown in a popup.
     pub status_width: u16,
     last_click: Option<Click>,
+    /// SQL editor. Text: `editor.lines()`, cursor: `editor.cursor()` (row, char column),
+    /// insert at the cursor: `editor.insert_str(..)`.
+    pub editor: TextArea<'static>,
+    /// Start time of the running query; one at a time.
+    pub running: Option<Instant>,
+    /// Last query result, kept while the next one runs.
+    pub results: Option<Results>,
+    /// Full value of a result cell in a popup, with its scroll offset.
+    pub cell_popup: Option<(String, u16)>,
+    /// Text for the clipboard; the event loop sends it as OSC 52 and clears it.
+    pub copy: Option<String>,
 }
 
 /// `DBXCTR_PASSWORD_<NAME>`: name uppercased, everything but ASCII letters and digits as `_`.
@@ -158,7 +193,124 @@ impl App {
             password_prompt: None,
             status_width: 0,
             last_click: None,
+            editor: {
+                let mut e = TextArea::default();
+                e.set_cursor_line_style(ratatui::style::Style::new());
+                e.set_placeholder_text(
+                    "Type SQL here. F5 or Ctrl-R runs the statement under the cursor.",
+                );
+                e
+            },
+            running: None,
+            results: None,
+            cell_popup: None,
+            copy: None,
         }
+    }
+
+    /// The editor content, lines joined with `\n`.
+    pub fn editor_text(&self) -> String {
+        self.editor.lines().join("\n")
+    }
+
+    /// Char index in `editor_text` of a (row, column) editor position.
+    fn editor_offset(&self, (row, col): (usize, usize)) -> usize {
+        let lines = self.editor.lines();
+        lines[..row]
+            .iter()
+            .map(|l| l.chars().count() + 1)
+            .sum::<usize>()
+            + col
+    }
+
+    /// The selection if there is one, else the statement under the cursor.
+    pub fn sql_to_run(&self) -> Option<String> {
+        let text = self.editor_text();
+        if let Some((a, b)) = self.editor.selection_range() {
+            let (a, b) = (self.editor_offset(a), self.editor_offset(b));
+            let sel: String = text.chars().skip(a).take(b - a).collect();
+            if !sel.trim().is_empty() {
+                return Some(sel);
+            }
+        }
+        let cursor = self.editor.cursor();
+        readonly::statement_at(&text, self.editor_offset((cursor.0, cursor.1)))
+    }
+
+    fn run_editor(&mut self) {
+        match self.sql_to_run() {
+            Some(sql) => self.execute(sql),
+            None => self.status = Status::Info("nothing to run".into()),
+        }
+    }
+
+    /// Runs `sql` on the open connection; the result arrives as `AppMsg::Query`.
+    pub fn execute(&mut self, sql: String) {
+        let Some(active) = &self.active else {
+            self.status = Status::Error("not connected".into());
+            return;
+        };
+        if self.running.is_some() {
+            self.status = Status::Info("a query is already running".into());
+            return;
+        }
+        let driver = active.driver.clone();
+        let generation = self.generation;
+        let tx = self.tx.clone();
+        let start = Instant::now();
+        self.running = Some(start);
+        self.status = Status::None;
+        self.spawn(async move {
+            let exec = driver.execute(&sql, db::DEFAULT_ROW_LIMIT);
+            tokio::pin!(exec);
+            let mut tick = tokio::time::interval_at((start + TICK).into(), TICK);
+            let result = loop {
+                tokio::select! {
+                    r = &mut exec => break r,
+                    _ = tick.tick() => { let _ = tx.send(AppMsg::Tick); }
+                }
+            };
+            AppMsg::Query {
+                generation,
+                result: result.map_err(|e| format!("{e:#}")),
+                elapsed: start.elapsed(),
+            }
+        });
+    }
+
+    fn cancel_query(&mut self) {
+        let Some(active) = self.active.as_ref().filter(|_| self.running.is_some()) else {
+            return;
+        };
+        let driver = active.driver.clone();
+        self.spawn(async move {
+            match driver.cancel().await {
+                Ok(()) => AppMsg::Tick,
+                Err(e) => AppMsg::Error(format!("cancel failed: {e:#}")),
+            }
+        });
+    }
+
+    /// `s` in the schema tree: appends a SELECT for the selected table or view and runs it.
+    fn select_table(&mut self) {
+        let (Some(active), Some((schema, table))) = (&self.active, self.tree.selected_table())
+        else {
+            return;
+        };
+        let kind = self.connections[active.index].kind;
+        let sql = format!(
+            "SELECT * FROM {}.{} LIMIT 100;",
+            db::quote_ident(kind, &schema),
+            db::quote_ident(kind, &table)
+        );
+        self.editor.cancel_selection();
+        self.editor.move_cursor(CursorMove::Bottom);
+        self.editor.move_cursor(CursorMove::End);
+        if !self.editor.lines().last().is_some_and(|l| l.is_empty()) {
+            self.editor.insert_newline();
+        }
+        self.editor.insert_str(&sql);
+        self.run_editor();
     }
 
     pub fn load_config(&mut self) {
@@ -250,48 +402,188 @@ impl App {
                     self.status = Status::Error(e);
                 }
             },
+            AppMsg::Query {
+                generation,
+                result,
+                elapsed,
+            } if generation == self.generation => {
+                self.running = None;
+                let outcome = match result {
+                    Ok(QueryResult::Rows {
+                        columns,
+                        rows,
+                        truncated,
+                    }) => Outcome::Rows(Grid::new(columns, rows, truncated)),
+                    Ok(QueryResult::Affected(n)) => Outcome::Affected(n),
+                    Err(e) => {
+                        self.status = Status::Error("query failed, see Results".into());
+                        Outcome::Error(e)
+                    }
+                };
+                self.results = Some(Results { outcome, elapsed });
+            }
+            AppMsg::Error(e) => self.status = Status::Error(e),
             // A result for a connection that is gone.
-            AppMsg::Connected { .. } | AppMsg::Children { .. } => {}
+            AppMsg::Connected { .. } | AppMsg::Children { .. } | AppMsg::Query { .. } => {}
+            AppMsg::Tick => {}
         }
     }
 
     fn handle_input(&mut self, ev: Event) {
         match ev {
             // Windows reports key release too; act on press only.
-            Event::Key(key) if key.kind == KeyEventKind::Press => {
-                if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
-                    self.quit = true;
-                    return;
-                }
-                if self.password_prompt.is_some() {
-                    self.prompt_key(key.code);
-                    return;
-                }
-                if self.dismiss_error() {
-                    return;
-                }
-                match key.code {
-                    KeyCode::Char('q') if self.focus != Panel::Editor => self.quit = true,
-                    KeyCode::Char('?') => self.show_help = !self.show_help,
-                    KeyCode::Esc => self.show_help = false,
-                    KeyCode::Char(c @ '1'..='4') => {
-                        self.focus = Panel::ALL[c as usize - '1' as usize];
+            Event::Key(key) if key.kind == KeyEventKind::Press => self.key(key),
+            Event::Paste(s) if self.focus == Panel::Editor && self.password_prompt.is_none() => {
+                self.editor
+                    .insert_str(s.replace("\r\n", "\n").replace('\r', "\n"));
+            }
+            Event::Mouse(m) if self.password_prompt.is_none() => {
+                let shift = m.modifiers.contains(KeyModifiers::SHIFT);
+                match m.kind {
+                    MouseEventKind::Down(MouseButton::Left) => {
+                        self.cell_popup = None;
+                        if !self.dismiss_error() {
+                            self.click(m.column, m.row);
+                        }
                     }
-                    KeyCode::Tab => self.focus = self.focus.next(),
-                    KeyCode::BackTab => self.focus = self.focus.prev(),
-                    code => self.panel_key(code),
+                    MouseEventKind::ScrollUp => self.wheel(m.column, m.row, -1, shift),
+                    MouseEventKind::ScrollDown => self.wheel(m.column, m.row, 1, shift),
+                    MouseEventKind::ScrollLeft => self.wheel(m.column, m.row, -1, true),
+                    MouseEventKind::ScrollRight => self.wheel(m.column, m.row, 1, true),
+                    _ => {}
                 }
             }
-            Event::Mouse(m) if self.password_prompt.is_none() => match m.kind {
-                MouseEventKind::Down(MouseButton::Left) => {
-                    if !self.dismiss_error() {
-                        self.click(m.column, m.row);
-                    }
+            _ => {}
+        }
+    }
+
+    /// Order: quit and cancel, popups, run, then the editor (it gets plain characters before
+    /// the global shortcuts), then global keys, then the focused panel.
+    fn key(&mut self, key: KeyEvent) {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        match key.code {
+            KeyCode::Char('q') if ctrl => {
+                self.quit = true;
+                return;
+            }
+            KeyCode::Char('c') if ctrl => {
+                if self.running.is_some() {
+                    self.cancel_query();
+                } else if self.focus != Panel::Editor {
+                    self.quit = true;
                 }
-                MouseEventKind::ScrollUp => self.wheel(m.column, m.row, -1),
-                MouseEventKind::ScrollDown => self.wheel(m.column, m.row, 1),
-                _ => {}
-            },
+                return;
+            }
+            _ => {}
+        }
+        if self.password_prompt.is_some() {
+            self.prompt_key(key.code);
+            return;
+        }
+        if self.cell_popup.is_some() {
+            self.popup_key(key.code);
+            return;
+        }
+        if self.dismiss_error() {
+            return;
+        }
+        let run = match key.code {
+            KeyCode::F(5) => true,
+            KeyCode::Char('r') | KeyCode::Enter => ctrl,
+            _ => false,
+        };
+        if run {
+            self.run_editor();
+            return;
+        }
+        if self.focus == Panel::Editor {
+            match key.code {
+                KeyCode::Esc if self.show_help => self.show_help = false,
+                KeyCode::Esc => self.focus = Panel::Results,
+                _ => {
+                    self.editor.input(key);
+                }
+            }
+            return;
+        }
+        match key.code {
+            KeyCode::Char('q') => self.quit = true,
+            KeyCode::Char('?') => self.show_help = !self.show_help,
+            KeyCode::Esc if self.show_help => self.show_help = false,
+            KeyCode::Char(c @ '1'..='4') => {
+                self.focus = Panel::ALL[c as usize - '1' as usize];
+            }
+            KeyCode::Tab => self.focus = self.focus.next(),
+            KeyCode::BackTab => self.focus = self.focus.prev(),
+            code => self.panel_key(code),
+        }
+    }
+
+    fn popup_key(&mut self, code: KeyCode) {
+        let Some((_, scroll)) = &mut self.cell_popup else {
+            return;
+        };
+        match code {
+            KeyCode::Up | KeyCode::Char('k') => *scroll = scroll.saturating_sub(1),
+            KeyCode::Down | KeyCode::Char('j') => *scroll = scroll.saturating_add(1),
+            KeyCode::PageUp => *scroll = scroll.saturating_sub(10),
+            KeyCode::PageDown => *scroll = scroll.saturating_add(10),
+            KeyCode::Char('y') => self.copy_cell(),
+            _ => self.cell_popup = None,
+        }
+    }
+
+    fn grid(&mut self) -> Option<&mut Grid> {
+        match &mut self.results {
+            Some(Results {
+                outcome: Outcome::Rows(g),
+                ..
+            }) => Some(g),
+            _ => None,
+        }
+    }
+
+    fn copy_cell(&mut self) {
+        if let Some(v) = self.grid().and_then(|g| g.cell().cloned()) {
+            self.set_copy(v.unwrap_or_default());
+        }
+    }
+
+    fn set_copy(&mut self, text: String) {
+        self.status = Status::Info(format!("copied {} chars", text.chars().count()));
+        self.copy = Some(text);
+    }
+
+    fn results_key(&mut self, code: KeyCode) {
+        if code == KeyCode::Esc {
+            self.cancel_query();
+            return;
+        }
+        let Some(g) = self.grid() else { return };
+        let page = g.height.max(1) as isize;
+        match code {
+            KeyCode::Up | KeyCode::Char('k') => g.move_by(-1, 0),
+            KeyCode::Down | KeyCode::Char('j') => g.move_by(1, 0),
+            KeyCode::Left | KeyCode::Char('h') => g.move_by(0, -1),
+            KeyCode::Right | KeyCode::Char('l') => g.move_by(0, 1),
+            KeyCode::PageUp => g.move_by(-page, 0),
+            KeyCode::PageDown => g.move_by(page, 0),
+            KeyCode::Home => g.select(g.row, 0),
+            KeyCode::End => g.select(g.row, usize::MAX),
+            KeyCode::Char('g') => g.select(0, g.col),
+            KeyCode::Char('G') => g.select(usize::MAX, g.col),
+            KeyCode::Enter => {
+                if let Some(v) = g.cell() {
+                    self.cell_popup = Some((v.clone().unwrap_or_else(|| "NULL".into()), 0));
+                }
+            }
+            KeyCode::Char('y') => self.copy_cell(),
+            KeyCode::Char('Y') => {
+                let row = g.row_tsv();
+                if !g.rows.is_empty() {
+                    self.set_copy(row);
+                }
+            }
             _ => {}
         }
     }
@@ -326,6 +618,8 @@ impl App {
                     self.load_children(p);
                 }
             }
+            (Panel::Schema, KeyCode::Char('s')) => self.select_table(),
+            (Panel::Results, code) => self.results_key(code),
             _ => {}
         }
     }
@@ -391,9 +685,11 @@ impl App {
         if self.active.is_some() || self.connecting.is_some() {
             self.status = Status::Info("disconnected".into());
         }
+        self.cancel_query();
         self.generation += 1;
         self.active = None;
         self.connecting = None;
+        self.running = None;
         self.tree.clear();
     }
 
@@ -420,6 +716,27 @@ impl App {
             return;
         };
         self.focus = panel;
+        if let Some((dx, dy)) = self.inner_pos(panel, x, y) {
+            match panel {
+                Panel::Editor => {
+                    let (top, left) = self.editor.scroll_offset();
+                    let at = self
+                        .editor
+                        .screen_to_data((dy + top) as usize, (dx + left) as usize);
+                    self.editor.cancel_selection();
+                    self.editor
+                        .move_cursor(CursorMove::Jump(at.0 as u16, at.1 as u16));
+                }
+                Panel::Results => {
+                    if let Some(g) = self.grid()
+                        && let Some((row, col)) = g.cell_at(dx as usize, dy as usize)
+                    {
+                        g.select(row, col);
+                    }
+                }
+                _ => {}
+            }
+        }
         let now = Instant::now();
         let Some(row) = self.row_at(panel, x, y) else {
             self.last_click = None;
@@ -477,13 +794,53 @@ impl App {
         (start..start + 2).contains(&(x as usize))
     }
 
-    fn wheel(&mut self, x: u16, y: u16, delta: isize) {
+    /// (x, y) relative to the inside of `panel`'s border, if it is inside.
+    fn inner_pos(&self, panel: Panel, x: u16, y: u16) -> Option<(u16, u16)> {
+        let area = self.panel_areas.iter().find(|(p, _)| *p == panel)?.1;
+        let inner = area.inner(ratatui::layout::Margin::new(1, 1));
+        inner
+            .contains(Position { x, y })
+            .then(|| (x - inner.x, y - inner.y))
+    }
+
+    /// `sideways`: Shift+wheel or a horizontal wheel; scrolls result columns.
+    fn wheel(&mut self, x: u16, y: u16, delta: isize, sideways: bool) {
         match self.panel_at(x, y) {
             Some(Panel::Connections) => self.conn_move(delta),
             Some(Panel::Schema) => self.tree.scroll(delta * 3),
+            Some(Panel::Editor) if !sideways => self.editor.scroll((delta as i16 * 3, 0)),
+            Some(Panel::Results) => {
+                if let Some(g) = self.grid() {
+                    if sideways {
+                        g.scroll(0, delta);
+                    } else {
+                        g.scroll(delta * 3, 0);
+                    }
+                }
+            }
             _ => {}
         }
     }
+}
+
+/// Standard base64 with padding, for the OSC 52 clipboard sequence.
+fn base64(data: &[u8]) -> String {
+    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in data.chunks(3) {
+        let n = chunk
+            .iter()
+            .enumerate()
+            .fold(0u32, |n, (i, &b)| n | (b as u32) << (16 - 8 * i));
+        for i in 0..4 {
+            out.push(if i <= chunk.len() {
+                ABC[(n >> (18 - 6 * i) & 63) as usize] as char
+            } else {
+                '='
+            });
+        }
+    }
+    out
 }
 
 /// Runs until the user quits. Input is read on a plain thread and fed into the channel,
@@ -508,6 +865,12 @@ pub async fn run(terminal: &mut DefaultTerminal) -> anyhow::Result<()> {
         if app.quit {
             break;
         }
+        if let Some(text) = app.copy.take() {
+            use std::io::Write;
+            let mut out = std::io::stdout();
+            write!(out, "\x1b]52;c;{}\x07", base64(text.as_bytes()))?;
+            out.flush()?;
+        }
         terminal.draw(|f| ui::draw(f, &mut app))?;
     }
     Ok(())
@@ -527,13 +890,33 @@ pub mod tests {
     use std::collections::BTreeMap;
 
     /// Answers `list_children` from a fixed schema: shop -> customers (view: totals).
-    pub struct FakeDriver;
+    /// `execute`: "sleep" waits for `cancel`, "fail" errors, "update…" affects 2 rows,
+    /// anything else returns one row [sql, NULL] in columns [sql, n].
+    #[derive(Default)]
+    pub struct FakeDriver {
+        cancelled: tokio::sync::Notify,
+    }
 
     impl Driver for FakeDriver {
-        fn execute<'a>(&'a self, _: &'a str, _: usize) -> BoxFuture<'a, QueryResult> {
-            Box::pin(async { anyhow::bail!("not supported") })
+        fn execute<'a>(&'a self, sql: &'a str, _: usize) -> BoxFuture<'a, QueryResult> {
+            Box::pin(async move {
+                match sql {
+                    "sleep" => {
+                        self.cancelled.notified().await;
+                        anyhow::bail!("canceling statement due to user request")
+                    }
+                    "fail" => anyhow::bail!("syntax error at or near \"fail\""),
+                    s if s.starts_with("update") => Ok(QueryResult::Affected(2)),
+                    s => Ok(QueryResult::Rows {
+                        columns: vec!["sql".into(), "n".into()],
+                        rows: vec![vec![Some(s.into()), None]],
+                        truncated: false,
+                    }),
+                }
+            })
         }
         fn cancel(&self) -> BoxFuture<'_, ()> {
+            self.cancelled.notify_one();
             Box::pin(async { Ok(()) })
         }
         fn list_children<'a>(&'a self, path: &'a NodePath) -> BoxFuture<'a, Vec<SchemaNode>> {
@@ -607,7 +990,7 @@ pub mod tests {
         app.handle(AppMsg::Connected {
             generation: 0,
             index: 0,
-            result: Ok(Arc::new(FakeDriver)),
+            result: Ok(Arc::new(FakeDriver::default())),
         });
         let msg = rx.recv().await.unwrap();
         app.handle(msg);
@@ -615,18 +998,53 @@ pub mod tests {
         (app, rx)
     }
 
+    fn ctrl(c: char) -> AppMsg {
+        AppMsg::Input(Event::Key(KeyEvent::new(
+            KeyCode::Char(c),
+            KeyModifiers::CONTROL,
+        )))
+    }
+
+    /// Skips redraw ticks.
+    async fn next(rx: &mut mpsc::UnboundedReceiver<AppMsg>) -> AppMsg {
+        loop {
+            match rx.recv().await.unwrap() {
+                AppMsg::Tick => {}
+                m => return m,
+            }
+        }
+    }
+
+    fn grid(app: &App) -> &Grid {
+        match &app.results.as_ref().expect("no result").outcome {
+            Outcome::Rows(g) => g,
+            _ => panic!("not rows"),
+        }
+    }
+
+    fn type_text(app: &mut App, s: &str) {
+        for c in s.chars() {
+            app.handle(key(if c == '\n' {
+                KeyCode::Enter
+            } else {
+                KeyCode::Char(c)
+            }));
+        }
+    }
+
     #[test]
     fn tab_cycles_and_wraps() {
         let (mut app, _rx) = new_app();
-        for expected in [
-            Panel::Schema,
-            Panel::Editor,
-            Panel::Results,
-            Panel::Connections,
-        ] {
+        app.focus = Panel::Results;
+        for expected in [Panel::Connections, Panel::Schema, Panel::Editor] {
             app.handle(key(KeyCode::Tab));
             assert_eq!(app.focus, expected);
         }
+        // In the editor Tab indents.
+        app.handle(key(KeyCode::Tab));
+        assert_eq!(app.focus, Panel::Editor);
+        assert_eq!(app.editor.lines(), ["    "]);
+        app.focus = Panel::Connections;
         app.handle(key(KeyCode::BackTab));
         assert_eq!(app.focus, Panel::Results);
     }
@@ -634,21 +1052,271 @@ pub mod tests {
     #[test]
     fn number_keys_jump() {
         let (mut app, _rx) = new_app();
-        app.handle(key(KeyCode::Char('3')));
-        assert_eq!(app.focus, Panel::Editor);
+        app.handle(key(KeyCode::Char('4')));
+        assert_eq!(app.focus, Panel::Results);
         app.handle(key(KeyCode::Char('1')));
         assert_eq!(app.focus, Panel::Connections);
+        app.handle(key(KeyCode::Char('3')));
+        assert_eq!(app.focus, Panel::Editor);
     }
 
     #[test]
-    fn q_quits_except_in_editor() {
+    fn editor_takes_plain_keys() {
         let (mut app, _rx) = new_app();
         app.handle(key(KeyCode::Char('3')));
-        app.handle(key(KeyCode::Char('q')));
+        type_text(&mut app, "q1?2 4");
+        assert_eq!(app.focus, Panel::Editor);
+        assert!(!app.quit && !app.show_help);
+        assert_eq!(app.editor.lines(), ["q1?2 4"]);
+        // Ctrl-C does not quit from the editor; Esc leaves it; then q quits.
+        app.handle(ctrl('c'));
         assert!(!app.quit);
-        app.handle(key(KeyCode::Char('2')));
+        app.handle(key(KeyCode::Esc));
+        assert_eq!(app.focus, Panel::Results);
         app.handle(key(KeyCode::Char('q')));
         assert!(app.quit);
+    }
+
+    #[test]
+    fn ctrl_q_quits_everywhere() {
+        for panel in Panel::ALL {
+            let (mut app, _rx) = new_app();
+            app.focus = panel;
+            app.handle(ctrl('q'));
+            assert!(app.quit, "{panel:?}");
+        }
+        let (mut app, _rx) = new_app();
+        app.handle(ctrl('c'));
+        assert!(app.quit);
+    }
+
+    #[test]
+    fn paste_goes_to_editor() {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        app.handle(AppMsg::Input(Event::Paste("select 1;\r\nselect 2".into())));
+        assert_eq!(app.editor.lines(), ["select 1;", "select 2"]);
+    }
+
+    #[test]
+    fn selection_or_statement_under_cursor() {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select 1;\nselect 'a;b' from t;\n");
+        assert_eq!(app.sql_to_run().as_deref(), Some("select 'a;b' from t"));
+        app.handle(key(KeyCode::Up));
+        app.handle(key(KeyCode::Up));
+        app.handle(key(KeyCode::End));
+        assert_eq!(app.sql_to_run().as_deref(), Some("select 1"));
+        // Shift+Left x2 selects "1;".
+        for _ in 0..2 {
+            app.handle(AppMsg::Input(Event::Key(KeyEvent::new(
+                KeyCode::Left,
+                KeyModifiers::SHIFT,
+            ))));
+        }
+        assert_eq!(app.sql_to_run().as_deref(), Some("1;"));
+    }
+
+    #[test]
+    fn base64_encodes() {
+        assert_eq!(base64(b""), "");
+        assert_eq!(base64(b"f"), "Zg==");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"foo"), "Zm9v");
+        assert_eq!(base64("hé\tx".as_bytes()), "aMOpCXg=");
+    }
+
+    #[test]
+    fn run_needs_connection() {
+        let (mut app, _rx) = new_app();
+        app.editor.insert_str("select 1");
+        app.handle(key(KeyCode::F(5)));
+        assert!(matches!(app.status, Status::Error(ref e) if e == "not connected"));
+        assert!(app.running.is_none());
+    }
+
+    #[tokio::test]
+    async fn run_shows_rows_affected_and_errors() {
+        let (mut app, mut rx) = connected_app().await;
+        app.editor
+            .insert_str("select 1;\nupdate t set a = 1;\nfail");
+        app.handle(key(KeyCode::F(5))); // cursor on "fail"
+        assert!(app.running.is_some());
+        app.handle(next(&mut rx).await);
+        assert!(app.running.is_none());
+        assert!(
+            matches!(&app.results.as_ref().unwrap().outcome, Outcome::Error(e) if e.contains("near \"fail\""))
+        );
+        app.editor.move_cursor(CursorMove::Up);
+        app.handle(ctrl('r'));
+        app.handle(next(&mut rx).await);
+        assert!(matches!(
+            app.results.as_ref().unwrap().outcome,
+            Outcome::Affected(2)
+        ));
+        app.editor.move_cursor(CursorMove::Top);
+        app.handle(AppMsg::Input(Event::Key(KeyEvent::new(
+            KeyCode::Enter,
+            KeyModifiers::CONTROL,
+        ))));
+        app.handle(next(&mut rx).await);
+        let g = grid(&app);
+        assert_eq!(g.columns, ["sql", "n"]);
+        assert_eq!(g.rows, [vec![Some("select 1".to_string()), None]]);
+        assert_eq!(
+            app.editor.lines().len(),
+            3,
+            "Ctrl-Enter must not insert a newline"
+        );
+    }
+
+    #[tokio::test]
+    async fn one_query_at_a_time_cancel_and_stale_results() {
+        let (mut app, mut rx) = connected_app().await;
+        app.editor.insert_str("sleep");
+        app.handle(key(KeyCode::F(5)));
+        app.handle(key(KeyCode::F(5)));
+        assert!(matches!(app.status, Status::Info(ref s) if s.contains("already running")));
+        // Ctrl-C cancels instead of quitting; the driver's error is shown.
+        app.focus = Panel::Schema;
+        app.handle(ctrl('c'));
+        assert!(!app.quit);
+        let msg = next(&mut rx).await;
+        app.handle(msg);
+        if app.running.is_some() {
+            app.handle(next(&mut rx).await);
+        }
+        assert!(app.running.is_none());
+        assert!(
+            matches!(&app.results.as_ref().unwrap().outcome, Outcome::Error(e) if e.contains("canceling"))
+        );
+        // Esc in Results cancels too.
+        app.handle(key(KeyCode::F(5)));
+        app.focus = Panel::Results;
+        app.handle(key(KeyCode::Esc));
+        loop {
+            app.handle(next(&mut rx).await);
+            if app.running.is_none() {
+                break;
+            }
+        }
+        // A result from before a disconnect is dropped.
+        let old = app.generation;
+        app.handle(key(KeyCode::F(5)));
+        app.disconnect();
+        assert!(app.running.is_none());
+        app.results = None;
+        app.handle(AppMsg::Query {
+            generation: old,
+            result: Ok(QueryResult::Affected(1)),
+            elapsed: Duration::ZERO,
+        });
+        assert!(app.results.is_none());
+    }
+
+    #[tokio::test]
+    async fn s_selects_from_table() {
+        let (mut app, mut rx) = connected_app().await;
+        app.focus = Panel::Schema;
+        app.handle(key(KeyCode::Right));
+        app.handle(next(&mut rx).await);
+        app.handle(key(KeyCode::Char('s'))); // on the schema: nothing
+        assert!(app.editor.is_empty());
+        app.handle(key(KeyCode::Down));
+        app.editor.insert_str("select 2;");
+        app.handle(key(KeyCode::Char('s')));
+        assert_eq!(
+            app.editor.lines(),
+            [
+                "select 2;",
+                "SELECT * FROM \"shop\".\"customers\" LIMIT 100;"
+            ]
+        );
+        app.handle(next(&mut rx).await);
+        assert_eq!(
+            grid(&app).rows[0][0].as_deref(),
+            Some("SELECT * FROM \"shop\".\"customers\" LIMIT 100")
+        );
+        assert_eq!(app.focus, Panel::Schema);
+    }
+
+    #[tokio::test]
+    async fn results_keys_mouse_and_copy() {
+        let (mut app, _rx) = connected_app().await;
+        app.handle(AppMsg::Query {
+            generation: app.generation,
+            result: Ok(QueryResult::Rows {
+                columns: (0..10).map(|c| format!("c{c}")).collect(),
+                rows: (0..100)
+                    .map(|r| (0..10).map(|c| Some(format!("r{r}c{c}"))).collect())
+                    .collect(),
+                truncated: true,
+            }),
+            elapsed: Duration::from_millis(12),
+        });
+        app.focus = Panel::Results;
+        draw(&mut app);
+        for c in ['j', 'j', 'l'] {
+            app.handle(key(KeyCode::Char(c)));
+        }
+        assert_eq!((grid(&app).row, grid(&app).col), (2, 1));
+        app.handle(key(KeyCode::Char('G')));
+        app.handle(key(KeyCode::End));
+        assert_eq!((grid(&app).row, grid(&app).col), (99, 9));
+        app.handle(key(KeyCode::Char('g')));
+        app.handle(key(KeyCode::Home));
+        app.handle(key(KeyCode::PageDown));
+        let h = grid(&app).height;
+        assert_eq!(grid(&app).row, h);
+
+        app.handle(key(KeyCode::Char('y')));
+        assert_eq!(app.copy.take(), Some(format!("r{h}c0")));
+        app.handle(key(KeyCode::Char('Y')));
+        assert!(
+            app.copy
+                .take()
+                .unwrap()
+                .starts_with(&format!("r{h}c0\tr{h}c1\t"))
+        );
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.cell_popup, Some((format!("r{h}c0"), 0)));
+        app.handle(key(KeyCode::Char('j')));
+        assert_eq!(app.cell_popup, Some((format!("r{h}c0"), 1)));
+        app.handle(key(KeyCode::Esc));
+        assert!(app.cell_popup.is_none());
+
+        // Inside the border: header on the first line, then data.
+        let offset = grid(&app).row_offset;
+        let r = app.panel_areas[3].1;
+        app.handle(click(r.x + 1 + 6, r.y + 2 + 2));
+        assert_eq!((grid(&app).row, grid(&app).col), (offset + 2, 1));
+        app.handle(mouse(MouseEventKind::ScrollDown, 50, 20));
+        assert_eq!(grid(&app).row_offset, offset + 3);
+        app.handle(AppMsg::Input(Event::Mouse(MouseEvent {
+            kind: MouseEventKind::ScrollDown,
+            column: 50,
+            row: 20,
+            modifiers: KeyModifiers::SHIFT,
+        })));
+        assert_eq!(grid(&app).col_offset, 1);
+        assert_eq!(grid(&app).row, offset + 2);
+    }
+
+    #[test]
+    fn click_and_wheel_in_editor() {
+        let mut app = drawn_app();
+        app.editor = (0..50).map(|i| format!("line {i}")).collect();
+        draw(&mut app);
+        // Editor area at 100x30: x 30..100, y 0..11, text from (31, 1).
+        app.handle(click(31 + 3, 1 + 2));
+        assert_eq!(app.focus, Panel::Editor);
+        assert_eq!(app.editor.cursor(), (2, 3));
+        app.handle(mouse(MouseEventKind::ScrollDown, 50, 5));
+        draw(&mut app);
+        assert_eq!(app.editor.scroll_offset().0, 3);
+        app.handle(click(31, 1));
+        assert_eq!(app.editor.cursor(), (3, 0));
     }
 
     #[test]
@@ -850,6 +1518,40 @@ pub mod tests {
                     _ => None,
                 });
             assert_eq!(id, Some((true, false)), "{kind:?}");
+
+            // `s` on customers runs a quoted SELECT through the app.
+            let i = app.tree.rows().iter().position(|r| {
+                r.node.is_some_and(
+                    |n| matches!(&n.item, SchemaNode::Table { name, .. } if name == "customers"),
+                )
+            });
+            app.tree.select(i.unwrap());
+            app.handle(key(KeyCode::Char('s')));
+            app.handle(next(&mut rx).await);
+            let g = grid(&app);
+            assert_eq!(g.columns, ["id", "name", "email"], "{kind:?}");
+            let s = |v: &str| Some(v.to_string());
+            assert_eq!(
+                g.rows,
+                [
+                    vec![s("1"), s("Ada"), s("ada@example.com")],
+                    vec![s("2"), s("Bob"), None],
+                    vec![s("3"), s("Cy"), s("")],
+                ],
+                "{kind:?}"
+            );
+            assert!(!g.truncated);
+
+            // A typed statement under the cursor, after another one.
+            app.editor = TextArea::default();
+            app.editor
+                .insert_str("select 1;\nselect count(*) as n from shop.orders where note is null");
+            app.focus = Panel::Editor;
+            app.handle(key(KeyCode::F(5)));
+            app.handle(next(&mut rx).await);
+            let g = grid(&app);
+            assert_eq!(g.columns, ["n"], "{kind:?}");
+            assert_eq!(g.rows, [vec![s("2")]], "{kind:?}");
         }
     }
 }

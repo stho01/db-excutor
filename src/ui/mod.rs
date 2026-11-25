@@ -1,4 +1,6 @@
 mod connections;
+pub mod grid;
+mod results;
 mod schema;
 pub mod tree;
 
@@ -12,7 +14,13 @@ use ratatui::{
 
 use crate::app::{App, Panel, Status, password_env};
 
-const STATUS_HINTS: &str = "1-4/Tab: focus · Enter: open · ?: help · q: quit";
+fn status_hints(focus: Panel) -> &'static str {
+    match focus {
+        Panel::Editor => "F5/Ctrl-R: run · Esc: leave editor · Ctrl-Q: quit",
+        Panel::Results => "Enter: view cell · y/Y: copy cell/row · ?: help · q: quit",
+        _ => "1-4/Tab: focus · Enter: open · F5: run · ?: help · q: quit",
+    }
+}
 
 const HELP: &[&str] = &[
     "1-4          jump to panel",
@@ -23,11 +31,28 @@ const HELP: &[&str] = &[
     "d            disconnect",
     "Right/Left   expand / collapse",
     "r            reload schema node",
+    "s            SELECT * from table, run it",
     "Mouse        click: select, again: open",
+    "",
+    "Editor: keys are typed; Tab indents",
+    "F5 Ctrl-R    run selection or statement",
+    "Ctrl-Enter   run (if the terminal sends it)",
+    "Shift-arrow  select · Ctrl-U/X/Y undo/cut/paste",
+    "Esc          leave editor",
+    "",
+    "Results:",
+    "arrows hjkl  move · PgUp/PgDn · Home/End",
+    "g / G        first / last row",
+    "Enter        show full cell value",
+    "y / Y        copy cell / row (OSC 52)",
+    "Shift-wheel  scroll columns",
+    "Esc Ctrl-C   cancel running query",
+    "",
     "?            toggle this help",
     "Esc          close help",
     "q            quit (not in editor)",
-    "Ctrl-C       quit",
+    "Ctrl-C       quit (not in editor)",
+    "Ctrl-Q       quit",
 ];
 
 /// Draws the whole screen and records panel areas on `app` for hit-testing.
@@ -53,21 +78,55 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         } else {
             Style::new()
         };
-        let block = Block::bordered()
+        let mut block = Block::bordered()
             .title(format!("[{}] {}", i + 1, panel.title()))
             .border_style(border);
+        if panel == Panel::Results {
+            block = block.title_bottom(results::footer(app));
+        }
         frame.render_widget(block, area);
     }
     connections::draw(frame, inner(connections), app);
     schema::draw(frame, inner(schema), app);
+    draw_editor(frame, inner(editor), app);
+    results::draw(frame, inner(results), app);
 
     draw_status(frame, status, app);
 
     if let Some(p) = &app.password_prompt {
         draw_password(frame, frame.area(), app, p.index, p.input.chars().count());
+    } else if let Some((text, scroll)) = &app.cell_popup {
+        draw_cell(frame, frame.area(), text, *scroll);
     } else if app.show_help {
         draw_help(frame, frame.area());
     }
+}
+
+/// The cursor is only shown while the editor has focus.
+fn draw_editor(frame: &mut Frame, area: Rect, app: &mut App) {
+    let cursor = if app.focus == Panel::Editor {
+        Style::new().add_modifier(Modifier::REVERSED)
+    } else {
+        Style::new()
+    };
+    app.editor.set_cursor_style(cursor);
+    frame.render_widget(&app.editor, area);
+}
+
+fn draw_cell(frame: &mut Frame, area: Rect, text: &str, scroll: u16) {
+    let r = popup(
+        frame,
+        area,
+        area.width.saturating_sub(4).min(100),
+        area.height.saturating_sub(4),
+    );
+    frame.render_widget(
+        Paragraph::new(text)
+            .wrap(Wrap { trim: false })
+            .scroll((scroll, 0))
+            .block(Block::bordered().title("Cell · j/k: scroll · y: copy · any key closes")),
+        r,
+    );
 }
 
 fn inner(area: Rect) -> Rect {
@@ -113,6 +172,10 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
             }
             return;
         }
+        _ if app.running.is_some() => {
+            let secs = app.running.unwrap().elapsed().as_secs_f32();
+            format!("running… {secs:.1}s (Ctrl-C to cancel)")
+        }
         Status::Info(s) => s.clone(),
         Status::None => match &app.active {
             Some(a) => {
@@ -125,7 +188,7 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
     };
     let line = Line::from(vec![
         Span::raw(format!(" {msg} · ")),
-        Span::styled(STATUS_HINTS, Style::new().fg(Color::DarkGray)),
+        Span::styled(status_hints(app.focus), Style::new().fg(Color::DarkGray)),
     ]);
     frame.render_widget(Paragraph::new(line), area);
 }
@@ -170,7 +233,7 @@ fn draw_password(frame: &mut Frame, area: Rect, app: &App, index: usize, len: us
 }
 
 fn draw_help(frame: &mut Frame, area: Rect) {
-    let r = popup(frame, area, 44, HELP.len() as u16 + 2);
+    let r = popup(frame, area, 52, HELP.len() as u16 + 2);
     frame.render_widget(
         Paragraph::new(HELP.iter().map(|&l| Line::from(l)).collect::<Vec<_>>())
             .block(Block::bordered().title("Keys")),
@@ -209,6 +272,51 @@ mod tests {
         ] {
             assert!(text.contains(s), "missing {s}");
         }
+    }
+
+    #[test]
+    fn renders_grid_with_null_and_truncated_cell() {
+        use crate::app::{Outcome, Results};
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        app.results = Some(Results {
+            outcome: Outcome::Rows(grid::Grid::new(
+                vec!["id".into(), "note".into(), "long".into()],
+                vec![
+                    vec![Some("1".into()), None, Some("x".repeat(60))],
+                    vec![Some("2".into()), Some("".into()), Some("short".into())],
+                ],
+                true,
+            )),
+            elapsed: std::time::Duration::from_millis(7),
+        });
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| draw(f, &mut app)).unwrap();
+        let area = app.panel_areas[3].1;
+        let buf = term.backend().buffer();
+        let line = |y: u16| -> String {
+            (area.x + 1..area.right() - 1)
+                .map(|x| buf[(x, y)].symbol())
+                .collect()
+        };
+        let (x, y) = (area.x + 1, area.y + 1);
+        assert!(line(y).starts_with("id│note│long"), "{}", line(y));
+        let first = line(y + 1);
+        assert!(
+            first.starts_with(&format!("1 │NULL│{}…│", "x".repeat(39))),
+            "{first}"
+        );
+        assert!(line(y + 2).starts_with("2 │    │short "), "{}", line(y + 2));
+        // NULL is dim gray; the empty string next to it is not.
+        assert_eq!(buf[(x + 3, y + 1)].fg, Color::DarkGray);
+        assert_ne!(buf[(x + 3, y + 2)].fg, Color::DarkGray);
+        let bottom: String = (area.x..area.right())
+            .map(|x| buf[(x, area.bottom() - 1)].symbol())
+            .collect();
+        assert!(
+            bottom.contains("first 2 rows (truncated) · 7 ms"),
+            "{bottom}"
+        );
     }
 
     #[test]

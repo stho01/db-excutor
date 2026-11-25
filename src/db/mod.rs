@@ -93,6 +93,15 @@ pub async fn connect(config: &ConnectionConfig, password: &str) -> Result<Box<dy
     })
 }
 
+/// Quotes an identifier: `"name"` for Postgres, `` `name` `` for MySQL, the quote doubled inside.
+pub fn quote_ident(kind: DbKind, name: &str) -> String {
+    let q = match kind {
+        DbKind::Postgres => "\"",
+        DbKind::Mysql => "`",
+    };
+    format!("{q}{}{q}", name.replace(q, &q.repeat(2)))
+}
+
 fn rows_of(result: QueryResult) -> Vec<Row> {
     match result {
         QueryResult::Rows { rows, .. } => rows,
@@ -149,4 +158,17 @@ fn group_columns(rows: Vec<Row>) -> BTreeMap<String, Vec<String>> {
         map.entry(text(&r[0])).or_default().push(text(&r[1]));
     }
     map
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quoting() {
+        assert_eq!(quote_ident(DbKind::Postgres, "users"), "\"users\"");
+        assert_eq!(quote_ident(DbKind::Postgres, "a\"b"), "\"a\"\"b\"");
+        assert_eq!(quote_ident(DbKind::Mysql, "my table"), "`my table`");
+        assert_eq!(quote_ident(DbKind::Mysql, "a`b"), "`a``b`");
+    }
 }

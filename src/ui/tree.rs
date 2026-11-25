@@ -152,6 +152,14 @@ impl Tree {
         Some(self.rows()[self.selected()?].path.clone())
     }
 
+    /// (schema, table) when a table or view is selected.
+    pub fn selected_table(&self) -> Option<(String, String)> {
+        match self.load_path(&self.selected_path()?)? {
+            NodePath::Table { schema, table } => Some((schema, table)),
+            _ => None,
+        }
+    }
+
     pub fn select(&mut self, row: usize) {
         if let Some(path) = self.rows().get(row).map(|r| r.path.clone()) {
             self.selected = path;

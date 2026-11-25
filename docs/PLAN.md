@@ -11,7 +11,7 @@ Goals are in [GOALS.md](GOALS.md). Status is in [PROGRESS.md](PROGRESS.md).
 | Async | `tokio` | Queries must not freeze the UI; both DB drivers use it |
 | Postgres | `tokio-postgres`, simple-query protocol | Simple protocol returns every value as text, so no per-type decoding |
 | MySQL | `mysql_async`, text protocol | Same reason |
-| SQL editor | `tui-textarea` | Multi-line editing, selection, undo already built |
+| SQL editor | `ratatui-textarea` (2026-11-25: was `tui-textarea`, which lacks ratatui 0.30 support) | Multi-line editing, selection, undo already built |
 | Config | TOML in the OS config dir (`directories` crate) | `~/.config/db-xctr/` on Linux, `%APPDATA%` on Windows |
 | Passwords | OS keyring (`keyring` crate); prompt if absent | Never written to the config file |
 | Completion | Built-in schema-aware engine first, `sqls` LSP as optional second source | Built-in needs no install and reuses the loaded schema; LSP is used when `sqls` is on PATH |

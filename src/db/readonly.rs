@@ -45,7 +45,7 @@ const FORBIDDEN: &[&str] = &["SET_CONFIG", "TRANSACTION_READ_ONLY"];
 /// Rejects input unless every statement starts with an allowed keyword.
 /// `EXPLAIN ANALYZE` runs its statement, so that statement must be allowed too.
 pub fn check(sql: &str) -> Result<()> {
-    let (stmts, idents) = statements(sql);
+    let (stmts, idents, _) = statements(sql);
     let words = stmts.iter().flatten().flatten().chain(&idents);
     if let Some(w) = words
         .into_iter()
@@ -82,18 +82,22 @@ fn explain_ok(rest: &[Option<String>]) -> bool {
         .is_some_and(|w| ALLOWED.contains(&w.as_str()))
 }
 
+type Statements = (Vec<Vec<Option<String>>>, Vec<String>, Vec<usize>);
+
 /// Splits on top-level `;` and returns each statement as tokens: `Some(WORD)` for a bare
 /// word (uppercased), `None` for anything else. Comments and whitespace are dropped.
 /// Backslash is never an escape and block comments do not nest: when the dialects
 /// disagree this sees more statements, never fewer, so it errs on rejecting.
 /// Also returns the uppercased content of quoted identifiers; a Postgres `U&"..."`
 /// identifier (escapes could spell any name) comes back as `SET_CONFIG` so it is rejected.
-fn statements(sql: &str) -> (Vec<Vec<Option<String>>>, Vec<String>) {
+/// Last: the char index of each top-level `;`.
+fn statements(sql: &str) -> Statements {
     let b: Vec<char> = sql.chars().collect();
     let n = b.len();
     let at = |i: usize, c: char| b.get(i) == Some(&c);
     let mut out = vec![Vec::new()];
     let mut idents = Vec::new();
+    let mut splits = Vec::new();
     let mut i = 0;
     while i < n {
         let c = b[i];
@@ -110,6 +114,7 @@ fn statements(sql: &str) -> (Vec<Vec<Option<String>>>, Vec<String>) {
             }
             i += 2;
         } else if c == ';' {
+            splits.push(i);
             out.push(Vec::new());
             i += 1;
         } else if c == '\'' || c == '"' || c == '`' {
@@ -148,7 +153,24 @@ fn statements(sql: &str) -> (Vec<Vec<Option<String>>>, Vec<String>) {
             out.last_mut().unwrap().push(None);
         }
     }
-    (out, idents)
+    (out, idents, splits)
+}
+
+/// The statement to run for a cursor at char index `cursor`: the one containing it, where a
+/// cursor right after a `;` still belongs to the statement that `;` ends. When that part has
+/// no tokens (blank or only comments), the nearest earlier statement with tokens is used.
+/// Trimmed, without its `;`. Same tokenizer as the read-only check.
+pub fn statement_at(sql: &str, cursor: usize) -> Option<String> {
+    let (stmts, _, splits) = statements(sql);
+    let i = splits
+        .iter()
+        .position(|&s| cursor <= s + 1)
+        .unwrap_or(splits.len());
+    let i = (0..=i).rev().find(|&i| !stmts[i].is_empty())?;
+    let start = if i == 0 { 0 } else { splits[i - 1] + 1 };
+    let end = splits.get(i).copied().unwrap_or(usize::MAX);
+    let s: String = sql.chars().skip(start).take(end - start).collect();
+    Some(s.trim().to_string())
 }
 
 /// `$$` or `$name$` at the start of `s`.
@@ -165,7 +187,7 @@ fn dollar_tag(s: &[char]) -> Option<Vec<char>> {
 
 #[cfg(test)]
 mod tests {
-    use super::check;
+    use super::{check, statement_at};
 
     fn ok(sql: &str) {
         assert!(check(sql).is_ok(), "should allow: {sql}");
@@ -250,5 +272,42 @@ mod tests {
         no("explain analyse insert into t values (1)");
         no("EXPLAIN ANALYZE FORMAT=TREE DELETE FROM t");
         no("explain verbose analyze delete from t");
+    }
+
+    /// `|` marks the cursor.
+    fn at(marked: &str) -> Option<String> {
+        let cursor = marked.chars().position(|c| c == '|').unwrap();
+        statement_at(&marked.replacen('|', "", 1), cursor)
+    }
+
+    #[test]
+    fn statement_under_cursor() {
+        assert_eq!(at("sel|ect 1").as_deref(), Some("select 1"));
+        assert_eq!(at("|select 1; select 2").as_deref(), Some("select 1"));
+        assert_eq!(at("select 1|; select 2").as_deref(), Some("select 1"));
+        // Right after the `;` still runs the statement it ends.
+        assert_eq!(at("select 1;| select 2").as_deref(), Some("select 1"));
+        assert_eq!(at("select 1; |select 2").as_deref(), Some("select 2"));
+        assert_eq!(at("select 1;\nselect 2;\n|").as_deref(), Some("select 2"));
+        assert_eq!(
+            at("select 1;\nselect 2; -- done|").as_deref(),
+            Some("select 2")
+        );
+        assert_eq!(at("select 1;\n\n|\nselect 2").as_deref(), Some("select 2"));
+        assert_eq!(
+            at("select 'a;b', \"c;d\" |from t; select 2").as_deref(),
+            Some("select 'a;b', \"c;d\" from t")
+        );
+        assert_eq!(
+            at("select 1; select /* ; */ 2 -- ;\n|, 3").as_deref(),
+            Some("select /* ; */ 2 -- ;\n, 3")
+        );
+        assert_eq!(
+            at("select 0; select $x$ ; $x$ |as d; select 3").as_deref(),
+            Some("select $x$ ; $x$ as d")
+        );
+        assert_eq!(at("sélect 'ü'; sel|ect 2").as_deref(), Some("select 2"));
+        assert_eq!(at("|"), None);
+        assert_eq!(at("  ; -- x\n|"), None);
     }
 }
