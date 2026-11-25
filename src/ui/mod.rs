@@ -45,6 +45,7 @@ const HELP: &[&str] = &[
     "Ctrl-Space   complete (also Ctrl-N; opens as you type)",
     "Up/Down      choose · Ctrl-N/P too while open",
     "Enter Tab    accept · Esc: close list · click: accept",
+    "sqls         on PATH: adds its suggestions",
     "",
     "Results:",
     "arrows hjkl  move · PgUp/PgDn · Home/End",
@@ -272,6 +273,12 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
             }
             None => "not connected".into(),
         },
+    };
+    // The LSP completion source is running for this connection.
+    let msg = if app.lsp.is_some() {
+        format!("{msg} · sqls")
+    } else {
+        msg
     };
     let line = Line::from(vec![
         Span::raw(format!(" {msg} · ")),

@@ -439,6 +439,7 @@ dependencies = [
  "ratatui-textarea",
  "rustls",
  "serde",
+ "serde_json",
  "tokio",
  "tokio-postgres",
  "tokio-postgres-rustls",

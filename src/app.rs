@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use db_xctr::completion::lsp::{self, Sqls};
 use db_xctr::completion::{self, CompletionItem, SchemaCache, TableInfo, builtin};
 use db_xctr::config::{self, ConnectionConfig, DbKind};
 use db_xctr::db::{self, Driver, NodePath, QueryResult, SchemaNode, readonly};
@@ -48,6 +49,17 @@ pub enum AppMsg {
         generation: u64,
         schema: String,
         result: Result<BTreeMap<String, TableInfo>, String>,
+    },
+    /// `sqls` started (or not) for a connection.
+    LspStarted {
+        generation: u64,
+        result: Result<Arc<Sqls>, String>,
+    },
+    /// LSP answer to completion request `seq`.
+    LspCompletion {
+        generation: u64,
+        seq: u64,
+        result: Result<Vec<CompletionItem>, String>,
     },
     /// Redraw only (elapsed time of a running query).
     Tick,
@@ -187,10 +199,26 @@ pub struct App {
     /// Reopen completion when a schema load finishes (it was asked for with nothing to show).
     completion_wanted: bool,
     pub completion: Option<CompletionPopup>,
-    /// Id of the request the shown list answers, bumped per request. An async source (the
-    /// LSP in phase 5b) answers with the id it was given; only an answer for the current id
-    /// is merged into the list (`completion::merge`), older ones are dropped.
+    /// Id of the last LSP completion request, bumped per request. Only the answer for
+    /// `lsp_pending` is merged into the list (`completion::merge`), older ones are dropped.
     completion_seq: u64,
+    lsp_pending: Option<LspPending>,
+    /// `sqls` for the open connection, when it is installed and started.
+    pub lsp: Option<Arc<Sqls>>,
+    /// Failed LSP requests in a row; at `LSP_MAX_FAILURES` the LSP is stopped.
+    lsp_failures: u32,
+    /// The `sqls` program, if found (`DBXCTR_SQLS` or PATH).
+    pub sqls: Option<PathBuf>,
+}
+
+const LSP_MAX_FAILURES: u32 = 3;
+
+/// The LSP completion request in flight and what it was asked about.
+struct LspPending {
+    seq: u64,
+    start: usize,
+    cursor: usize,
+    text: String,
 }
 
 /// `DBXCTR_PASSWORD_<NAME>`: name uppercased, everything but ASCII letters and digits as `_`.
@@ -244,6 +272,10 @@ impl App {
             completion_wanted: false,
             completion: None,
             completion_seq: 0,
+            lsp_pending: None,
+            lsp: None,
+            lsp_failures: 0,
+            sqls: lsp::find(),
         }
     }
 
@@ -264,9 +296,11 @@ impl App {
     /// typed or right after a `.`, and not when the typed word is the only suggestion.
     pub fn update_completion(&mut self, open: bool, forced: bool) {
         self.completion_wanted = false;
+        // An LSP answer on the way stays wanted: it is checked against text and cursor.
         if !open && self.completion.is_none() {
             return;
         }
+        self.lsp_pending = None;
         let text = self.editor_text();
         let cursor = self.cursor_offset();
         let c = builtin::complete(
@@ -285,16 +319,19 @@ impl App {
         let prefix = prefix.trim_start_matches(['"', '`']);
         let after_dot = c.start > 0 && text.chars().nth(c.start - 1) == Some('.');
         let only_itself = c.items.iter().all(|i| i.label.eq_ignore_ascii_case(prefix));
-        let show = forced || (!only_itself && (!prefix.is_empty() || after_dot));
+        let context = !prefix.is_empty() || after_dot;
+        if forced || context {
+            self.request_lsp(text, cursor, c.start);
+        }
+        let show = forced || (!only_itself && context);
         if c.items.is_empty() || !show {
             self.completion = None;
-            if forced && !self.completion_wanted {
+            if forced && !self.completion_wanted && self.lsp_pending.is_none() {
                 self.status = Status::Info("no completions here".into());
             }
             return;
         }
         self.completion_wanted = false;
-        self.completion_seq += 1;
         self.completion = Some(CompletionPopup {
             start: c.start,
             items: c.items,
@@ -303,11 +340,102 @@ impl App {
             area: None,
             rows: COMPLETION_ROWS,
         });
-        // Phase 5b: send the same request with `self.completion_seq` to the LSP here.
+    }
+
+    /// Asks the LSP (if any) for the same completion; the answer arrives as
+    /// `AppMsg::LspCompletion` and is merged by `lsp_merge`.
+    fn request_lsp(&mut self, text: String, cursor: usize, start: usize) {
+        let Some(lsp) = &self.lsp else {
+            return;
+        };
+        self.completion_seq += 1;
+        let (seq, generation) = (self.completion_seq, self.generation);
+        let reply = lsp.complete(&text, cursor);
+        self.lsp_pending = Some(LspPending {
+            seq,
+            start,
+            cursor,
+            text,
+        });
+        self.spawn(async move {
+            let result = reply.await.map_err(|e| format!("{e:#}"));
+            AppMsg::LspCompletion {
+                generation,
+                seq,
+                result,
+            }
+        });
+    }
+
+    /// Adds LSP items to the list if they answer the current request and the text and
+    /// cursor are unchanged; opens the list if the built-in source had nothing.
+    fn lsp_merge(&mut self, seq: u64, items: Vec<CompletionItem>) {
+        let Some(p) = self.lsp_pending.take_if(|p| p.seq == seq) else {
+            return;
+        };
+        if self.focus != Panel::Editor
+            || self.cursor_offset() != p.cursor
+            || self.editor_text() != p.text
+        {
+            return;
+        }
+        let prefix: String = p
+            .text
+            .chars()
+            .skip(p.start)
+            .take(p.cursor - p.start)
+            .collect();
+        let prefix = prefix.trim_start_matches(['"', '`']);
+        match &mut self.completion {
+            Some(c) => {
+                let selected = c.items.get(c.selected).cloned();
+                c.items = completion::merge(prefix, std::mem::take(&mut c.items), items);
+                c.selected = selected
+                    .and_then(|s| c.items.iter().position(|i| *i == s))
+                    .unwrap_or(0);
+                self.completion_move(0);
+            }
+            None => {
+                let items = completion::merge(prefix, Vec::new(), items);
+                if items.iter().all(|i| i.label.eq_ignore_ascii_case(prefix)) {
+                    return;
+                }
+                self.completion = Some(CompletionPopup {
+                    start: p.start,
+                    items,
+                    selected: 0,
+                    offset: 0,
+                    area: None,
+                    rows: COMPLETION_ROWS,
+                });
+            }
+        }
+    }
+
+    fn close_completion(&mut self) {
+        self.completion = None;
+        self.lsp_pending = None;
+    }
+
+    /// True when the typed word already equals the selected item's insert text.
+    fn typed_is_selected(&self) -> bool {
+        let Some(p) = &self.completion else {
+            return false;
+        };
+        let typed: String = self
+            .editor_text()
+            .chars()
+            .skip(p.start)
+            .take(self.cursor_offset().saturating_sub(p.start))
+            .collect();
+        p.items
+            .get(p.selected)
+            .is_some_and(|i| i.insert_text.eq_ignore_ascii_case(&typed))
     }
 
     /// Replaces the typed prefix with item `index` and closes the list.
     pub fn accept_completion(&mut self, index: usize) {
+        self.lsp_pending = None;
         let Some(p) = self.completion.take() else {
             return;
         };
@@ -352,11 +480,16 @@ impl App {
             KeyCode::Char('n') if ctrl => self.completion_move(1),
             KeyCode::PageUp => self.completion_move(-(COMPLETION_ROWS as isize)),
             KeyCode::PageDown => self.completion_move(COMPLETION_ROWS as isize),
+            // Nothing to replace: Enter is a newline.
+            KeyCode::Enter if plain && self.typed_is_selected() => {
+                self.close_completion();
+                return false;
+            }
             KeyCode::Enter | KeyCode::Tab if plain => {
                 let i = self.completion.as_ref().map_or(0, |p| p.selected);
                 self.accept_completion(i);
             }
-            KeyCode::Esc => self.completion = None,
+            KeyCode::Esc => self.close_completion(),
             _ => return false,
         }
         true
@@ -627,7 +760,10 @@ impl App {
                             self.load_children(p);
                         }
                     }
-                    Err(e) => self.status = Status::Error(format!("{name}: {e}")),
+                    Err(e) => {
+                        self.status = Status::Error(format!("{name}: {e}"));
+                        self.stop_lsp();
+                    }
                 }
             }
             AppMsg::Children {
@@ -688,12 +824,50 @@ impl App {
                     Err(e) => self.status = Status::Error(format!("completion: {e}")),
                 }
             }
+            AppMsg::LspStarted { generation, result } => {
+                let current = generation == self.generation
+                    && (self.active.is_some() || self.connecting.is_some());
+                match result {
+                    Ok(l) if current => {
+                        self.lsp = Some(l);
+                        self.lsp_failures = 0;
+                    }
+                    Ok(l) => {
+                        tokio::spawn(async move { l.stop().await });
+                    }
+                    Err(e) if current => {
+                        self.status = Status::Info(format!("{e} · built-in completion only"));
+                    }
+                    Err(_) => {}
+                }
+            }
+            AppMsg::LspCompletion {
+                generation,
+                seq,
+                result,
+            } if generation == self.generation && self.lsp.is_some() => match result {
+                Ok(items) => {
+                    self.lsp_failures = 0;
+                    self.lsp_merge(seq, items);
+                }
+                Err(_) => {
+                    self.lsp_failures += 1;
+                    let dead = self.lsp.as_ref().is_some_and(|l| l.is_closed());
+                    if dead || self.lsp_failures >= LSP_MAX_FAILURES {
+                        self.stop_lsp();
+                        self.status = Status::Info(
+                            "sqls stopped answering · built-in completion only".into(),
+                        );
+                    }
+                }
+            },
             AppMsg::Error(e) => self.status = Status::Error(e),
             // A result for a connection that is gone.
             AppMsg::Connected { .. }
             | AppMsg::Children { .. }
             | AppMsg::Query { .. }
-            | AppMsg::SchemaTables { .. } => {}
+            | AppMsg::SchemaTables { .. }
+            | AppMsg::LspCompletion { .. } => {}
             AppMsg::Tick => {}
         }
     }
@@ -712,7 +886,7 @@ impl App {
                     return;
                 }
                 if matches!(m.kind, MouseEventKind::Down(_)) {
-                    self.completion = None;
+                    self.close_completion();
                 }
                 let shift = m.modifiers.contains(KeyModifiers::SHIFT);
                 match m.kind {
@@ -769,7 +943,7 @@ impl App {
             _ => false,
         };
         if run {
-            self.completion = None;
+            self.close_completion();
             self.run_editor();
             return;
         }
@@ -953,6 +1127,16 @@ impl App {
         let config = self.connections[index].clone();
         self.status = Status::Info(format!("connecting to {}…", config.name));
         let generation = self.generation;
+        if let Some(program) = self.sqls.clone() {
+            let (config, password) = (config.clone(), password.clone());
+            self.spawn(async move {
+                let result = Sqls::start(&program, &config, &password)
+                    .await
+                    .map(Arc::new)
+                    .map_err(|e| format!("sqls: {e:#}"));
+                AppMsg::LspStarted { generation, result }
+            });
+        }
         self.spawn(async move {
             let result = db::connect(&config, &password)
                 .await
@@ -979,7 +1163,17 @@ impl App {
         self.tree.clear();
         self.cache = SchemaCache::default();
         self.cache_loading.clear();
-        self.completion = None;
+        self.close_completion();
+        self.stop_lsp();
+    }
+
+    /// Stops the LSP in the background; the next connect starts a new one.
+    fn stop_lsp(&mut self) {
+        self.lsp_pending = None;
+        self.lsp_failures = 0;
+        if let Some(l) = self.lsp.take() {
+            tokio::spawn(async move { l.stop().await });
+        }
     }
 
     fn prompt_key(&mut self, code: KeyCode) {
@@ -1162,6 +1356,9 @@ pub async fn run(terminal: &mut DefaultTerminal) -> anyhow::Result<()> {
         }
         terminal.draw(|f| ui::draw(f, &mut app))?;
     }
+    if let Some(l) = app.lsp.take() {
+        l.stop().await;
+    }
     Ok(())
 }
 
@@ -1250,7 +1447,9 @@ pub mod tests {
 
     fn new_app() -> (App, mpsc::UnboundedReceiver<AppMsg>) {
         let (tx, rx) = mpsc::unbounded_channel();
-        (App::new(tx), rx)
+        let mut app = App::new(tx);
+        app.sqls = None; // an installed sqls must not change the tests
+        (app, rx)
     }
 
     fn key(code: KeyCode) -> AppMsg {
@@ -1887,6 +2086,211 @@ pub mod tests {
         app.handle(ctrl(' '));
         app.handle(click(50, 25));
         assert!(app.completion.is_none());
+    }
+
+    #[test]
+    fn enter_on_fully_typed_item_is_a_newline() {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select * from t where");
+        app.handle(ctrl(' '));
+        assert_eq!(popup_labels(&app)[0], "WHERE");
+        app.handle(key(KeyCode::Enter));
+        assert!(app.completion.is_none());
+        assert_eq!(app.editor.lines(), ["select * from t where", ""]);
+        // Tab still accepts.
+        type_text(&mut app, "select");
+        app.handle(ctrl(' '));
+        assert_eq!(popup_labels(&app)[0], "SELECT");
+        app.handle(key(KeyCode::Tab));
+        assert!(app.completion.is_none());
+        assert_eq!(app.editor.lines(), ["select * from t where", "select"]);
+    }
+
+    /// An in-process `lsp::fake` server as the app's LSP.
+    fn with_fake_lsp(app: &mut App) {
+        let (client, server) = tokio::io::duplex(1 << 16);
+        let (sr, sw) = tokio::io::split(server);
+        tokio::spawn(lsp::fake::serve(sr, sw));
+        let (cr, cw) = tokio::io::split(client);
+        app.lsp = Some(Arc::new(Sqls::over(cr, cw)));
+    }
+
+    /// Handles messages until `done`; a database connect is answered by `FakeDriver`.
+    async fn pump(
+        app: &mut App,
+        rx: &mut mpsc::UnboundedReceiver<AppMsg>,
+        done: impl Fn(&App) -> bool,
+    ) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !done(app) {
+            let msg = tokio::time::timeout_at(deadline.into(), rx.recv())
+                .await
+                .expect("timed out")
+                .unwrap();
+            match msg {
+                AppMsg::Connected {
+                    generation, index, ..
+                } => app.handle(AppMsg::Connected {
+                    generation,
+                    index,
+                    result: Ok(Arc::new(FakeDriver::default())),
+                }),
+                m => app.handle(m),
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn lsp_items_merge_and_stale_answers_drop() {
+        let (mut app, mut rx) = connected_app().await;
+        app.handle(rx.recv().await.unwrap()); // public
+        with_fake_lsp(&mut app);
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select ls");
+        // One answer per typed identifier char; keep the last two.
+        let mut answers = Vec::new();
+        while !answers
+            .iter()
+            .any(|m| matches!(m, AppMsg::LspCompletion { seq, .. } if *seq == app.completion_seq))
+        {
+            match rx.recv().await.unwrap() {
+                m @ AppMsg::LspCompletion { .. } => answers.push(m),
+                m => app.handle(m),
+            }
+        }
+        let fresh = answers.pop().unwrap();
+        let stale = answers.pop().unwrap();
+        let has_lsp = |app: &App| {
+            app.completion
+                .as_ref()
+                .is_some_and(|p| p.items.iter().any(|i| i.label == "lsp_table"))
+        };
+        app.handle(stale);
+        assert!(!has_lsp(&app), "stale answer merged");
+        let builtin = popup_labels(&app);
+        app.handle(fresh);
+        let labels = popup_labels(&app);
+        // Built-in items keep their place, LSP items come after; snippets are skipped.
+        assert_eq!(labels[..builtin.len()], builtin[..]);
+        for l in ["lsp_table", "lsp_col", "lsp_pos_0_9"] {
+            assert!(labels.contains(&l.to_string()), "{l} in {labels:?}");
+        }
+        assert!(!labels.contains(&"lsp_join".to_string()));
+        // textEdit.newText is inserted, not the label.
+        let i = labels.iter().position(|l| l == "lsp_col").unwrap();
+        app.accept_completion(i);
+        assert_eq!(app.editor.lines(), ["select lsp_col_edit"]);
+    }
+
+    #[tokio::test]
+    async fn lsp_opens_list_when_builtin_has_nothing() {
+        let (mut app, mut rx) = connected_app().await;
+        app.handle(rx.recv().await.unwrap()); // public
+        with_fake_lsp(&mut app);
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select lsp_ta");
+        assert!(app.completion.is_none());
+        pump(&mut app, &mut rx, |a| a.lsp_pending.is_none()).await;
+        assert_eq!(popup_labels(&app), ["lsp_table"]);
+        // Esc with an answer on the way: it must not reopen the list.
+        app.handle(key(KeyCode::Backspace));
+        app.handle(key(KeyCode::Char('a')));
+        app.handle(key(KeyCode::Esc));
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        while let Ok(m) = rx.try_recv() {
+            app.handle(m);
+        }
+        assert!(app.completion.is_none());
+    }
+
+    #[tokio::test]
+    async fn lsp_stops_after_failures_or_crash() {
+        let (mut app, mut rx) = connected_app().await;
+        with_fake_lsp(&mut app);
+        for i in 0..LSP_MAX_FAILURES {
+            assert!(app.lsp.is_some(), "stopped after {i}");
+            app.handle(AppMsg::LspCompletion {
+                generation: app.generation,
+                seq: 0,
+                result: Err("textDocument/completion: no answer in 2s".into()),
+            });
+        }
+        assert!(app.lsp.is_none());
+        assert!(
+            matches!(app.status, Status::Info(ref s) if s.contains("built-in completion only"))
+        );
+
+        // A crash: the next failure stops it, built-in completion goes on.
+        with_fake_lsp(&mut app);
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select crash");
+        pump(&mut app, &mut rx, |a| a.lsp.is_none()).await;
+        app.editor = TextArea::default();
+        type_text(&mut app, "sel");
+        assert!(popup_labels(&app).contains(&"SELECT".to_string()));
+    }
+
+    #[tokio::test]
+    async fn sqls_that_does_not_start_leaves_builtin() {
+        let (mut app, mut rx) = new_app();
+        app.sqls = Some(PathBuf::from("no/such/dir/sqls"));
+        app.connections = vec![conn("a")];
+        app.connect(0, "pw".into());
+        pump(
+            &mut app,
+            &mut rx,
+            |a| matches!(a.status, Status::Info(ref s) if s.contains("built-in completion only")),
+        )
+        .await;
+        assert!(
+            matches!(app.status, Status::Info(ref s) if s.starts_with("sqls: starting no/such/dir/sqls"))
+        );
+        assert!(app.lsp.is_none());
+        app.focus = Panel::Editor;
+        type_text(&mut app, "sel");
+        assert_eq!(popup_labels(&app)[0], "SELECT");
+    }
+
+    /// The `fake_sqls` example as a child process (`cargo test` builds examples).
+    #[tokio::test]
+    async fn sqls_process_end_to_end() {
+        let exe = std::env::current_exe().unwrap();
+        let exe = exe
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .join("examples")
+            .join(format!("fake_sqls{}", std::env::consts::EXE_SUFFIX));
+        assert!(
+            exe.is_file(),
+            "{} missing: cargo build --examples",
+            exe.display()
+        );
+        let (mut app, mut rx) = new_app();
+        app.sqls = Some(exe);
+        app.connections = vec![conn("a")];
+        app.connect(0, "pw-Zx81-secret".into());
+        pump(&mut app, &mut rx, |a| a.lsp.is_some() && a.active.is_some()).await;
+
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| ui::draw(f, &mut app)).unwrap();
+        let status: String = (0..100)
+            .map(|x| term.backend().buffer()[(x, 29)].symbol().to_string())
+            .collect();
+        assert!(status.contains("connected to a · sqls"), "{status}");
+
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select\nlsp_");
+        pump(&mut app, &mut rx, |a| a.lsp_pending.is_none()).await;
+        let labels = popup_labels(&app);
+        // The fake got the password and found it in neither its argv nor its env.
+        for l in ["lsp_table", "lsp_pos_1_4", "lsp_leak_clean"] {
+            assert!(labels.contains(&l.to_string()), "{l} in {labels:?}");
+        }
+        let l = app.lsp.take().unwrap();
+        assert!(l.stop().await, "fake_sqls did not exit after shutdown/exit");
     }
 
     /// Completes a column after an alias against the docker-compose databases.

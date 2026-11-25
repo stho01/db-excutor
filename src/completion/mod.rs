@@ -4,6 +4,7 @@
 //! the app merges them with [`merge`].
 
 pub mod builtin;
+pub mod lsp;
 
 use std::collections::BTreeMap;
 
@@ -113,12 +114,24 @@ pub fn rank(prefix: &str, items: Vec<CompletionItem>) -> Vec<CompletionItem> {
     v.into_iter().map(|(_, it)| it).collect()
 }
 
-/// Adds items from another source (LSP) to a shown list and re-ranks it.
+/// Adds items from another source (LSP) to a shown list and re-ranks it. An added item is
+/// dropped when one with the same label (case-insensitive) and kind is there already; a
+/// view counts as a table (the LSP does not tell them apart).
 pub fn merge(
     prefix: &str,
     shown: Vec<CompletionItem>,
     more: Vec<CompletionItem>,
 ) -> Vec<CompletionItem> {
+    let key = |i: &CompletionItem| {
+        let kind = if i.kind == ItemKind::View {
+            ItemKind::Table
+        } else {
+            i.kind
+        };
+        (i.label.to_lowercase(), kind)
+    };
+    let mut seen: std::collections::BTreeSet<_> = shown.iter().map(key).collect();
+    let more = more.into_iter().filter(|i| seen.insert(key(i)));
     rank(prefix, shown.into_iter().chain(more).collect())
 }
 
@@ -163,7 +176,35 @@ mod tests {
     #[test]
     fn merge_dedups() {
         let shown = rank("n", vec![item("name", 0)]);
-        let merged = merge("n", shown, vec![item("name", 0), item("note", 2)]);
-        assert_eq!(labels(&merged), ["name", "note"]);
+        let lsp = |label: &str, kind| CompletionItem {
+            kind,
+            detail: Some("from lsp".into()),
+            ..item(label, 4)
+        };
+        let shown = merge("n", shown, vec![]);
+        let mut view = item("nv", 0);
+        view.kind = ItemKind::View;
+        let merged = merge(
+            "n",
+            [shown, vec![view]].concat(),
+            vec![
+                lsp("NAME", ItemKind::Column),
+                lsp("name", ItemKind::Keyword),
+                lsp("nv", ItemKind::Table),
+                lsp("note", ItemKind::Column),
+                lsp("note", ItemKind::Column),
+                lsp("x", ItemKind::Column),
+            ],
+        );
+        let got: Vec<_> = merged.iter().map(|i| (i.label.as_str(), i.kind)).collect();
+        assert_eq!(
+            got,
+            [
+                ("name", ItemKind::Column),
+                ("nv", ItemKind::View),
+                ("name", ItemKind::Keyword),
+                ("note", ItemKind::Column),
+            ]
+        );
     }
 }

@@ -10,7 +10,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | 3 | Connections panel, schema tree | done | 2026-11-25 | phase 3 | Password via env var or prompt; set_config read-only bypass closed |
 | 4 | Editor, run query, result grid | done | 2026-11-25 | phase 4 | Editor is `ratatui-textarea` (tui-textarea does not support ratatui 0.30) |
 | 5a | Built-in completion | done | 2026-11-25 | phase 5a | No CTE/subquery aliases, no column types in popup |
-| 5b | LSP (`sqls`) completion | not started | | | |
+| 5b | LSP (`sqls`) completion | done | 2026-11-25 | phase 5b | Verified against a fake server only; real `sqls` not installed |
 | 6 | Connection form, keyring, history, CSV | not started | | | |
 | 7 | CI, release binaries, README | not started | | | |
 
@@ -46,3 +46,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   (completion after an alias verified against both databases). App launched in a real terminal
   after phase 4: layout draws, Ctrl-C quits and restores. Keyboard/mouse interaction in a real
   terminal still unverified.
+- 2026-11-25: Phase 5b done. Checks run by orchestrator: fmt, clippy, unit and integration tests,
+  no orphan processes. LSP client is hand-written (serde_json only). sqls gets the connection
+  via `initializationOptions.connectionConfig`; password travels only over the child's stdin.
+  UNVERIFIED: everything about the real `sqls` binary (config shape accepted, TLS mapping, timing).
