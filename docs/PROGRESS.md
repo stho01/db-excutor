@@ -5,8 +5,8 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | Phase | Content | Status | Date | Commit | Notes |
 |-------|---------|--------|------|--------|-------|
 | 0 | Repo, CLAUDE.md, goals, plan | done | 2026-11-25 | initial | |
-| 1 | App skeleton, layout, focus, mouse | not started | | | |
-| 2 | Drivers, config, read-only, test DBs | not started | | | |
+| 1 | App skeleton, layout, focus, mouse | done | 2026-11-25 | phases 1+2 | Not yet run in a real terminal |
+| 2 | Drivers, config, read-only, test DBs | done | 2026-11-25 | phases 1+2 | TLS never negotiated in a test; Prefer/Require verify certs (self-signed fails) |
 | 3 | Connections panel, schema tree | not started | | | |
 | 4 | Editor, run query, result grid | not started | | | |
 | 5a | Built-in completion | not started | | | |
@@ -30,3 +30,8 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 
 - 2026-11-25: Project set up. Rust chosen (Go is not installed on the dev machine, Rust 1.99 is).
   Docker 29 available for test databases. `sqls` not installed; needed for phase 5b.
+- 2026-11-25: Phases 1 and 2 done. Checks run by orchestrator: fmt, clippy, 13 unit tests,
+  6 integration tests against Postgres and MySQL in Docker. Text-protocol assumption held for
+  both drivers. Known gaps: Postgres `SELECT set_config('default_transaction_read_only',...)`
+  passes both read-only layers (fix planned in phase 3); TLS untested against a real
+  certificate; rows past the limit are still read from the server and discarded.

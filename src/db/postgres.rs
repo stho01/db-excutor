@@ -1,0 +1,205 @@
+//! Postgres over the simple-query protocol: every value arrives as text, no type decoding.
+
+use std::collections::BTreeMap;
+
+use anyhow::Result;
+use tokio_postgres::config::SslMode;
+use tokio_postgres::{CancelToken, Client, NoTls, SimpleQueryMessage};
+use tokio_postgres_rustls::MakeRustlsConnect;
+
+use super::{BoxFuture, Driver, NodePath, QueryResult, Row, SchemaNode, readonly};
+use crate::config::{ConnectionConfig, TlsMode};
+
+pub struct PgDriver {
+    client: Client,
+    cancel: CancelToken,
+    tls: Option<MakeRustlsConnect>,
+    read_only: bool,
+}
+
+impl PgDriver {
+    pub async fn connect(config: &ConnectionConfig, password: &str) -> Result<Self> {
+        let mut pg = tokio_postgres::Config::new();
+        pg.host(&config.host)
+            .port(config.port)
+            .user(&config.user)
+            .password(password);
+        if let Some(db) = &config.database {
+            pg.dbname(db);
+        }
+        let (client, tls) = if config.tls == TlsMode::Disable {
+            let (client, conn) = pg.ssl_mode(SslMode::Disable).connect(NoTls).await?;
+            tokio::spawn(conn);
+            (client, None)
+        } else {
+            let mode = match config.tls {
+                TlsMode::Require => SslMode::Require,
+                _ => SslMode::Prefer,
+            };
+            let tls = MakeRustlsConnect::with_webpki_roots();
+            let (client, conn) = pg.ssl_mode(mode).connect(tls.clone()).await?;
+            tokio::spawn(conn);
+            (client, Some(tls))
+        };
+        if config.read_only {
+            client
+                .batch_execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+                .await?;
+        }
+        Ok(Self {
+            cancel: client.cancel_token(),
+            client,
+            tls,
+            read_only: config.read_only,
+        })
+    }
+
+    /// Runs `sql` without the read-only statement check.
+    pub async fn query(&self, sql: &str, limit: usize) -> Result<QueryResult> {
+        use futures_util::StreamExt;
+        let stream = self.client.simple_query_raw(sql).await?;
+        let mut stream = std::pin::pin!(stream);
+        let mut result = QueryResult::Affected(0);
+        // True between a RowDescription and its CommandComplete.
+        let mut in_rows = false;
+        while let Some(msg) = stream.next().await {
+            match msg? {
+                SimpleQueryMessage::RowDescription(cols) => {
+                    in_rows = true;
+                    result = QueryResult::Rows {
+                        columns: cols.iter().map(|c| c.name().to_string()).collect(),
+                        rows: Vec::new(),
+                        truncated: false,
+                    };
+                }
+                SimpleQueryMessage::Row(row) => {
+                    if let QueryResult::Rows {
+                        rows, truncated, ..
+                    } = &mut result
+                    {
+                        if rows.len() < limit {
+                            rows.push(
+                                (0..row.len())
+                                    .map(|i| row.get(i).map(str::to_string))
+                                    .collect(),
+                            );
+                        } else {
+                            *truncated = true;
+                        }
+                    }
+                }
+                SimpleQueryMessage::CommandComplete(n) => {
+                    if !in_rows {
+                        result = QueryResult::Affected(n);
+                    }
+                    in_rows = false;
+                }
+                _ => {}
+            }
+        }
+        Ok(result)
+    }
+
+    async fn rows(&self, sql: &str) -> Result<Vec<Row>> {
+        Ok(super::rows_of(self.query(sql, usize::MAX).await?))
+    }
+}
+
+/// SQL string literal (standard_conforming_strings: only quotes are special).
+fn lit(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "''"))
+}
+
+/// Queries behind each tree level, columns in the order `super::nodes` expects.
+fn children_sql(path: &NodePath) -> Vec<String> {
+    match path {
+        NodePath::Root => vec![
+            "SELECT nspname FROM pg_namespace \
+             WHERE nspname <> 'information_schema' AND nspname NOT LIKE 'pg\\_%' ORDER BY 1"
+                .into(),
+        ],
+        NodePath::Schema(s) => vec![format!(
+            "SELECT c.relname, c.relkind IN ('v', 'm') FROM pg_class c \
+             JOIN pg_namespace n ON n.oid = c.relnamespace \
+             WHERE n.nspname = {} AND c.relkind IN ('r', 'p', 'v', 'm', 'f') ORDER BY 1",
+            lit(s)
+        )],
+        NodePath::Table { schema, table } => {
+            let oid = format!(
+                "(SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace \
+                 WHERE n.nspname = {} AND c.relname = {})",
+                lit(schema),
+                lit(table)
+            );
+            vec![
+                format!(
+                    "SELECT a.attname, format_type(a.atttypid, a.atttypmod), NOT a.attnotnull, \
+                     EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = a.attrelid \
+                     AND i.indisprimary AND a.attnum = ANY (i.indkey)) \
+                     FROM pg_attribute a WHERE a.attrelid = {oid} \
+                     AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum"
+                ),
+                format!(
+                    "SELECT ic.relname, i.indisunique, \
+                     (SELECT string_agg(a.attname, ', ' ORDER BY k.n) \
+                      FROM unnest(i.indkey) WITH ORDINALITY k(attnum, n) \
+                      JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum) \
+                     FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid \
+                     WHERE i.indrelid = {oid} ORDER BY 1"
+                ),
+                format!(
+                    "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint \
+                     WHERE conrelid = {oid} AND contype = 'f' ORDER BY 1"
+                ),
+            ]
+        }
+    }
+}
+
+impl Driver for PgDriver {
+    fn execute<'a>(&'a self, sql: &'a str, limit: usize) -> BoxFuture<'a, QueryResult> {
+        Box::pin(async move {
+            if self.read_only {
+                readonly::check(sql)?;
+            }
+            self.query(sql, limit).await
+        })
+    }
+
+    fn cancel(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async move {
+            match &self.tls {
+                None => self.cancel.cancel_query(NoTls).await?,
+                Some(tls) => self.cancel.cancel_query(tls.clone()).await?,
+            }
+            Ok(())
+        })
+    }
+
+    fn list_children<'a>(&'a self, path: &'a NodePath) -> BoxFuture<'a, Vec<SchemaNode>> {
+        Box::pin(async move {
+            let mut sets = Vec::new();
+            for sql in children_sql(path) {
+                sets.push(self.rows(&sql).await?);
+            }
+            Ok(super::nodes(path, sets))
+        })
+    }
+
+    fn schema_columns<'a>(
+        &'a self,
+        schema: &'a str,
+    ) -> BoxFuture<'a, BTreeMap<String, Vec<String>>> {
+        Box::pin(async move {
+            let sql = format!(
+                "SELECT c.relname, a.attname FROM pg_attribute a \
+                 JOIN pg_class c ON c.oid = a.attrelid \
+                 JOIN pg_namespace n ON n.oid = c.relnamespace \
+                 WHERE n.nspname = {} AND c.relkind IN ('r', 'p', 'v', 'm', 'f') \
+                 AND a.attnum > 0 AND NOT a.attisdropped ORDER BY c.relname, a.attnum",
+                lit(schema)
+            );
+            Ok(super::group_columns(self.rows(&sql).await?))
+        })
+    }
+}

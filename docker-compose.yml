@@ -1,0 +1,33 @@
+# Test databases for `cargo test -- --ignored`. Credentials are for local tests only.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    ports:
+      - "55432:5432"
+    volumes:
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d test"]
+      interval: 2s
+      retries: 30
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: test
+      MYSQL_DATABASE: shop
+      MYSQL_USER: test
+      MYSQL_PASSWORD: test
+    ports:
+      - "53306:3306"
+    volumes:
+      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP so it only passes once the init scripts are done and the real server listens.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-ptest"]
+      interval: 2s
+      retries: 60

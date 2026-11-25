@@ -1,0 +1,218 @@
+//! Client-side check for read-only connections. The server session is also set read-only;
+//! this check stops the user from switching that off with a `SET`.
+
+use anyhow::{Result, bail};
+
+const ALLOWED: &[&str] = &[
+    "SELECT", "SHOW", "EXPLAIN", "DESCRIBE", "DESC", "WITH", "VALUES", "TABLE",
+];
+
+/// Words that may sit between `EXPLAIN` and the explained statement.
+const EXPLAIN_OPTIONS: &[&str] = &[
+    "ANALYZE",
+    "ANALYSE",
+    "VERBOSE",
+    "COSTS",
+    "SETTINGS",
+    "GENERIC_PLAN",
+    "BUFFERS",
+    "SERIALIZE",
+    "WAL",
+    "TIMING",
+    "SUMMARY",
+    "MEMORY",
+    "FORMAT",
+    "TRUE",
+    "FALSE",
+    "ON",
+    "OFF",
+    "NONE",
+    "TEXT",
+    "BINARY",
+    "JSON",
+    "XML",
+    "YAML",
+    "TREE",
+    "TRADITIONAL",
+    "0",
+    "1",
+];
+
+/// Rejects input unless every statement starts with an allowed keyword.
+/// `EXPLAIN ANALYZE` runs its statement, so that statement must be allowed too.
+pub fn check(sql: &str) -> Result<()> {
+    for stmt in statements(sql) {
+        let Some(first) = stmt.first() else { continue };
+        let ok = match first.as_deref() {
+            Some("EXPLAIN" | "DESCRIBE" | "DESC") => explain_ok(&stmt[1..]),
+            Some(w) => ALLOWED.contains(&w),
+            None => false,
+        };
+        if !ok {
+            let word = first.as_deref().unwrap_or("?");
+            bail!("read-only connection: {word} statements are not allowed");
+        }
+    }
+    Ok(())
+}
+
+fn explain_ok(rest: &[Option<String>]) -> bool {
+    let analyze = rest
+        .iter()
+        .any(|t| matches!(t.as_deref(), Some("ANALYZE" | "ANALYSE")));
+    if !analyze {
+        return true;
+    }
+    // Punctuation and option words are skipped; the first other word is the statement.
+    rest.iter()
+        .flatten()
+        .find(|w| !EXPLAIN_OPTIONS.contains(&w.as_str()))
+        .is_some_and(|w| ALLOWED.contains(&w.as_str()))
+}
+
+/// Splits on top-level `;` and returns each statement as tokens: `Some(WORD)` for a bare
+/// word (uppercased), `None` for anything else. Comments and whitespace are dropped.
+/// Backslash is never an escape and block comments do not nest: when the dialects
+/// disagree this sees more statements, never fewer, so it errs on rejecting.
+fn statements(sql: &str) -> Vec<Vec<Option<String>>> {
+    let b: Vec<char> = sql.chars().collect();
+    let n = b.len();
+    let at = |i: usize, c: char| b.get(i) == Some(&c);
+    let mut out = vec![Vec::new()];
+    let mut i = 0;
+    while i < n {
+        let c = b[i];
+        if c.is_whitespace() {
+            i += 1;
+        } else if c == '-' && at(i + 1, '-') {
+            while i < n && b[i] != '\n' {
+                i += 1;
+            }
+        } else if c == '/' && at(i + 1, '*') {
+            i += 2;
+            while i < n && !(b[i] == '*' && at(i + 1, '/')) {
+                i += 1;
+            }
+            i += 2;
+        } else if c == ';' {
+            out.push(Vec::new());
+            i += 1;
+        } else if c == '\'' || c == '"' || c == '`' {
+            i += 1;
+            while i < n && b[i] != c {
+                i += 1;
+            }
+            i += 1;
+            out.last_mut().unwrap().push(None);
+        } else if c.is_alphanumeric() || c == '_' {
+            let s = i;
+            while i < n && (b[i].is_alphanumeric() || b[i] == '_' || b[i] == '$') {
+                i += 1;
+            }
+            let w: String = b[s..i].iter().collect();
+            out.last_mut().unwrap().push(Some(w.to_uppercase()));
+        } else if let Some(tag) = dollar_tag(&b[i..]) {
+            // Postgres $tag$ ... $tag$ string.
+            i += tag.len();
+            while i < n && !b[i..].starts_with(&tag) {
+                i += 1;
+            }
+            i += tag.len();
+            out.last_mut().unwrap().push(None);
+        } else {
+            i += 1;
+            out.last_mut().unwrap().push(None);
+        }
+    }
+    out
+}
+
+/// `$$` or `$name$` at the start of `s`.
+fn dollar_tag(s: &[char]) -> Option<Vec<char>> {
+    if s.first() != Some(&'$') {
+        return None;
+    }
+    let end = s[1..].iter().position(|&c| c == '$')? + 1;
+    let name = &s[1..end];
+    let valid = name.iter().all(|c| c.is_alphanumeric() || *c == '_')
+        && !name.first().is_some_and(|c| c.is_ascii_digit());
+    valid.then(|| s[..=end].to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check;
+
+    fn ok(sql: &str) {
+        assert!(check(sql).is_ok(), "should allow: {sql}");
+    }
+    fn no(sql: &str) {
+        assert!(check(sql).is_err(), "should reject: {sql}");
+    }
+
+    #[test]
+    fn allow_list_and_case() {
+        ok("select 1");
+        ok("  SeLeCt * from t");
+        ok("show tables");
+        ok("describe t");
+        ok("desc t");
+        ok("values (1)");
+        ok("table t");
+        ok("explain select 1");
+        ok("");
+        ok("  ;  ; ");
+        no("insert into t values (1)");
+        no("UPDATE t SET a = 1");
+        no("delete from t");
+        no("set session transaction read write");
+        no("SET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE");
+        no("begin");
+        no("drop table t");
+        no("selectx 1");
+        no("(select 1)");
+    }
+
+    #[test]
+    fn comments() {
+        ok("-- hi\nselect 1");
+        ok("/* x */ select 1");
+        ok("/* multi\nline */\n -- c\n SELECT 1 -- trailing");
+        no("-- select\ndelete from t");
+        no("/* select */ delete from t");
+        no("select 1 /* ; */; delete from t");
+        // Postgres nests block comments; the check must still see the DELETE.
+        no("/* /* */ select 1; */ delete from t");
+    }
+
+    #[test]
+    fn cte() {
+        ok("with x as (select 1) select * from x");
+        ok("WITH RECURSIVE r(n) AS (VALUES (1)) SELECT * FROM r");
+    }
+
+    #[test]
+    fn multi_statement() {
+        ok("select 1; select 2;");
+        no("select 1; delete from t");
+        no("select 1;delete from t;");
+        no("select ';'; update t set a = 1");
+        ok("select 'a;b', \"c;d\", `e;f`; select 2");
+        ok("select $$ ; delete $$; select $tag$;$tag$");
+        no("select $$x$$; delete from t");
+    }
+
+    #[test]
+    fn explain_analyze() {
+        ok("explain analyze select 1");
+        ok("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT 1");
+        ok("explain analyze with x as (select 1) select * from x");
+        ok("EXPLAIN ANALYZE FORMAT=TREE SELECT 1");
+        ok("explain delete from t");
+        no("explain analyze delete from t");
+        no("EXPLAIN (ANALYZE true) UPDATE t SET a = 1");
+        no("explain analyse insert into t values (1)");
+        no("EXPLAIN ANALYZE FORMAT=TREE DELETE FROM t");
+        no("explain verbose analyze delete from t");
+    }
+}
