@@ -122,3 +122,9 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   editor. Kitty keyboard protocol enabled where supported (never on Windows). Checks run by
   orchestrator: fmt, clippy, 144 unit tests, 9 ignored/integration tests; all 19 scenes plus a
   scripted key check in tmux. Not verified: key delivery in Windows Terminal; the kitty path.
+- 2026-11-26: Resizable panels. Three splits (Connections/Schema height, Editor/Results height,
+  left column width) move by dragging the border or with F6/F7 (focused panel shorter/taller)
+  and Shift-F6/F7 (left column narrower/wider; also F18/F19). Defaults unchanged; not saved.
+  Widening the left column also solves the clipped index/foreign-key text. Checks run by
+  orchestrator: fmt, clippy, 150 unit tests, 9 ignored/integration tests; all 20 scenes from
+  the real binary (scene 20 drags a border and uses Shift-F7).

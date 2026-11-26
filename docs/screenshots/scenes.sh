@@ -311,5 +311,30 @@ leave_editor
 keys '?'
 wait_for 'jump to panel'
 shot 15-help
+keys Escape
+gone 'jump to panel'
+
+# 20 resized panels (last scene, sizes not restored): a 40-row result, then the
+# Editor/Results border dragged up with the mouse and the left column widened with
+# Shift-F7, so more rows show and the index and foreign-key lines are not clipped.
+keys 2
+wait_for '▸ shop'
+read -r x y < <(pos '▸ shop'); click "$x" "$y"
+wait_for '▸ orders'
+read -r x y < <(pos '▸ orders'); click "$x" "$y"
+wait_for 'orders_customer_id_fkey'
+keys 3
+clear_editor
+paste "select 'row' || g as label, g * g as square from generate_series(1, 40) g;"
+keys F5
+wait_for ' 40 rows · [0-9]+ ms '
+if screen | grep -q 'row22'; then echo 'row22 fits before the resize' >&2; exit 1; fi
+read -r x y < <(pos '[4] Results')
+drag "$((x + 6))" "$((y - 1))" "$((x + 6))" 4
+wait_for 'row22'
+keys -N 27 S-F7
+wait_for 'FOREIGN KEY \(customer_id\) REFERENCES shop\.customers\(id\)'
+wait_for 'orders_customer_idx \(customer_id\)'
+shot 20-resized-panels
 keys C-q
 wait_for 'EXITED 0'

@@ -13,7 +13,7 @@ use ratatui::{
     widgets::{Block, Clear, Paragraph, Wrap},
 };
 
-use crate::app::{App, COMPLETION_ROWS, Panel, Status};
+use crate::app::{App, COMPLETION_ROWS, Panel, Split, Status};
 
 fn status_hints(app: &App) -> &'static str {
     match app.focus {
@@ -41,6 +41,9 @@ const HELP: &[&str] = &[
     "arrows j/k   move · click, again: open",
     "F2           query history",
     "F8           unsafe mode (until exit)",
+    "F6 / F7      panel shorter / taller",
+    "S-F6 / S-F7  left side narrower/wider",
+    "drag border  resize panels",
     "? / Esc      toggle / close this help",
     "q Ctrl-C     quit (not in editor)",
     "Ctrl-C       closes popups first",
@@ -91,12 +94,7 @@ const HELP: &[&str] = &[
 pub fn draw(frame: &mut Frame, app: &mut App) {
     let [main, status] =
         Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).areas(frame.area());
-    let [left, right] =
-        Layout::horizontal([Constraint::Percentage(30), Constraint::Min(0)]).areas(main);
-    let [connections, schema] =
-        Layout::vertical([Constraint::Percentage(40), Constraint::Min(0)]).areas(left);
-    let [editor, results] =
-        Layout::vertical([Constraint::Percentage(40), Constraint::Min(0)]).areas(right);
+    let [connections, schema, editor, results] = panel_rects(main, app.splits);
 
     app.panel_areas = vec![
         (Panel::Connections, connections),
@@ -161,6 +159,27 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     {
         draw_error(frame, screen, e);
     }
+}
+
+/// Connections, Schema, Editor, Results in `main`. A split left at `None`, or one the area
+/// is too small for, keeps the default percentage.
+pub fn panel_rects(main: Rect, splits: [Option<f32>; 3]) -> [Rect; 4] {
+    let cut = |s: Split, total: u16, pct: u16| {
+        let (a, b) = s.mins();
+        match splits[s as usize] {
+            Some(r) if total >= a + b => {
+                Constraint::Length(((r * total as f32).round() as u16).clamp(a, total - b))
+            }
+            _ => Constraint::Percentage(pct),
+        }
+    };
+    let [left, right] =
+        Layout::horizontal([cut(Split::Width, main.width, 30), Constraint::Min(0)]).areas(main);
+    let [connections, schema] =
+        Layout::vertical([cut(Split::Left, left.height, 40), Constraint::Min(0)]).areas(left);
+    let [editor, results] =
+        Layout::vertical([cut(Split::Right, right.height, 40), Constraint::Min(0)]).areas(right);
+    [connections, schema, editor, results]
 }
 
 /// Buttons on one line, one space apart.
@@ -581,6 +600,8 @@ mod tests {
             "export loaded rows as CSV",
             "Ctrl-/       comment",
             "Ctrl-Shift-K delete line(s)",
+            "F6 / F7      panel shorter / taller",
+            "drag border  resize panels",
         ] {
             assert!(text.contains(s), "{s}");
         }
@@ -659,6 +680,31 @@ mod tests {
                 assert_ne!(buf[(3, 1)].fg, Color::Red);
             }
         }
+    }
+
+    #[test]
+    fn default_layout_is_the_old_fixed_one() {
+        for (w, h) in [(120, 34), (80, 24), (100, 30), (20, 6), (0, 0)] {
+            let main = Rect::new(0, 0, w, h - h.min(1));
+            let [left, right] =
+                Layout::horizontal([Constraint::Percentage(30), Constraint::Min(0)]).areas(main);
+            let [c, s] =
+                Layout::vertical([Constraint::Percentage(40), Constraint::Min(0)]).areas(left);
+            let [e, r] =
+                Layout::vertical([Constraint::Percentage(40), Constraint::Min(0)]).areas(right);
+            assert_eq!(panel_rects(main, [None; 3]), [c, s, e, r], "{w}x{h}");
+            // The drawn panels too.
+            let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(tx);
+            let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+            term.draw(|f| draw(f, &mut app)).unwrap();
+            let drawn: Vec<Rect> = app.panel_areas.iter().map(|&(_, r)| r).collect();
+            assert_eq!(drawn, [c, s, e, r], "{w}x{h}");
+        }
+        // 120x34: left column 36 wide, Connections and Editor 13 of 33 rows.
+        let [c, s, e, r] = panel_rects(Rect::new(0, 0, 120, 33), [None; 3]);
+        assert_eq!((c.width, c.height, s.height), (36, 13, 20));
+        assert_eq!((e.x, e.width, e.height, r.height), (36, 84, 13, 20));
     }
 
     #[test]

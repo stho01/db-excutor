@@ -34,6 +34,7 @@ emulator.
 | `17-unsafe-mode` | F8 turned unsafe mode on: red `UNSAFE` in the status bar, and `delete from shop.notes` (no WHERE) ran with no confirmation, removing only a throwaway row the script inserted just before; then F8 back to safe mode |
 | `18-prod-confirm` | `delete from shop.notes` on `docker-pg-prod`: red `PROD` in the status bar and the dialog that wants the connection name typed, partly typed. Before the shot the script inserts a throwaway row (the INSERT asks y/n), types a wrong name and checks the delete did not run, and checks the dialog still comes in unsafe mode; after it, Esc, then it deletes the throwaway row (y/n) and checks `shop.notes` is empty |
 | `19-groups-collapsed` | Groups `local` and `test` folded by mouse clicks: `▸ local (1)`, `▸ test (1)` with the connected dot of the hidden `docker-mysql-ro`; then unfolded with Right |
+| `20-resized-panels` | Panels resized (last scene): a 40-row result, the Editor/Results border dragged up with the mouse (SGR press, motion with the button held, release) so Results shows 25 rows instead of 17, and the left column widened with Shift-F7 so the index and foreign-key lines of `orders` are no longer clipped |
 
 Before the help shot the script also checks editor keys as tmux sends them, without a
 screenshot: Alt-Up moves a line, Ctrl-Shift-K (sent as Ctrl-K) deletes it, Ctrl-Z brings it

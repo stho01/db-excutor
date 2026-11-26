@@ -100,6 +100,27 @@ pub struct Results {
     pub elapsed: Duration,
 }
 
+/// An adjustable panel border, an index into `App::splits`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Split {
+    /// Left column width.
+    Width,
+    /// Connections height in the left column.
+    Left,
+    /// Editor height on the right side.
+    Right,
+}
+
+impl Split {
+    /// Smallest size of the first and of the second panel, in cells.
+    pub fn mins(self) -> (u16, u16) {
+        match self {
+            Split::Width => (16, 20),
+            Split::Left | Split::Right => (3, 3),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Panel {
     #[default]
@@ -228,6 +249,11 @@ pub struct App {
     pub quit: bool,
     /// Panel rectangles from the last draw, for mouse hit-testing.
     pub panel_areas: Vec<(Panel, Rect)>,
+    /// Size of the first panel of each `Split` as a share of both; `None`: the default.
+    /// This session only.
+    pub splits: [Option<f32>; 3],
+    /// The border being dragged with the mouse.
+    dragging: Option<Split>,
     tx: mpsc::UnboundedSender<AppMsg>,
     pub config_path: Option<PathBuf>,
     pub connections: Vec<ConnectionConfig>,
@@ -367,6 +393,8 @@ impl App {
             show_help: false,
             quit: false,
             panel_areas: Vec::new(),
+            splits: [None; 3],
+            dragging: None,
             tx,
             config_path: None,
             connections: Vec::new(),
@@ -1025,6 +1053,78 @@ impl App {
         ui::row_at(area, offset, len, x, y)
     }
 
+    fn area(&self, panel: Panel) -> Option<Rect> {
+        self.panel_areas
+            .iter()
+            .find(|(p, _)| *p == panel)
+            .map(|&(_, r)| r)
+    }
+
+    /// (first panel's size, both panels' size) along `s` at the last draw, if `s` can move
+    /// there: both panels fit their minimum.
+    fn split_size(&self, s: Split) -> Option<(u16, u16)> {
+        let c = self.area(Panel::Connections)?;
+        let e = self.area(Panel::Editor)?;
+        let (first, second) = match s {
+            Split::Width => (c.width, e.width),
+            Split::Left => (c.height, self.area(Panel::Schema)?.height),
+            Split::Right => (e.height, self.area(Panel::Results)?.height),
+        };
+        let (a, b) = s.mins();
+        (first + second >= a + b).then_some((first, first + second))
+    }
+
+    /// Makes the first panel of `s` `size` cells, clamped to the limits.
+    fn set_split(&mut self, s: Split, size: i32) {
+        let Some((_, total)) = self.split_size(s) else {
+            return;
+        };
+        let (a, b) = s.mins();
+        let size = size.clamp(a as i32, (total - b) as i32);
+        self.splits[s as usize] = Some(size as f32 / total as f32);
+    }
+
+    /// F6/F7 (one row) and Shift-F6/F7 (two columns): moves a split by `delta` cells.
+    fn nudge_split(&mut self, s: Split, delta: i32) {
+        let Some((first, total)) = self.split_size(s) else {
+            return;
+        };
+        // From the ratio, not the last draw: several keys may come before the next draw.
+        let now = self.splits[s as usize].map_or(first as f32, |r| (r * total as f32).round());
+        self.set_split(s, now as i32 + delta);
+    }
+
+    /// The split whose divider is at (x, y): the bottom border of Connections and of Editor,
+    /// the right border of the left column. Titles on the top borders stay clickable.
+    fn divider_at(&self, x: u16, y: u16) -> Option<Split> {
+        let c = self.area(Panel::Connections)?;
+        let s = self.area(Panel::Schema)?;
+        let e = self.area(Panel::Editor)?;
+        let hit = if x + 1 == c.right() && (c.y..s.bottom()).contains(&y) {
+            Split::Width
+        } else if y + 1 == c.bottom() && (c.x..c.right()).contains(&x) {
+            Split::Left
+        } else if y + 1 == e.bottom() && (e.x..e.right()).contains(&x) {
+            Split::Right
+        } else {
+            return None;
+        };
+        self.split_size(hit).map(|_| hit)
+    }
+
+    /// Moves the dragged divider to (x, y).
+    fn drag_split(&mut self, x: u16, y: u16) {
+        let Some(s) = self.dragging else { return };
+        let start = match s {
+            Split::Width => self.area(Panel::Connections).map(|r| (r.x, x)),
+            Split::Left => self.area(Panel::Connections).map(|r| (r.y, y)),
+            Split::Right => self.area(Panel::Editor).map(|r| (r.y, y)),
+        };
+        if let Some((from, at)) = start {
+            self.set_split(s, at as i32 - from as i32 + 1);
+        }
+    }
+
     pub fn handle(&mut self, msg: AppMsg) {
         // Every statement goes into the history, also when its connection is gone.
         if let AppMsg::Query {
@@ -1248,10 +1348,18 @@ impl App {
                 match m.kind {
                     MouseEventKind::Down(MouseButton::Left) => {
                         self.cell_popup = None;
+                        self.dragging = None;
                         if !self.dismiss_error() {
-                            self.click(m.column, m.row);
+                            self.dragging = self.divider_at(m.column, m.row);
+                            if self.dragging.is_none() {
+                                self.click(m.column, m.row);
+                            }
                         }
                     }
+                    MouseEventKind::Drag(MouseButton::Left) if self.dragging.is_some() => {
+                        self.drag_split(m.column, m.row);
+                    }
+                    MouseEventKind::Up(_) => self.dragging = None,
                     MouseEventKind::Drag(MouseButton::Left) if self.focus == Panel::Editor => {
                         if let Some((row, col)) = self.editor_pos(m.column, m.row) {
                             if !self.editor.is_selecting() {
@@ -1351,6 +1459,31 @@ impl App {
         }
         if self.cell_popup.is_some() {
             self.popup_key(key.code);
+            return;
+        }
+        // F6/F7: focused panel shorter/taller; with Shift (F18/F19 on some terminals): the
+        // left column narrower/wider.
+        let shift = key.modifiers.contains(KeyModifiers::SHIFT);
+        let nudge = match key.code {
+            KeyCode::F(6) if shift => Some((Split::Width, -2)),
+            KeyCode::F(7) if shift => Some((Split::Width, 2)),
+            KeyCode::F(18) => Some((Split::Width, -2)),
+            KeyCode::F(19) => Some((Split::Width, 2)),
+            KeyCode::F(n @ (6 | 7)) => {
+                let taller = if n == 7 { 1 } else { -1 };
+                Some(match self.focus {
+                    Panel::Connections => (Split::Left, taller),
+                    Panel::Schema => (Split::Left, -taller),
+                    Panel::Editor => (Split::Right, taller),
+                    Panel::Results => (Split::Right, -taller),
+                })
+            }
+            _ => None,
+        };
+        if let Some((s, delta)) = nudge {
+            if !self.show_help {
+                self.nudge_split(s, delta);
+            }
             return;
         }
         if key.code == KeyCode::F(2) {
@@ -5113,6 +5246,213 @@ pub mod tests {
             let g = grid(&app);
             assert_eq!(g.columns, ["n"], "{kind:?}");
             assert_eq!(g.rows, [vec![s("2")]], "{kind:?}");
+        }
+    }
+
+    fn rects(app: &App) -> [Rect; 4] {
+        Panel::ALL.map(|p| app.area(p).unwrap())
+    }
+
+    /// Press on (x, y), move with the button held to (tx, ty), release; then a draw.
+    fn drag(app: &mut App, (x, y): (u16, u16), (tx, ty): (u16, u16)) {
+        app.handle(click(x, y));
+        app.handle(mouse(MouseEventKind::Drag(MouseButton::Left), tx, ty));
+        app.handle(mouse(MouseEventKind::Up(MouseButton::Left), tx, ty));
+        draw(app);
+    }
+
+    #[tokio::test]
+    async fn dragging_dividers_moves_and_clamps_splits() {
+        let (mut app, _rx) = connected_app().await; // 100x30: panels in 0..100 x 0..29
+        app.editor.insert_str("select 1");
+        app.focus = Panel::Schema;
+        app.tree.select(0);
+        let before = (
+            app.editor.cursor(),
+            app.conn_list.selected(),
+            app.tree.selected(),
+        );
+        let [c, ..] = rects(&app);
+        // Left column width: its right border, below the titles.
+        let at = (c.right() - 1, c.y + 2);
+        drag(&mut app, at, (49, 5));
+        assert_eq!(rects(&app)[0].width, 50);
+        assert_eq!(rects(&app)[1].width, 50);
+        drag(&mut app, (49, 20), (0, 5));
+        assert_eq!(rects(&app)[0].width, 16);
+        drag(&mut app, (15, 5), (99, 5));
+        assert_eq!(rects(&app)[2].width, 20);
+        // Connections / Schema: the bottom border of Connections.
+        let [c, ..] = rects(&app);
+        drag(&mut app, (c.x + 3, c.bottom() - 1), (5, 19));
+        let [c, s, ..] = rects(&app);
+        assert_eq!((c.height, s.y, s.height), (20, 20, 9));
+        drag(&mut app, (3, 19), (3, 0));
+        assert_eq!(rects(&app)[0].height, 3);
+        drag(&mut app, (3, 2), (3, 40));
+        assert_eq!(rects(&app)[1].height, 3);
+        // Editor / Results: the bottom border of Editor.
+        let [.., e, _] = rects(&app);
+        drag(&mut app, (e.x + 5, e.bottom() - 1), (e.x + 5, 4));
+        let [.., e, r] = rects(&app);
+        assert_eq!((e.height, r.height), (5, 24));
+        drag(&mut app, (e.x + 5, 4), (e.x, 0));
+        assert_eq!(rects(&app)[2].height, 3);
+        drag(&mut app, (e.x + 5, 2), (e.x, 29));
+        assert_eq!(rects(&app)[3].height, 3);
+        // No press on a divider moved focus, selection or the cursor, or selected text.
+        let after = (
+            app.editor.cursor(),
+            app.conn_list.selected(),
+            app.tree.selected(),
+        );
+        assert_eq!(after, before);
+        assert_eq!(app.focus, Panel::Schema);
+        assert_eq!(app.selected_text(), None);
+        // A drag ends on release; a later drag in the editor selects text again.
+        app.focus = Panel::Editor;
+        let [.., e, _] = rects(&app);
+        app.handle(click(e.x + 1, e.y + 1));
+        app.handle(mouse(
+            MouseEventKind::Drag(MouseButton::Left),
+            e.x + 7,
+            e.y + 1,
+        ));
+        assert_eq!(app.selected_text().as_deref(), Some("select"));
+        assert_eq!(rects(&app)[2], e);
+    }
+
+    #[test]
+    fn panel_titles_stay_clickable() {
+        let mut app = drawn_app();
+        for (i, p) in Panel::ALL.into_iter().enumerate() {
+            let r = app.area(p).unwrap();
+            app.handle(click(r.x + 2, r.y));
+            assert_eq!(app.focus, p, "title {}", i + 1);
+        }
+    }
+
+    #[tokio::test]
+    async fn clicks_hit_rows_and_cells_after_a_resize() {
+        let (mut app, mut rx) = connected_app().await;
+        app.focus = Panel::Schema;
+        app.handle(key(KeyCode::Enter));
+        app.handle(next(&mut rx).await);
+        app.results = Some(Results {
+            outcome: Outcome::Rows(crate::ui::grid::tests::sample(30, 4)),
+            elapsed: Duration::ZERO,
+        });
+        app.editor.insert_str("select 1\nselect 22");
+        app.splits = [Some(0.5), Some(0.2), Some(0.7)];
+        draw(&mut app);
+        let [c, s, e, r] = rects(&app);
+        assert_eq!((c.width, c.height, e.height), (50, 6, 20));
+        app.handle(click(c.x + 3, c.y + 2));
+        assert_eq!(app.conn_list.selected(), Some(1));
+        app.handle(click(s.x + 8, s.y + 2));
+        assert_eq!(app.tree.selected(), Some(1));
+        app.handle(click(e.x + 4, e.y + 2));
+        assert_eq!(app.editor.cursor(), (1, 3));
+        app.handle(click(r.x + 1, r.y + 3)); // header row, then rows 0 and 1
+        let g = grid(&app);
+        assert_eq!((g.row, g.col), (1, 0));
+        // The grid page follows the panel height (header and borders off).
+        assert_eq!(g.height, r.height as usize - 3);
+    }
+
+    #[test]
+    fn f6_f7_resize_the_focused_column_and_shift_the_width() {
+        let (mut app, _rx) = new_app();
+        draw(&mut app);
+        let [c0, _, e0, _] = rects(&app);
+        for (focus, i, d) in [
+            (Panel::Connections, 0, 1),
+            (Panel::Schema, 1, 1),
+            (Panel::Editor, 2, 1),
+            (Panel::Results, 3, 1),
+        ] {
+            app.splits = [None; 3];
+            app.focus = focus;
+            draw(&mut app);
+            let h = rects(&app)[i].height;
+            app.handle(key(KeyCode::F(7)));
+            app.handle(key(KeyCode::F(7)));
+            draw(&mut app);
+            assert_eq!(rects(&app)[i].height, h + 2 * d, "{focus:?} taller");
+            app.handle(key(KeyCode::F(6)));
+            draw(&mut app);
+            assert_eq!(rects(&app)[i].height, h + d, "{focus:?} shorter");
+            assert_eq!(app.focus, focus);
+        }
+        app.splits = [None; 3];
+        app.focus = Panel::Editor;
+        app.editor.insert_str("x");
+        app.handle(km(KeyCode::F(7), S));
+        draw(&mut app);
+        assert_eq!(rects(&app)[0].width, c0.width + 2);
+        app.handle(key(KeyCode::F(19)));
+        draw(&mut app);
+        assert_eq!(rects(&app)[0].width, c0.width + 4);
+        app.handle(km(KeyCode::F(6), S));
+        app.handle(key(KeyCode::F(18)));
+        app.handle(key(KeyCode::F(18)));
+        draw(&mut app);
+        assert_eq!(rects(&app)[2].width, e0.width + 2);
+        assert_eq!(app.editor.lines(), ["x"], "keys do not reach the editor");
+        // Held down, a key stops at the limit.
+        for _ in 0..100 {
+            app.handle(key(KeyCode::F(6)));
+        }
+        draw(&mut app);
+        assert_eq!(rects(&app)[2].height, 3);
+        // Ignored while a popup is open.
+        let before = app.splits;
+        app.show_help = true;
+        app.handle(key(KeyCode::F(7)));
+        app.show_help = false;
+        app.handle(key(KeyCode::F(2)));
+        assert!(app.history_popup.is_some());
+        app.handle(key(KeyCode::F(7)));
+        app.handle(km(KeyCode::F(7), S));
+        assert_eq!(app.splits, before);
+    }
+
+    #[test]
+    fn splits_survive_a_terminal_resize_and_tiny_terminals() {
+        let (mut app, _rx) = new_app();
+        draw(&mut app); // 100x30
+        app.splits = [Some(0.5), Some(0.25), Some(0.75)];
+        render(&mut app, 200, 61);
+        let [c, s, e, r] = rects(&app);
+        assert_eq!((c.width, e.width), (100, 100));
+        assert_eq!((c.height, s.height), (15, 45));
+        assert_eq!((e.height, r.height), (45, 15));
+        // Too small for the limits: the default layout, no panic; nothing moves.
+        for (w, h) in [
+            (0, 0),
+            (1, 1),
+            (20, 6),
+            (40, 10),
+            (35, 7),
+            (36, 8),
+            (10, 40),
+        ] {
+            for splits in [[None; 3], [Some(0.0); 3], [Some(1.0); 3], app.splits] {
+                app.splits = splits;
+                render(&mut app, w, h);
+                for x in 0..w {
+                    for y in 0..h {
+                        app.handle(click(x, y));
+                        app.handle(mouse(MouseEventKind::Drag(MouseButton::Left), 0, 0));
+                        app.handle(mouse(MouseEventKind::Drag(MouseButton::Left), w, h));
+                        app.handle(mouse(MouseEventKind::Up(MouseButton::Left), x, y));
+                    }
+                }
+                for k in [6, 7, 18, 19] {
+                    app.handle(key(KeyCode::F(k)));
+                }
+                render(&mut app, w, h);
+            }
         }
     }
 }

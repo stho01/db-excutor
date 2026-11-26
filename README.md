@@ -27,6 +27,7 @@ and a status bar with key hints at the bottom.
 - Schema-aware autocompletion, plus suggestions from the `sqls` language server if installed.
 - Searchable query history.
 - Mouse support: click to focus, select, open and place the cursor; the wheel scrolls.
+- Adjustable panel sizes: drag a border or use F6 / F7 (sizes reset at every start).
 - Runs on Linux and Windows.
 
 ## Build and install
@@ -157,6 +158,8 @@ The status bar shows the keys for the focused panel. `?` opens the full list.
 | Tab / Shift-Tab | Next / previous panel (not in the editor) |
 | F2 | Query history (any panel) |
 | F8 | Toggle safe / unsafe mode (any panel, not while a popup is open). Unsafe mode runs destructive statements without asking and shows a red `UNSAFE` in the status bar; not on production connections, which always ask. It lasts only until the app exits: every start is in safe mode. Read-only connections still reject writes in both modes |
+| F6 / F7 | Make the focused panel one row shorter / taller (moves the border between it and the other panel of its column; any panel, not while a popup is open) |
+| Shift-F6 / Shift-F7 | Make the left column two columns narrower / wider (F18 / F19, which some terminals send for these, too) |
 | `?` | Toggle help (not in the editor); Esc closes it |
 | `q` | Quit (not in the editor) |
 | Ctrl-C | Cancel the running query; otherwise close the topmost popup; otherwise quit (in the editor: copy the selection, never quit) |
@@ -247,6 +250,7 @@ as themselves.
 | Click a completion item | Accept it |
 | Wheel | Scroll the panel under the pointer (also the completion and history lists) |
 | Shift-wheel, horizontal wheel | Scroll result columns |
+| Drag the bottom border of Connections or Editor, or the right border of the left column | Resize the panels. Each panel keeps at least 3 rows; the left column at least 16 columns, the right side 20. Proportions are kept when the terminal is resized; sizes reset at every start |
 | Click a popup button | Press it. In the history list, a click selects a row and a click on the selected row inserts it |
 | Click outside a popup | Closes the password prompt, delete and run confirmations, export prompt and history. The connection form ignores outside clicks so it does not lose input |
 

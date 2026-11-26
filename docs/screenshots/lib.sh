@@ -81,6 +81,13 @@ click() {
   seq=$(printf '\e[<0;%d;%dM\e[<0;%d;%dm' $(($1 + 1)) $(($2 + 1)) $(($1 + 1)) $(($2 + 1)))
   $T send-keys -t s -l -- "$seq"
 }
+# A left-button drag from ($1, $2) to ($3, $4): press, one motion with the button held
+# (SGR button 32), release.
+drag() {
+  local a=$(($1 + 1)) b=$(($2 + 1)) c=$(($3 + 1)) d=$(($4 + 1)) seq
+  seq=$(printf '\e[<0;%d;%dM\e[<32;%d;%dM\e[<0;%d;%dm' $a $b $c $d $c $d)
+  $T send-keys -t s -l -- "$seq"
+}
 shot() {
   sleep 0.3  # let the last redraw land; the content was already checked by wait_for
   $T capture-pane -p -e -N -t s > "/tmp/$1.ans"
