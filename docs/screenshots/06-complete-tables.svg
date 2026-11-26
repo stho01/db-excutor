@@ -471,33 +471,33 @@
 <text x="39" y="292" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">public</text>
 <path d="M331.5 278V287.5M331.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 278V287.5M340.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="345" y="292" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">id</text>
-<path d="M367.5 278V287.5M367.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="372" y="292" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">name</text>
-<path d="M412.5 278V287.5M412.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="417" y="292" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">email</text>
-<path d="M556.5 278V287.5M556.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="561" y="292" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">total</text>
+<text x="354" y="292" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">id</text>
+<path d="M385.5 278V287.5M385.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="399" y="292" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">name</text>
+<path d="M448.5 278V287.5M448.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="462" y="292" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">email</text>
 <path d="M610.5 278V287.5M610.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="615" y="292" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">note</text>
-<path d="M655.5 278V287.5M655.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="624" y="292" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">total</text>
+<path d="M682.5 278V287.5M682.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="696" y="292" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">note</text>
+<path d="M745.5 278V287.5M745.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 278V287.5M1087.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 297V306.5M16.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="21" y="311" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
 <text x="39" y="311" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">shop</text>
 <path d="M331.5 297V306.5M331.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 297V306.5M340.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="345" y="311" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">1</text>
-<path d="M367.5 297V306.5M367.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="372" y="311" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ada</text>
-<path d="M412.5 297V306.5M412.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<rect x="417" y="297" width="135" height="19" fill="#444444"/>
-<text x="417" y="311" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">ada@example.com</text>
-<path d="M556.5 297V306.5M556.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="561" y="311" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">10.50</text>
+<text x="354" y="311" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">1</text>
+<path d="M385.5 297V306.5M385.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="399" y="311" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ada</text>
+<path d="M448.5 297V306.5M448.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<rect x="453" y="297" width="153" height="19" fill="#444444"/>
+<text x="462" y="311" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">ada@example.com</text>
 <path d="M610.5 297V306.5M610.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="615" y="311" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" opacity="0.6">NULL</text>
-<path d="M655.5 297V306.5M655.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="624" y="311" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">10.50</text>
+<path d="M682.5 297V306.5M682.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="696" y="311" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" opacity="0.6">NULL</text>
+<path d="M745.5 297V306.5M745.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 297V306.5M1087.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 316V325.5M16.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="39" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
@@ -505,32 +505,32 @@
 <text x="201" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">view</text>
 <path d="M331.5 316V325.5M331.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 316V325.5M340.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="345" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">2</text>
-<path d="M367.5 316V325.5M367.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="372" y="330" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ada</text>
-<path d="M412.5 316V325.5M412.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="417" y="330" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">ada@example.com</text>
-<path d="M556.5 316V325.5M556.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="561" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">3.00</text>
+<text x="354" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">2</text>
+<path d="M385.5 316V325.5M385.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="399" y="330" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ada</text>
+<path d="M448.5 316V325.5M448.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="462" y="330" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">ada@example.com</text>
 <path d="M610.5 316V325.5M610.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="615" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">gift</text>
-<path d="M655.5 316V325.5M655.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="624" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">3.00</text>
+<path d="M682.5 316V325.5M682.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="696" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">gift</text>
+<path d="M745.5 316V325.5M745.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 316V325.5M1087.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 335V344.5M16.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="39" y="349" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
 <text x="57" y="349" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customers</text>
 <path d="M331.5 335V344.5M331.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 335V344.5M340.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="345" y="349" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">3</text>
-<path d="M367.5 335V344.5M367.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="372" y="349" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Bob</text>
-<path d="M412.5 335V344.5M412.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="417" y="349" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" opacity="0.6">NULL</text>
-<path d="M556.5 335V344.5M556.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="561" y="349" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">7.25</text>
+<text x="354" y="349" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">3</text>
+<path d="M385.5 335V344.5M385.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="399" y="349" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Bob</text>
+<path d="M448.5 335V344.5M448.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="462" y="349" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" opacity="0.6">NULL</text>
 <path d="M610.5 335V344.5M610.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="615" y="349" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" opacity="0.6">NULL</text>
-<path d="M655.5 335V344.5M655.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="624" y="349" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">7.25</text>
+<path d="M682.5 335V344.5M682.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="696" y="349" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" opacity="0.6">NULL</text>
+<path d="M745.5 335V344.5M745.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 335V344.5M1087.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 354V363.5M16.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="39" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>

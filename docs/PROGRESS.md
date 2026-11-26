@@ -136,3 +136,6 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   the dot in `42.5` is not; the whole text is tokenised every frame (subagent measured ~5 ms
   per frame at 100 KB in release); number, comment and quoted-identifier colours are covered by
   unit tests only, no screenshot shows them.
+- 2026-11-26: Result grid cells have one blank cell of padding on each side (`grid::PAD`).
+  Checks run by orchestrator: fmt, clippy, 154 unit tests, 10 ignored/integration tests; all 20
+  scenes from the real binary, screenshot 04 viewed.

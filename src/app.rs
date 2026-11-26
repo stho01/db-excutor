@@ -3759,7 +3759,7 @@ pub mod tests {
         // Inside the border: header on the first line, then data.
         let offset = grid(&app).row_offset;
         let r = app.panel_areas[3].1;
-        app.handle(click(r.x + 1 + 6, r.y + 2 + 2));
+        app.handle(click(r.x + 1 + 9, r.y + 2 + 2));
         assert_eq!((grid(&app).row, grid(&app).col), (offset + 2, 1));
         app.handle(mouse(MouseEventKind::ScrollDown, 50, 20));
         assert_eq!(grid(&app).row_offset, offset + 3);

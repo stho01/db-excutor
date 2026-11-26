@@ -104,14 +104,14 @@ wait_for 'statement not run'
 clear_editor
 paste "select count(*) as after_cancel from shop.notes;"
 keys F5
-wait_for 'after_cancel│'
-read -r x y < <(pos 'after_cancel│' 36)
-screen | sed -n "$((y + 2))p" | grep -qE '│1 +│' || { echo 'cancel ran the delete' >&2; exit 1; }
+wait_for 'after_cancel │'
+read -r x y < <(pos 'after_cancel │' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│ 1 +│' || { echo 'cancel ran the delete' >&2; exit 1; }
 
 clear_editor
 paste "select count(*) as before_undo from shop.notes where body = 'screenshot';"
 keys F5
-wait_for 'before_undo│'
+wait_for 'before_undo │'
 clear_editor
 paste "delete from shop.notes where body = 'screenshot';"
 keys F5
@@ -119,9 +119,9 @@ wait_for '1 row affected'
 clear_editor
 paste "select count(*) as after_undo from shop.notes where body = 'screenshot';"
 keys F5
-wait_for 'after_undo│'
-read -r x y < <(pos 'after_undo│' 36)
-screen | sed -n "$((y + 2))p" | grep -qE '│0 +│' || { echo 'undo failed' >&2; exit 1; }
+wait_for 'after_undo │'
+read -r x y < <(pos 'after_undo │' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│ 0 +│' || { echo 'undo failed' >&2; exit 1; }
 
 # 17 unsafe mode (F8): DELETE without WHERE runs with no dialog. shop.notes is empty again
 # here (seed state), so it removes only the throwaway row inserted first.
@@ -145,9 +145,9 @@ gone 'UNSAFE'
 clear_editor
 paste "select count(*) as after_unsafe from shop.notes;"
 keys F5
-wait_for 'after_unsafe│'
-read -r x y < <(pos 'after_unsafe│' 36)
-screen | sed -n "$((y + 2))p" | grep -qE '│0 +│' || { echo 'notes not empty' >&2; exit 1; }
+wait_for 'after_unsafe │'
+read -r x y < <(pos 'after_unsafe │' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│ 0 +│' || { echo 'notes not empty' >&2; exit 1; }
 
 # 11 query error
 clear_editor
@@ -262,9 +262,9 @@ gone 'Destructive statement on production'
 clear_editor
 paste "select count(*) as prod_kept from shop.notes;"
 keys F5
-wait_for 'prod_kept│'
-read -r x y < <(pos 'prod_kept│' 36)
-screen | sed -n "$((y + 2))p" | grep -qE '│1 +│' || { echo 'production delete ran' >&2; exit 1; }
+wait_for 'prod_kept │'
+read -r x y < <(pos 'prod_kept │' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│ 1 +│' || { echo 'production delete ran' >&2; exit 1; }
 clear_editor
 paste "delete from shop.notes where body = 'prod-scene';"
 keys F5
@@ -302,9 +302,9 @@ wait_for 'copied 11 chars'
 clear_editor
 paste "select count(*) as prod_clean from shop.notes;"
 keys F5
-wait_for 'prod_clean│'
-read -r x y < <(pos 'prod_clean│' 36)
-screen | sed -n "$((y + 2))p" | grep -qE '│0 +│' || { echo 'notes not empty' >&2; exit 1; }
+wait_for 'prod_clean │'
+read -r x y < <(pos 'prod_clean │' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│ 0 +│' || { echo 'notes not empty' >&2; exit 1; }
 leave_editor
 
 # 15 help

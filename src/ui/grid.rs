@@ -4,6 +4,8 @@ use db_xctr::db::Row;
 
 /// Widest a column gets; longer values are cut with `…`.
 pub const MAX_WIDTH: usize = 40;
+/// Blank cells on each side of a cell's text.
+pub const PAD: usize = 1;
 
 #[derive(Debug)]
 pub struct Grid {
@@ -116,16 +118,18 @@ impl Grid {
         }
     }
 
-    /// Text columns from the left edge to the end of column `col` (one separator per column).
+    /// Text columns from the left edge to the end of column `col` (padding and one separator
+    /// per column).
     fn right_edge(&self, col: usize) -> usize {
         self.widths[self.col_offset..=col]
             .iter()
-            .map(|w| w + 1)
+            .map(|w| w + 2 * PAD + 1)
             .sum::<usize>()
             - 1
     }
 
-    /// Visible columns as (index, x offset, width), the last one possibly cut by the edge.
+    /// Visible columns as (index, x offset, text width), the last one possibly cut by the edge.
+    /// A column takes `PAD + width + PAD` cells, then one for the separator.
     pub fn visible_cols(&self) -> Vec<(usize, usize, usize)> {
         let mut out = Vec::new();
         let mut x = 0;
@@ -134,7 +138,7 @@ impl Grid {
                 break;
             }
             out.push((c, x, self.widths[c]));
-            x += self.widths[c] + 1;
+            x += self.widths[c] + 2 * PAD + 1;
         }
         out
     }
@@ -161,7 +165,7 @@ impl Grid {
         let (col, ..) = self
             .visible_cols()
             .into_iter()
-            .find(|&(_, cx, w)| (cx..=cx + w).contains(&x))?;
+            .find(|&(_, cx, w)| (cx..=cx + w + 2 * PAD).contains(&x))?;
         Some((row, col))
     }
 
@@ -214,7 +218,7 @@ pub mod tests {
     #[test]
     fn selection_clamps_and_scrolls() {
         let mut g = sample(100, 10); // widths 5 ("r0c0" is 4, "r10c0" is 5)
-        g.clamp(10, 23); // 23 wide: 4 columns of 5 plus separators
+        g.clamp(10, 31); // 31 wide: 4 columns of 5 plus padding and separators
         g.move_by(-1, -1);
         assert_eq!((g.row, g.col), (0, 0));
         g.move_by(15, 0);
@@ -233,7 +237,7 @@ pub mod tests {
         g.scroll(-3, -2);
         assert_eq!((g.row_offset, g.col_offset), (87, 7));
         // A taller view pulls the offset back.
-        g.clamp(50, 23);
+        g.clamp(50, 31);
         assert_eq!(g.row_offset, 50);
     }
 
@@ -252,12 +256,12 @@ pub mod tests {
     #[test]
     fn hit_testing() {
         let mut g = sample(100, 10);
-        g.clamp(10, 23);
+        g.clamp(10, 31);
         assert_eq!(g.cell_at(0, 0), None); // header
         assert_eq!(g.cell_at(0, 1), Some((0, 0)));
-        assert_eq!(g.cell_at(5, 1), Some((0, 0))); // separator belongs to the left cell
-        assert_eq!(g.cell_at(6, 2), Some((1, 1)));
-        assert_eq!(g.cell_at(22, 10), Some((9, 3)));
+        assert_eq!(g.cell_at(7, 1), Some((0, 0))); // separator belongs to the left cell
+        assert_eq!(g.cell_at(8, 2), Some((1, 1)));
+        assert_eq!(g.cell_at(30, 10), Some((9, 3)));
         assert_eq!(g.cell_at(0, 11), None); // below the visible rows
         g.scroll(20, 2);
         assert_eq!(g.cell_at(0, 1), Some((20, 2)));

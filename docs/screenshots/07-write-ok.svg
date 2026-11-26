@@ -546,7 +546,7 @@
 <path d="M318 629.5H322.5M322.5 629.5H327" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M331.5 620V629.5M327 629.5H331.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 620V629.5M340.5 629.5H345" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="354" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">12</text>
+<text x="354" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">10</text>
 <text x="381" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">ms</text>
 <path d="M408 629.5H412.5M412.5 629.5H417" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M417 629.5H421.5M421.5 629.5H426" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>

@@ -513,16 +513,20 @@ mod tests {
                 .collect()
         };
         let (x, y) = (area.x + 1, area.y + 1);
-        assert!(line(y).starts_with("id│note│long"), "{}", line(y));
+        assert!(line(y).starts_with(" id │ note │ long"), "{}", line(y));
         let first = line(y + 1);
         assert!(
-            first.starts_with(&format!("1 │NULL│{}…│", "x".repeat(39))),
+            first.starts_with(&format!(" 1  │ NULL │ {}… │", "x".repeat(39))),
             "{first}"
         );
-        assert!(line(y + 2).starts_with("2 │    │short "), "{}", line(y + 2));
+        assert!(
+            line(y + 2).starts_with(" 2  │      │ short "),
+            "{}",
+            line(y + 2)
+        );
         // NULL is dim gray; the empty string next to it is not.
-        assert_eq!(buf[(x + 3, y + 1)].fg, Color::DarkGray);
-        assert_ne!(buf[(x + 3, y + 2)].fg, Color::DarkGray);
+        assert_eq!(buf[(x + 6, y + 1)].fg, Color::DarkGray);
+        assert_ne!(buf[(x + 6, y + 2)].fg, Color::DarkGray);
         let bottom: String = (area.x..area.right())
             .map(|x| buf[(x, area.bottom() - 1)].symbol())
             .collect();

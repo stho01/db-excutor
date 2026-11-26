@@ -5,7 +5,7 @@ use ratatui::{
     widgets::{Paragraph, Wrap},
 };
 
-use super::grid::{Grid, cell_text, fit};
+use super::grid::{Grid, PAD, cell_text, fit};
 use super::selected_style;
 use crate::app::{App, Outcome, Panel};
 
@@ -63,8 +63,8 @@ fn draw_grid(frame: &mut Frame, area: Rect, g: &mut Grid, focused: bool) {
     };
     for &(c, x, w) in &cols {
         let style = Style::new().add_modifier(Modifier::BOLD);
-        put(buf, x, area.y, &fit(&g.columns[c], w), w, style);
-        put(buf, x + w, area.y, "│", 1, sep);
+        put(buf, x + PAD, area.y, &fit(&g.columns[c], w), w, style);
+        put(buf, x + w + 2 * PAD, area.y, "│", 1, sep);
     }
     for (i, row) in g.visible_rows().enumerate() {
         let y = area.y + 1 + i as u16;
@@ -78,15 +78,9 @@ fn draw_grid(frame: &mut Frame, area: Rect, g: &mut Grid, focused: bool) {
                 style = style.patch(selected_style(focused));
             }
             // Pad so the selection highlight covers the whole cell.
-            put(
-                buf,
-                x,
-                y,
-                &format!("{:w$}", fit(&cell_text(v), w)),
-                w,
-                style,
-            );
-            put(buf, x + w, y, "│", 1, sep);
+            let text = format!("{:PAD$}{:w$}{:PAD$}", "", fit(&cell_text(v), w), "");
+            put(buf, x, y, &text, w + 2 * PAD, style);
+            put(buf, x + w + 2 * PAD, y, "│", 1, sep);
         }
     }
 }
