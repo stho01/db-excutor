@@ -263,6 +263,11 @@ show column types.
 While the list is open, the rest of the selected suggestion is shown dimmed after the cursor
 (ghost text) when nothing follows the cursor on the line; Enter or Tab inserts it.
 
+In a column position (the select list, WHERE, ON, ...) the list of the statement's columns
+also opens after a space, comma or deletion, with nothing typed yet; there Enter stays a
+newline unless you choose an item, Tab inserts it. Before the FROM is written, the columns of
+all tables loaded so far are offered.
+
 If the `sqls` language server is found, it is started for the connection and its suggestions
 are added after the built-in ones. It is found through the `DBXCTR_SQLS` environment variable
 (a path to the program), or else as `sqls` on `PATH`. If it does not start or stops answering,

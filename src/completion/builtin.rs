@@ -586,6 +586,17 @@ pub fn complete(req: &Request, cache: &SchemaCache) -> Completion {
         }
     }
     if let Some(g) = col_group {
+        // No FROM yet (written left to right): columns of every cached table, ranked with
+        // the tables, below the statement's own columns.
+        if refs.is_empty() && context == Context::Column {
+            for (t, info) in cache.tables.values().flatten() {
+                items.extend(column_items_in(
+                    &s,
+                    (t.clone(), info.columns.clone()),
+                    g + 1,
+                ));
+            }
+        }
         for r in &refs {
             if let Some(c) = s.columns(r.schema.as_ref(), &r.table) {
                 items.extend(column_items_in(&s, c, g));
@@ -864,6 +875,16 @@ mod tests {
         }
         let c = pg("select e| from users");
         assert_eq!(first(&c), ("email", ItemKind::Column, "email"));
+        // No FROM yet: the columns of every cached table, with their table.
+        let c = pg("select to|");
+        assert_eq!(first(&c), ("total", ItemKind::Column, "total"));
+        assert_eq!(c.items[0].detail.as_deref(), Some("orders"));
+        assert!(labels(&pg("select id, cn|")).contains(&"cname".to_string()));
+        assert_eq!(pg("select id, |").items[0].group, 1);
+        // Only in column context, and not when the statement names its tables.
+        let c = pg("create table x (to|");
+        assert!(c.items.iter().all(|i| i.kind != ItemKind::Column));
+        assert!(!labels(&pg("select to| from users")).contains(&"total".to_string()));
         // After a table: keywords first.
         assert_eq!(pg("select * from users wher|").items[0].label, "WHERE");
         assert_eq!(pg("insert into users (|").items[0].kind, ItemKind::Column);

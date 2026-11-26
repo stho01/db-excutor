@@ -234,6 +234,8 @@ pub struct CompletionPopup {
     /// Screen rectangle and visible rows from the last draw, for the mouse and scrolling.
     pub area: Option<Rect>,
     pub rows: usize,
+    /// Opened with Ctrl-Space: Enter accepts even when nothing is typed.
+    pub asked: bool,
 }
 
 struct Click {
@@ -522,7 +524,12 @@ impl App {
         let prefix = prefix.trim_start_matches(['"', '`']);
         let after_dot = c.start > 0 && text.chars().nth(c.start - 1) == Some('.');
         let only_itself = c.items.iter().all(|i| i.label.eq_ignore_ascii_case(prefix));
-        let context = !prefix.is_empty() || after_dot;
+        // Group 0 columns: column context with the statement's tables (or after a dot).
+        let columns = c
+            .items
+            .first()
+            .is_some_and(|i| i.kind == completion::ItemKind::Column && i.group == 0);
+        let context = !prefix.is_empty() || after_dot || (open && columns);
         if forced || context {
             self.request_lsp(text, cursor, c.start);
         }
@@ -542,6 +549,7 @@ impl App {
             offset: 0,
             area: None,
             rows: COMPLETION_ROWS,
+            asked: forced,
         });
     }
 
@@ -610,6 +618,7 @@ impl App {
                     offset: 0,
                     area: None,
                     rows: COMPLETION_ROWS,
+                    asked: false,
                 });
             }
         }
@@ -628,16 +637,17 @@ impl App {
         (n <= col).then(|| line.chars().skip(col - n).take(n).collect())
     }
 
-    /// True when the typed word already equals the selected item's insert text.
+    /// True when Enter has nothing to complete: the typed word already equals the selected
+    /// item's insert text, or nothing is typed and no item was picked in a list that opened
+    /// by itself after a space or comma (it must not eat the newline).
     fn typed_is_selected(&self) -> bool {
         let Some(p) = &self.completion else {
             return false;
         };
         let typed = self.completion_typed(p);
-        p.items
-            .get(p.selected)
-            .zip(typed)
-            .is_some_and(|(i, t)| i.insert_text.eq_ignore_ascii_case(&t))
+        p.items.get(p.selected).zip(typed).is_some_and(|(i, t)| {
+            i.insert_text.eq_ignore_ascii_case(&t) || (t.is_empty() && p.selected == 0 && !p.asked)
+        })
     }
 
     /// Ghost text: what accepting the selected item adds after the cursor (its insert text
@@ -1529,8 +1539,25 @@ impl App {
                 code => {
                     let ident = matches!(code, KeyCode::Char(c) if !ctrl && !alt
                         && (c.is_alphanumeric() || matches!(c, '_' | '.' | '"' | '`')));
+                    let edit = !ctrl
+                        && !alt
+                        && matches!(
+                            code,
+                            KeyCode::Char(_)
+                                | KeyCode::Backspace
+                                | KeyCode::Delete
+                                | KeyCode::Enter
+                        );
                     self.editor_key(key);
-                    self.update_completion(ident, false);
+                    // A space, comma or deletion may open the list at an empty prefix only
+                    // (columns, see update_completion); not inside a word.
+                    let at = self.cursor_offset();
+                    let in_word =
+                        at > 0
+                            && self.editor_text().chars().nth(at - 1).is_some_and(|c| {
+                                c.is_alphanumeric() || matches!(c, '_' | '"' | '`')
+                            });
+                    self.update_completion(ident || (edit && !in_word), false);
                 }
             }
             return;
@@ -4716,6 +4743,69 @@ pub mod tests {
         assert_eq!(popup_labels(&app), ["customers", "totals"]);
     }
 
+    #[tokio::test]
+    async fn column_list_in_the_select_list() {
+        let (mut app, mut rx) = connected_app().await;
+        app.handle(rx.recv().await.unwrap()); // public
+        app.focus = Panel::Editor;
+        app.editor.insert_str("select  from shop.customers");
+        app.editor.move_cursor(CursorMove::Jump(0, 7));
+        // A letter asks for the unloaded schema; its columns show when it arrives.
+        type_text(&mut app, "n");
+        app.handle(rx.recv().await.unwrap());
+        assert_eq!(popup_labels(&app)[0], "name");
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.editor.lines(), ["select name from shop.customers"]);
+        // A comma, a space or a deletion there opens the column list by itself.
+        type_text(&mut app, ",");
+        assert_eq!(popup_labels(&app)[..2], ["id", "name"]);
+        type_text(&mut app, " ");
+        assert_eq!(popup_labels(&app)[0], "id");
+        // Enter with nothing typed is still a newline; Tab accepts.
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(
+            app.editor.lines(),
+            ["select name, ", " from shop.customers"]
+        );
+        app.handle(key(KeyCode::Backspace));
+        assert_eq!(popup_labels(&app)[0], "id");
+        // Asked for with Ctrl-Space, Enter accepts.
+        app.handle(key(KeyCode::Esc));
+        app.handle(ctrl(' '));
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.editor.lines(), ["select name, id from shop.customers"]);
+        for _ in 0..2 {
+            app.handle(key(KeyCode::Backspace));
+        }
+        assert_eq!(popup_labels(&app)[0], "id");
+        app.handle(key(KeyCode::Tab));
+        assert_eq!(app.editor.lines(), ["select name, id from shop.customers"]);
+        for _ in 0..3 {
+            app.handle(key(KeyCode::Backspace));
+        }
+        assert_eq!(app.editor.lines(), ["select name, from shop.customers"]);
+        assert_eq!(popup_labels(&app)[0], "id");
+        // Not on cursor movement, nor on a deletion inside a word.
+        app.handle(key(KeyCode::Esc));
+        app.handle(key(KeyCode::Left));
+        app.handle(key(KeyCode::Right));
+        assert!(app.completion.is_none());
+        app.handle(key(KeyCode::Left));
+        app.handle(key(KeyCode::Backspace));
+        assert_eq!(app.editor.lines(), ["select nam, from shop.customers"]);
+        assert!(app.completion.is_none());
+        // Nor on an empty prefix elsewhere.
+        app.handle(key(KeyCode::End));
+        type_text(&mut app, " ");
+        assert!(app.completion.is_none());
+        // No FROM yet: the cached tables' columns.
+        type_text(&mut app, ";\nselect to");
+        assert_eq!(popup_labels(&app)[0], "total");
+        // An empty select list without FROM stays quiet.
+        type_text(&mut app, ";\nselect ");
+        assert!(app.completion.is_none());
+    }
+
     #[test]
     fn mouse_on_completion_list() {
         let mut app = drawn_app();
@@ -4879,6 +4969,7 @@ pub mod tests {
             offset: 0,
             area: None,
             rows: COMPLETION_ROWS,
+            asked: false,
         });
     }
 

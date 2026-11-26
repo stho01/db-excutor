@@ -139,3 +139,12 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 - 2026-11-26: Result grid cells have one blank cell of padding on each side (`grid::PAD`).
   Checks run by orchestrator: fmt, clippy, 154 unit tests, 10 ignored/integration tests; all 20
   scenes from the real binary, screenshot 04 viewed.
+- 2026-11-26: Column completion in the select list. Reported by the owner: no column suggestions
+  in `select | from shop.orders`. Causes: the list never opened on an empty prefix, and before a
+  FROM exists there were no columns at all. Now the statement's columns open by themselves after
+  a space, comma or deletion in a column position (Enter stays a newline there, Tab accepts;
+  after Ctrl-Space Enter accepts), and without a FROM the columns of all cached tables are
+  offered. Checks run by orchestrator: fmt, clippy, 155 unit tests, 10 ignored/integration
+  tests. Real app (Linux build in tmux) driven by the subagent only, not repeated by the
+  orchestrator. Limits: without a FROM only already loaded schemas contribute columns; a list
+  that only the LSP filled after Ctrl-Space treats Enter as a newline.
