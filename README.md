@@ -173,6 +173,7 @@ Plain keys are typed, so the global keys above do not apply. Tab indents.
 | Key | Action |
 |-----|--------|
 | F5, Ctrl-R, Ctrl-Enter | Run the selection, or the statement under the cursor |
+| y / n | On a writable connection, DROP, TRUNCATE, ALTER and DELETE or UPDATE without WHERE ask first: y runs; n, Esc, Enter or Ctrl-C cancel |
 | Shift-arrows | Select |
 | Ctrl-Space, Ctrl-N | Open completion (it also opens while you type) |
 | Up / Down, Ctrl-P / Ctrl-N, PgUp / PgDn | Choose a completion |
@@ -208,7 +209,7 @@ Ctrl-X cut, Ctrl-Y paste). Ctrl-R is bound to run, so redo is not available.
 | Wheel | Scroll the panel under the pointer (also the completion and history lists) |
 | Shift-wheel, horizontal wheel | Scroll result columns |
 | Click a popup button | Press it. In the history list, a click selects a row and a click on the selected row inserts it |
-| Click outside a popup | Closes the password prompt, delete confirmation, export prompt and history. The connection form ignores outside clicks so it does not lose input |
+| Click outside a popup | Closes the password prompt, delete and run confirmations, export prompt and history. The connection form ignores outside clicks so it does not lose input |
 
 ## Autocompletion
 

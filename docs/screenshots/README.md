@@ -30,6 +30,7 @@ emulator.
 | `13-export-prompt` | CSV export prompt from Results (not written) |
 | `14-add-connection` | Add-connection form, partly filled in |
 | `15-help` | Help popup (`?`) |
+| `16-confirm-destructive` | `delete from shop.notes` (no WHERE) on the normal Postgres connection asks first; the script answers n and checks the row from `07` is still there |
 
 ## LSP completion video
 

@@ -1,4 +1,5 @@
-//! Modal popups: connection form, password prompt, delete confirmation, history, CSV export.
+//! Modal popups: connection form, password prompt, delete and run confirmations, history,
+//! CSV export.
 //! Each returns its rectangle for mouse hit-testing (`App::modal_area`).
 
 use ratatui::{
@@ -11,7 +12,7 @@ use ratatui::{
 
 use super::{buttons, popup};
 use crate::app::{
-    App, CONFIRM_BUTTONS, EXPORT_BUTTONS, ExportPrompt, HistoryPopup, PROMPT_BUTTONS,
+    App, CONFIRM_BUTTONS, ConfirmRun, EXPORT_BUTTONS, ExportPrompt, HistoryPopup, PROMPT_BUTTONS,
     PasswordPrompt, password_env,
 };
 use crate::form::{self, Field, Form};
@@ -106,6 +107,27 @@ pub fn confirm_delete(frame: &mut Frame, area: Rect, name: &str) -> Rect {
     let r = popup(frame, area, area.width.saturating_sub(4).min(60), 4);
     frame.render_widget(
         Paragraph::new(lines).block(Block::bordered().title("Delete connection").red()),
+        r,
+    );
+    r
+}
+
+/// Lines: reason, the statement on one line (clipped), buttons (row 2), keys.
+pub fn confirm_run(frame: &mut Frame, area: Rect, c: &ConfirmRun) -> Rect {
+    let r = popup(frame, area, area.width.saturating_sub(4).min(80), 6);
+    let w = r.width.saturating_sub(2) as usize;
+    let mut sql = c.sql.split_whitespace().collect::<Vec<_>>().join(" ");
+    if sql.chars().count() > w {
+        sql = sql.chars().take(w.saturating_sub(1)).collect::<String>() + "…";
+    }
+    let lines = vec![
+        Line::from(format!("{} on {}. Run it?", c.why, c.connection)),
+        Line::from(sql).yellow(),
+        buttons(&CONFIRM_BUTTONS),
+        Line::from("y: run · n Esc Enter: cancel").dark_gray(),
+    ];
+    frame.render_widget(
+        Paragraph::new(lines).block(Block::bordered().title("Destructive statement").red()),
         r,
     );
     r

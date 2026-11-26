@@ -82,6 +82,32 @@ fn explain_ok(rest: &[Option<String>]) -> bool {
         .is_some_and(|w| ALLOWED.contains(&w.as_str()))
 }
 
+/// Why `sql` should be confirmed before it runs on a writable connection, if it should: a
+/// statement whose first word is DROP, TRUNCATE or ALTER, or a DELETE or UPDATE (also under
+/// a leading WITH) with no WHERE anywhere in it. Comments, strings and quoted names are
+/// ignored. Any one such statement in `sql` is enough.
+pub fn destructive(sql: &str) -> Option<&'static str> {
+    statements(sql).0.iter().find_map(|stmt| {
+        let words: Vec<&str> = stmt.iter().flatten().map(String::as_str).collect();
+        let verb = match *words.first()? {
+            "DROP" => return Some("DROP statement"),
+            "TRUNCATE" => return Some("TRUNCATE statement"),
+            "ALTER" => return Some("ALTER statement"),
+            // shortcut: a `FOR UPDATE` inside a WITH also counts, refine if that gets noisy.
+            "WITH" => *words.iter().find(|w| matches!(**w, "DELETE" | "UPDATE"))?,
+            w => w,
+        };
+        if words.contains(&"WHERE") {
+            return None;
+        }
+        match verb {
+            "DELETE" => Some("DELETE without WHERE"),
+            "UPDATE" => Some("UPDATE without WHERE"),
+            _ => None,
+        }
+    })
+}
+
 type Statements = (Vec<Vec<Option<String>>>, Vec<String>, Vec<usize>);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -250,7 +276,54 @@ fn dollar_tag(s: &[char]) -> Option<Vec<char>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{check, statement_at};
+    use super::{check, destructive, statement_at};
+
+    #[test]
+    fn destructive_statements() {
+        let d = |sql: &str| destructive(sql);
+        assert_eq!(d("drop database x"), Some("DROP statement"));
+        assert_eq!(d("TRUNCATE shop.notes"), Some("TRUNCATE statement"));
+        assert_eq!(d("alter table t add c int"), Some("ALTER statement"));
+        assert_eq!(d("delete from t"), Some("DELETE without WHERE"));
+        assert_eq!(d("Update t set a = 1"), Some("UPDATE without WHERE"));
+        assert_eq!(d("delete from t where id = 1"), None);
+        assert_eq!(d("UPDATE t SET a = 1 WHERE b"), None);
+        // WHERE only in a string or comment does not count.
+        assert_eq!(
+            d("delete from t -- where id = 1"),
+            Some("DELETE without WHERE")
+        );
+        assert_eq!(
+            d("update t set a = 'where' /* where */"),
+            Some("UPDATE without WHERE")
+        );
+        assert_eq!(d("delete from \"where\""), Some("DELETE without WHERE"));
+        // Leading comments are skipped; keywords in comments or strings are not statements.
+        assert_eq!(d("-- note\n/* x */ drop table t"), Some("DROP statement"));
+        assert_eq!(d("-- drop table t\nselect 1"), None);
+        assert_eq!(d("select 'drop table t'"), None);
+        // WITH ... DELETE/UPDATE.
+        assert_eq!(
+            d("with x as (select 1) delete from t"),
+            Some("DELETE without WHERE")
+        );
+        assert_eq!(d("with x as (select 1) update t set a = 1 where b"), None);
+        assert_eq!(d("with x as (select 1) select * from x"), None);
+        // Several statements: any one is enough.
+        assert_eq!(d("select 1; delete from t;"), Some("DELETE without WHERE"));
+        assert_eq!(d("delete from t where a; select 1"), None);
+        // Safe statements.
+        for sql in [
+            "select * from t",
+            "insert into t values (1)",
+            "insert into t values (1) on conflict (id) do update set a = 1",
+            "create table t (id int)",
+            "select updated_at, dropped from t",
+            "",
+        ] {
+            assert_eq!(d(sql), None, "{sql}");
+        }
+    }
 
     fn ok(sql: &str) {
         assert!(check(sql).is_ok(), "should allow: {sql}");

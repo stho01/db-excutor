@@ -126,6 +126,8 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
             screen,
             &app.connections[i].name,
         ))
+    } else if let Some(c) = &app.confirm_run {
+        Some(popups::confirm_run(frame, screen, c))
     } else if let Some(mut h) = app.history_popup.take() {
         let r = popups::history(frame, screen, app, &mut h);
         app.history_popup = Some(h);

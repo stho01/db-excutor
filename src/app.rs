@@ -167,6 +167,13 @@ pub const PROMPT_BUTTONS: [&str; 2] = ["[ Connect ]", "[ Cancel ]"];
 pub const CONFIRM_BUTTONS: [&str; 2] = ["[ Yes (y) ]", "[ No (n) ]"];
 pub const EXPORT_BUTTONS: [&str; 2] = ["[ Export ]", "[ Cancel ]"];
 
+/// A destructive statement waiting for y/n before it runs (`readonly::destructive`).
+pub struct ConfirmRun {
+    pub sql: String,
+    pub why: &'static str,
+    pub connection: String,
+}
+
 /// F2: past statements, newest first, filtered as you type.
 pub struct HistoryPopup {
     pub filter: String,
@@ -266,6 +273,7 @@ pub struct App {
     form_seq: u64,
     /// Connection index waiting for y/n before it is deleted.
     pub confirm_delete: Option<usize>,
+    pub confirm_run: Option<ConfirmRun>,
     /// Query history, oldest first, and its file (none: not saved, as in tests).
     pub history: Vec<history::Entry>,
     pub history_path: Option<PathBuf>,
@@ -346,6 +354,7 @@ impl App {
             form: None,
             form_seq: 0,
             confirm_delete: None,
+            confirm_run: None,
             history: Vec::new(),
             history_path: None,
             history_popup: None,
@@ -359,6 +368,7 @@ impl App {
         self.password_prompt.is_some()
             || self.form.is_some()
             || self.confirm_delete.is_some()
+            || self.confirm_run.is_some()
             || self.history_popup.is_some()
             || self.export.is_some()
     }
@@ -718,10 +728,38 @@ impl App {
         readonly::statement_at(&text, self.editor_offset((cursor.0, cursor.1)))
     }
 
+    /// A destructive statement on a writable connection asks first. Read-only connections
+    /// reject it in the driver as before, and a running query blocks it in `execute`.
     fn run_editor(&mut self) {
-        match self.sql_to_run() {
-            Some(sql) => self.execute(sql),
-            None => self.status = Status::Info("nothing to run".into()),
+        let Some(sql) = self.sql_to_run() else {
+            self.status = Status::Info("nothing to run".into());
+            return;
+        };
+        let writable = self
+            .active
+            .as_ref()
+            .map(|a| &self.connections[a.index])
+            .filter(|c| !c.read_only && self.running.is_none());
+        match (writable, readonly::destructive(&sql)) {
+            (Some(c), Some(why)) => {
+                self.confirm_run = Some(ConfirmRun {
+                    sql,
+                    why,
+                    connection: c.name.clone(),
+                })
+            }
+            _ => self.execute(sql),
+        }
+    }
+
+    fn confirm_run_answer(&mut self, run: bool) {
+        let Some(c) = self.confirm_run.take() else {
+            return;
+        };
+        if run {
+            self.execute(c.sql);
+        } else {
+            self.status = Status::Info(format!("{}: statement not run", c.why));
         }
     }
 
@@ -1159,6 +1197,17 @@ impl App {
             }
             return;
         }
+        if self.confirm_run.is_some() {
+            // Enter cancels: the safe answer is the default.
+            match key.code {
+                KeyCode::Char('y' | 'Y') => self.confirm_run_answer(true),
+                KeyCode::Char('n' | 'N') | KeyCode::Esc | KeyCode::Enter => {
+                    self.confirm_run_answer(false)
+                }
+                _ => {}
+            }
+            return;
+        }
         if let Some(f) = &mut self.form {
             let action = f.key(key);
             self.form_action(action);
@@ -1225,6 +1274,10 @@ impl App {
     /// Closes the popup that is drawn on top (same order as `ui::draw`). False if none is open.
     fn close_topmost_popup(&mut self) -> bool {
         if self.dismiss_error() {
+            return true;
+        }
+        if self.confirm_run.is_some() {
+            self.confirm_run_answer(false);
             return true;
         }
         if self.password_prompt.take().is_some()
@@ -1657,6 +1710,7 @@ impl App {
             self.password_prompt = None;
             self.confirm_delete = None;
             self.export = None;
+            self.confirm_run_answer(false);
             return;
         }
         if !inside {
@@ -1680,6 +1734,10 @@ impl App {
                 Some(0) => self.delete_connection(i),
                 Some(_) => self.confirm_delete = None,
                 None => {}
+            }
+        } else if self.confirm_run.is_some() {
+            if let Some(b) = ui::button_at(&CONFIRM_BUTTONS, dx).filter(|_| dy == 2) {
+                self.confirm_run_answer(b == 0);
             }
         } else if self.export.is_some() {
             match ui::button_at(&EXPORT_BUTTONS, dx).filter(|_| dy == 2) {
@@ -2336,6 +2394,111 @@ pub mod tests {
             3,
             "Ctrl-Enter must not insert a newline"
         );
+    }
+
+    /// Connected app on a writable connection with `sql` in the editor.
+    async fn writable_app(sql: &str) -> (App, mpsc::UnboundedReceiver<AppMsg>) {
+        let (mut app, rx) = connected_app().await;
+        app.connections[0].read_only = false;
+        app.focus = Panel::Editor;
+        app.editor.insert_str(sql);
+        (app, rx)
+    }
+
+    #[tokio::test]
+    async fn destructive_run_asks_and_cancels() {
+        let (mut app, _rx) = writable_app("delete from t").await;
+        let ctrl_enter = || {
+            AppMsg::Input(Event::Key(KeyEvent::new(
+                KeyCode::Enter,
+                KeyModifiers::CONTROL,
+            )))
+        };
+        for cancel in [
+            key(KeyCode::Char('n')),
+            key(KeyCode::Esc),
+            key(KeyCode::Enter),
+            ctrl_enter(),
+            ctrl('c'),
+        ] {
+            app.handle(key(KeyCode::F(5)));
+            let c = app.confirm_run.as_ref().expect("dialog");
+            assert_eq!(
+                (c.why, c.connection.as_str()),
+                ("DELETE without WHERE", "a")
+            );
+            // Other keys do nothing while it is open.
+            app.handle(key(KeyCode::Char('x')));
+            app.handle(key(KeyCode::F(5)));
+            assert!(app.confirm_run.is_some());
+            app.handle(cancel);
+            assert!(app.confirm_run.is_none() && !app.quit);
+            assert!(app.running.is_none(), "nothing sent to the driver");
+            assert!(matches!(&app.status, Status::Info(s) if s.contains("not run")));
+        }
+        assert_eq!(app.editor.lines(), ["delete from t"]);
+        assert!(app.history.is_empty() && app.results.is_none());
+    }
+
+    #[tokio::test]
+    async fn destructive_run_yes_runs_and_safe_or_read_only_skip_dialog() {
+        let (mut app, mut rx) = writable_app("delete from t").await;
+        app.handle(key(KeyCode::F(5)));
+        app.handle(key(KeyCode::Char('y')));
+        assert!(app.confirm_run.is_none() && app.running.is_some());
+        app.handle(next(&mut rx).await);
+        assert_eq!(grid(&app).rows[0][0].as_deref(), Some("delete from t"));
+        assert_eq!(app.history.len(), 1);
+        // Safe statement: no dialog.
+        app.editor.insert_str(" where a");
+        app.handle(key(KeyCode::F(5)));
+        assert!(app.confirm_run.is_none() && app.running.is_some());
+        app.handle(next(&mut rx).await);
+        // A selection with several statements asks when any one of them is destructive.
+        app.editor.select_all();
+        app.editor.cut();
+        app.editor.insert_str("select 1; drop table t");
+        app.editor.select_all();
+        app.handle(key(KeyCode::F(5)));
+        assert_eq!(
+            app.confirm_run.as_ref().map(|c| c.why),
+            Some("DROP statement")
+        );
+        app.handle(key(KeyCode::Esc));
+        // Read-only: no dialog; the statement goes to the driver, which rejects it.
+        app.connections[0].read_only = true;
+        app.handle(key(KeyCode::F(5)));
+        assert!(app.confirm_run.is_none() && app.running.is_some());
+    }
+
+    #[tokio::test]
+    async fn destructive_run_mouse() {
+        let (mut app, mut rx) = writable_app("truncate t").await;
+        let open = |app: &mut App| {
+            app.handle(key(KeyCode::F(5)));
+            draw(app);
+            app.modal_area
+                .unwrap()
+                .inner(ratatui::layout::Margin::new(1, 1))
+        };
+        // No, then a click outside, cancel.
+        let inner = open(&mut app);
+        app.handle(click(
+            inner.x + CONFIRM_BUTTONS[0].len() as u16 + 2,
+            inner.y + 2,
+        ));
+        assert!(app.confirm_run.is_none() && app.running.is_none());
+        open(&mut app);
+        app.handle(click(0, 0));
+        assert!(app.confirm_run.is_none() && app.running.is_none());
+        // A click off the button row does nothing; Yes runs.
+        let inner = open(&mut app);
+        app.handle(click(inner.x + 2, inner.y + 1));
+        assert!(app.confirm_run.is_some());
+        app.handle(click(inner.x + 2, inner.y + 2));
+        assert!(app.confirm_run.is_none() && app.running.is_some());
+        app.handle(next(&mut rx).await);
+        assert_eq!(grid(&app).rows[0][0].as_deref(), Some("truncate t"));
     }
 
     #[tokio::test]

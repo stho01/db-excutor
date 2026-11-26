@@ -89,6 +89,24 @@ paste "insert into shop.notes (body) values ('screenshot');"
 keys F5
 wait_for '1 row affected'
 shot 07-write-ok
+
+# 16 DELETE without WHERE asks first; n cancels and the row from 07 is still there
+clear_editor
+typ 'delete from shop.notes'
+keys F5
+wait_for 'Destructive statement'
+wait_for 'DELETE without WHERE on docker-pg'
+shot 16-confirm-destructive
+keys n
+gone 'Destructive statement'
+wait_for 'statement not run'
+clear_editor
+paste "select count(*) as after_cancel from shop.notes;"
+keys F5
+wait_for 'after_cancel│'
+read -r x y < <(pos 'after_cancel│' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│1 +│' || { echo 'cancel ran the delete' >&2; exit 1; }
+
 clear_editor
 paste "select count(*) as before_undo from shop.notes where body = 'screenshot';"
 keys F5

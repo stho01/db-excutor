@@ -85,3 +85,9 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   built-in ones are dropped by the merge; if sqls cannot reach the database the status bar
   still said `sqls` while it returned nothing (fixed 2026-11-26: sqls start now fails on the
   error message sqls sends before its `initialize` answer).
+- 2026-11-26: Confirmation before destructive statements on writable connections
+  (`readonly::destructive`): DROP, TRUNCATE, ALTER, and DELETE/UPDATE without WHERE (also under
+  WITH). Enter cancels; only `y` or a click on Yes runs. Checks run by orchestrator: fmt, clippy,
+  108 unit tests, 9 ignored/integration tests; scene 16 from the real binary. Not flagged:
+  `WHERE true`, `EXPLAIN ANALYZE DELETE`, writes inside DO/CALL/functions, MERGE, REPLACE,
+  RENAME TABLE, GRANT/REVOKE. No manual commit/rollback, so a confirmed statement cannot be undone.
