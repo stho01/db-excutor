@@ -167,12 +167,19 @@ pub const PROMPT_BUTTONS: [&str; 2] = ["[ Connect ]", "[ Cancel ]"];
 pub const CONFIRM_BUTTONS: [&str; 2] = ["[ Yes (y) ]", "[ No (n) ]"];
 pub const EXPORT_BUTTONS: [&str; 2] = ["[ Export ]", "[ Cancel ]"];
 
-/// A destructive statement waiting for y/n before it runs (`readonly::destructive`).
+/// A statement waiting for an answer before it runs: destructive (`readonly::destructive`)
+/// on a writable connection, or any write on a production one.
 pub struct ConfirmRun {
     pub sql: String,
     pub why: &'static str,
     pub connection: String,
+    /// Destructive on production: the connection name typed so far; y and the Yes button do
+    /// not run it, only the exact name and Enter. `None`: a y/n question.
+    pub typed: Option<String>,
 }
+
+/// `ConfirmRun::why` for a statement on production that is not read-only nor destructive.
+pub const PROD_WRITE: &str = "write statement";
 
 /// F2: past statements, newest first, filtered as you type.
 pub struct HistoryPopup {
@@ -225,6 +232,8 @@ pub struct App {
     pub config_path: Option<PathBuf>,
     pub connections: Vec<ConnectionConfig>,
     pub conn_list: ListState,
+    /// Collapsed connection groups, by name. This session only; all start expanded.
+    pub collapsed: BTreeSet<String>,
     pub active: Option<Active>,
     pub connecting: Option<usize>,
     /// Bumped on every connect and disconnect.
@@ -305,8 +314,11 @@ pub enum ConnRow<'a> {
 
 /// The Connections panel rows, for drawing, keys and clicks: ungrouped connections first,
 /// then each group (in order of its first connection) as a header and its connections,
-/// all in file order.
-pub fn conn_rows(connections: &[ConnectionConfig]) -> Vec<ConnRow<'_>> {
+/// all in file order. A group in `collapsed` shows its header only.
+pub fn conn_rows<'a>(
+    connections: &'a [ConnectionConfig],
+    collapsed: &BTreeSet<String>,
+) -> Vec<ConnRow<'a>> {
     let mut groups = vec![None];
     for c in connections {
         if !groups.contains(&c.group.as_deref()) {
@@ -316,6 +328,9 @@ pub fn conn_rows(connections: &[ConnectionConfig]) -> Vec<ConnRow<'_>> {
     let mut rows = Vec::new();
     for g in groups {
         rows.extend(g.map(ConnRow::Group));
+        if g.is_some_and(|g| collapsed.contains(g)) {
+            continue;
+        }
         rows.extend(
             (0..connections.len())
                 .filter(|&i| connections[i].group.as_deref() == g)
@@ -351,6 +366,7 @@ impl App {
             config_path: None,
             connections: Vec::new(),
             conn_list: ListState::default(),
+            collapsed: BTreeSet::new(),
             active: None,
             connecting: None,
             generation: 0,
@@ -761,9 +777,11 @@ impl App {
         readonly::statement_at(&text, self.editor_offset((cursor.0, cursor.1)))
     }
 
-    /// A destructive statement on a writable connection asks first, unless in unsafe mode.
-    /// Read-only connections reject it in the driver as before, and a running query blocks
-    /// it in `execute`.
+    /// On a writable connection a destructive statement asks first, unless in unsafe mode.
+    /// On a writable production connection unsafe mode does not count, a destructive
+    /// statement needs the connection name typed, and any other write asks y/n.
+    /// Read-only connections reject writes in the driver as before, and a running query
+    /// blocks it in `execute`.
     fn run_editor(&mut self) {
         let Some(sql) = self.sql_to_run() else {
             self.status = Status::Info("nothing to run".into());
@@ -773,23 +791,31 @@ impl App {
             .active
             .as_ref()
             .map(|a| &self.connections[a.index])
-            .filter(|c| !c.read_only && self.running.is_none() && !self.unsafe_mode);
-        match (writable, readonly::destructive(&sql)) {
-            (Some(c), Some(why)) => {
-                self.confirm_run = Some(ConfirmRun {
-                    sql,
-                    why,
-                    connection: c.name.clone(),
-                })
-            }
-            _ => self.execute(sql),
-        }
+            .filter(|c| !c.read_only && self.running.is_none());
+        let Some(c) = writable else {
+            return self.execute(sql);
+        };
+        let prod = c.is_production();
+        let (why, typed) = match readonly::destructive(&sql) {
+            Some(why) if prod => (why, Some(String::new())),
+            Some(why) if !self.unsafe_mode => (why, None),
+            None if prod && readonly::check(&sql).is_err() => (PROD_WRITE, None),
+            _ => return self.execute(sql),
+        };
+        self.confirm_run = Some(ConfirmRun {
+            sql,
+            why,
+            connection: c.name.clone(),
+            typed,
+        });
     }
 
     fn confirm_run_answer(&mut self, run: bool) {
         let Some(c) = self.confirm_run.take() else {
             return;
         };
+        // Typed confirmation: only the exact connection name runs it.
+        let run = run && c.typed.as_ref().is_none_or(|t| *t == c.connection);
         if run {
             self.execute(c.sql);
         } else {
@@ -951,7 +977,10 @@ impl App {
     pub fn row_at(&self, panel: Panel, x: u16, y: u16) -> Option<usize> {
         let area = self.panel_areas.iter().find(|(p, _)| *p == panel)?.1;
         let (offset, len) = match panel {
-            Panel::Connections => (self.conn_list.offset(), conn_rows(&self.connections).len()),
+            Panel::Connections => (
+                self.conn_list.offset(),
+                conn_rows(&self.connections, &self.collapsed).len(),
+            ),
             Panel::Schema => (self.tree.offset, self.tree.rows().len()),
             _ => return None,
         };
@@ -1161,6 +1190,8 @@ impl App {
                 } else if let Some(x) = &mut self.export {
                     x.path.extend(line());
                     x.confirm = false;
+                } else if let Some(ConfirmRun { typed: Some(t), .. }) = &mut self.confirm_run {
+                    t.extend(line());
                 }
             }
             Event::Paste(s) if self.focus == Panel::Editor => {
@@ -1230,6 +1261,19 @@ impl App {
             }
             return;
         }
+        if let Some(ConfirmRun { typed: Some(t), .. }) = &mut self.confirm_run {
+            // Same line editing as the other prompts; Enter runs only on the exact name.
+            match key.code {
+                KeyCode::Char(c) => t.push(c),
+                KeyCode::Backspace => {
+                    t.pop();
+                }
+                KeyCode::Enter => self.confirm_run_answer(true),
+                KeyCode::Esc => self.confirm_run_answer(false),
+                _ => {}
+            }
+            return;
+        }
         if self.confirm_run.is_some() {
             // Enter cancels: the safe answer is the default.
             match key.code {
@@ -1264,11 +1308,15 @@ impl App {
         }
         if key.code == KeyCode::F(8) {
             self.unsafe_mode = !self.unsafe_mode;
+            let prod = self
+                .active
+                .as_ref()
+                .is_some_and(|a| self.connections[a.index].is_production());
             self.status = Status::Info(
-                if self.unsafe_mode {
-                    "unsafe mode: destructive statements run without asking"
-                } else {
-                    "safe mode: destructive statements ask first"
+                match (self.unsafe_mode, prod) {
+                    (true, true) => "unsafe mode: no effect on production, it still asks",
+                    (true, false) => "unsafe mode: destructive statements run without asking",
+                    (false, _) => "safe mode: destructive statements ask first",
                 }
                 .into(),
             );
@@ -1420,7 +1468,28 @@ impl App {
         match (self.focus, code) {
             (Panel::Connections, KeyCode::Up | KeyCode::Char('k')) => self.conn_move(-1),
             (Panel::Connections, KeyCode::Down | KeyCode::Char('j')) => self.conn_move(1),
-            (Panel::Connections, KeyCode::Enter) => self.connect_selected(),
+            (Panel::Connections, KeyCode::Enter) => {
+                if !self.fold_group(None) {
+                    self.connect_selected();
+                }
+            }
+            (Panel::Connections, KeyCode::Char(' ')) => {
+                self.fold_group(None);
+            }
+            (Panel::Connections, KeyCode::Right) => {
+                self.fold_group(Some(false));
+            }
+            // As in the schema tree: on a connection, Left goes to its group header.
+            (Panel::Connections, KeyCode::Left) => {
+                if !self.fold_group(Some(true))
+                    && let Some(i) = self.selected_connection()
+                    && let Some(g) = self.connections[i].group.as_deref()
+                {
+                    let rows = conn_rows(&self.connections, &self.collapsed);
+                    let header = rows.iter().position(|&r| r == ConnRow::Group(g));
+                    self.conn_list.select(header);
+                }
+            }
             (Panel::Connections, KeyCode::Char('d')) => self.disconnect(),
             (Panel::Connections, KeyCode::Char('a')) => self.form = Some(Form::new()),
             (Panel::Connections, KeyCode::Char('e')) => {
@@ -1458,38 +1527,62 @@ impl App {
         }
     }
 
-    /// Moves the selection `delta` display rows and onto the nearest connection row, past
-    /// group headers in the direction of travel (0: clamps and snaps down, then up).
+    /// Moves the selection `delta` display rows (group headers included), clamped. With
+    /// nothing selected it selects the first connection row, else the first row.
     fn conn_move(&mut self, delta: isize) {
-        let rows = conn_rows(&self.connections);
+        let rows = conn_rows(&self.connections, &self.collapsed);
         let Some(last) = rows.len().checked_sub(1) else {
             return;
         };
-        let target = (self.conn_list.selected().unwrap_or(0))
-            .saturating_add_signed(delta)
-            .min(last);
-        let is_conn = |r: &usize| matches!(rows[*r], ConnRow::Conn(_));
-        let (mut up, mut down) = ((0..=target).rev(), target..=last);
-        let found = if delta < 0 {
-            up.find(is_conn).or_else(|| down.find(is_conn))
-        } else {
-            down.find(is_conn).or_else(|| up.find(is_conn))
+        let row = match self.conn_list.selected() {
+            Some(s) => s.saturating_add_signed(delta).min(last),
+            None => rows
+                .iter()
+                .position(|r| matches!(r, ConnRow::Conn(_)))
+                .unwrap_or(0),
         };
-        self.conn_list.select(found);
+        self.conn_list.select(Some(row));
     }
 
     fn selected_connection(&self) -> Option<usize> {
-        match conn_rows(&self.connections).get(self.conn_list.selected()?) {
+        match conn_rows(&self.connections, &self.collapsed).get(self.conn_list.selected()?) {
             Some(&ConnRow::Conn(i)) => Some(i),
             _ => None,
         }
     }
 
+    /// Selects connection `i`, or its group header when the group is collapsed.
     fn select_connection(&mut self, i: usize) {
-        let row = conn_rows(&self.connections)
-            .iter()
-            .position(|&r| r == ConnRow::Conn(i));
+        let rows = conn_rows(&self.connections, &self.collapsed);
+        let header = self.connections[i].group.as_deref().map(ConnRow::Group);
+        let row = (rows.iter().position(|&r| r == ConnRow::Conn(i)))
+            .or_else(|| rows.iter().position(|&r| Some(r) == header));
         self.conn_list.select(row);
+    }
+
+    /// On a group header: collapses it (`Some(true)`), expands it (`Some(false)`) or
+    /// toggles it (`None`); the selection stays on the header. False if no header is
+    /// selected.
+    fn fold_group(&mut self, collapse: Option<bool>) -> bool {
+        let rows = conn_rows(&self.connections, &self.collapsed);
+        let Some(&ConnRow::Group(g)) = self.conn_list.selected().and_then(|s| rows.get(s)) else {
+            return false;
+        };
+        let g = g.to_string();
+        if collapse.unwrap_or(!self.collapsed.contains(&g)) {
+            self.collapsed.insert(g);
+        } else {
+            self.collapsed.remove(&g);
+        }
+        true
+    }
+
+    /// Forgets collapsed groups that no longer exist, so a new group of the same name
+    /// starts expanded.
+    fn prune_collapsed(&mut self) {
+        let connections = &self.connections;
+        self.collapsed
+            .retain(|g| connections.iter().any(|c| c.group.as_ref() == Some(g)));
     }
 
     /// Password from the env var, else the keyring (in the background), else the prompt.
@@ -1568,6 +1661,11 @@ impl App {
         }
         let old = f.editing.map(|i| self.connections[i].name.clone());
         self.connections = connections;
+        // The saved row must be visible.
+        if let Some(g) = &config.group {
+            self.collapsed.remove(g);
+        }
+        self.prune_collapsed();
         self.select_connection(index);
         self.status = Status::Info(format!("saved {}", config.name));
         let change = f.keyring_change();
@@ -1646,7 +1744,7 @@ impl App {
             a.index -= 1;
         }
         // Select the connection shown after it (else before it), at its index after the removal.
-        let rows = conn_rows(&self.connections);
+        let rows = conn_rows(&self.connections, &self.collapsed);
         let at = rows
             .iter()
             .position(|&r| r == ConnRow::Conn(i))
@@ -1659,9 +1757,13 @@ impl App {
                 ConnRow::Group(_) => None,
             });
         self.connections = connections;
+        self.prune_collapsed();
         self.conn_list.select(None);
         if let Some(j) = next {
             self.select_connection(j);
+        }
+        if self.conn_list.selected().is_none() {
+            self.conn_move(0); // e.g. only collapsed groups are left
         }
         self.status = Status::Info(format!("deleted {}", removed.name));
         let name = removed.name;
@@ -1815,8 +1917,11 @@ impl App {
                 Some(_) => self.confirm_delete = None,
                 None => {}
             }
-        } else if self.confirm_run.is_some() {
-            if let Some(b) = ui::button_at(&CONFIRM_BUTTONS, dx).filter(|_| dy == 2) {
+        } else if let Some(c) = &self.confirm_run {
+            // The typed variant has no buttons: a click inside does nothing.
+            if let Some(b) =
+                ui::button_at(&CONFIRM_BUTTONS, dx).filter(|_| dy == 2 && c.typed.is_none())
+            {
                 self.confirm_run_answer(b == 0);
             }
         } else if self.export.is_some() {
@@ -2010,12 +2115,18 @@ impl App {
         let mut toggled = false;
         match panel {
             Panel::Connections => {
-                if !matches!(conn_rows(&self.connections)[row], ConnRow::Conn(_)) {
-                    self.last_click = None;
-                    return; // a group header
-                }
+                let header = matches!(
+                    conn_rows(&self.connections, &self.collapsed)[row],
+                    ConnRow::Group(_)
+                );
                 self.conn_list.select(Some(row));
-                if repeat.is_some() {
+                if header {
+                    // A click toggles; the second click of a double-click does not undo it.
+                    if !repeat.is_some_and(|c| c.toggled) {
+                        self.fold_group(None);
+                    }
+                    toggled = true;
+                } else if repeat.is_some() {
                     self.connect_selected();
                     self.last_click = None;
                     return;
@@ -2155,6 +2266,7 @@ pub mod tests {
         Terminal,
         backend::TestBackend,
         crossterm::event::{KeyEvent, MouseEvent},
+        style::Color,
     };
     use std::collections::BTreeMap;
 
@@ -2625,6 +2737,146 @@ pub mod tests {
             app.handle(next(&mut rx).await);
             assert_eq!(grid(&app).rows[0][0].as_deref(), Some("delete from t"));
         }
+    }
+
+    /// `writable_app` with connection "a" in the group `prod`.
+    async fn prod_app(sql: &str) -> (App, mpsc::UnboundedReceiver<AppMsg>) {
+        let (mut app, rx) = writable_app(sql).await;
+        app.connections[0].group = Some("prod".into());
+        (app, rx)
+    }
+
+    #[tokio::test]
+    async fn production_destructive_needs_the_typed_name() {
+        let (mut app, mut rx) = prod_app("delete from t").await;
+        app.handle(key(KeyCode::F(8)));
+        assert!(app.unsafe_mode);
+        assert!(matches!(&app.status, Status::Info(s) if s.contains("production")));
+        // Asks in unsafe mode too; y is typed, not an answer.
+        app.handle(key(KeyCode::F(5)));
+        let typed = |app: &App| app.confirm_run.as_ref().and_then(|c| c.typed.clone());
+        assert_eq!(typed(&app).as_deref(), Some(""));
+        app.handle(key(KeyCode::Char('y')));
+        assert_eq!(typed(&app).as_deref(), Some("y"));
+        assert!(app.running.is_none());
+        // A wrong name and Enter cancels; nothing reaches the driver.
+        app.handle(key(KeyCode::Backspace));
+        text(&mut app, "b");
+        app.handle(key(KeyCode::Enter));
+        assert!(app.confirm_run.is_none() && app.running.is_none());
+        assert!(matches!(&app.status, Status::Info(s) if s.contains("not run")));
+        // A prefix is not enough either.
+        app.handle(key(KeyCode::F(5)));
+        text(&mut app, "aa");
+        app.handle(key(KeyCode::Backspace));
+        app.handle(key(KeyCode::Char('A')));
+        app.handle(key(KeyCode::Enter));
+        assert!(app.confirm_run.is_none() && app.running.is_none());
+        // Esc and Ctrl-C cancel even with the right name typed.
+        for cancel in [key(KeyCode::Esc), ctrl('c')] {
+            app.handle(key(KeyCode::F(5)));
+            text(&mut app, "a");
+            app.handle(cancel);
+            assert!(app.confirm_run.is_none() && app.running.is_none() && !app.quit);
+        }
+        // The exact name and Enter runs it.
+        app.handle(key(KeyCode::F(5)));
+        text(&mut app, "a");
+        app.handle(key(KeyCode::Enter));
+        assert!(app.confirm_run.is_none() && app.running.is_some());
+        app.handle(next(&mut rx).await);
+        assert_eq!(grid(&app).rows[0][0].as_deref(), Some("delete from t"));
+        assert_eq!(app.history.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn production_typed_dialog_mouse() {
+        let (mut app, _rx) = prod_app("drop table t").await;
+        app.handle(key(KeyCode::F(5)));
+        text(&mut app, "a"); // the right name: still, a click must not run it
+        draw(&mut app);
+        let inner = app
+            .modal_area
+            .unwrap()
+            .inner(ratatui::layout::Margin::new(1, 1));
+        for dy in 0..inner.height {
+            app.handle(click(inner.x + 2, inner.y + dy)); // where Yes would be on row 2
+        }
+        assert!(app.confirm_run.is_some() && app.running.is_none());
+        // The dialog shows what to type and no buttons.
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| ui::draw(f, &mut app)).unwrap();
+        let buf = term.backend().buffer();
+        let text: String = (0..30)
+            .map(|y| (0..100).map(|x| buf[(x, y)].symbol()).collect::<String>() + "\n")
+            .collect();
+        assert!(text.contains("type a to run: a▏"), "{text}");
+        assert!(!text.contains("Yes (y)"), "{text}");
+        // Paste goes into the name too.
+        app.handle(AppMsg::Input(Event::Paste("x".into())));
+        assert_eq!(
+            app.confirm_run.as_ref().unwrap().typed.as_deref(),
+            Some("ax")
+        );
+        // A click outside cancels.
+        app.handle(click(0, 0));
+        assert!(app.confirm_run.is_none() && app.running.is_none());
+    }
+
+    #[tokio::test]
+    async fn production_writes_ask_y_n_reads_do_not() {
+        for unsafe_mode in [false, true] {
+            let (mut app, mut rx) = prod_app("insert into t values (1)").await;
+            app.unsafe_mode = unsafe_mode;
+            app.handle(key(KeyCode::F(5)));
+            let c = app.confirm_run.as_ref().expect("dialog");
+            assert_eq!((c.why, c.typed.as_ref()), (PROD_WRITE, None));
+            // Enter cancels, y runs.
+            app.handle(key(KeyCode::Enter));
+            assert!(app.confirm_run.is_none() && app.running.is_none());
+            app.handle(key(KeyCode::F(5)));
+            app.handle(key(KeyCode::Char('y')));
+            assert!(app.confirm_run.is_none() && app.running.is_some());
+            app.handle(next(&mut rx).await);
+            // UPDATE with WHERE and CREATE ask too; SELECT runs at once.
+            for (sql, asks) in [
+                ("update t set a = 1 where b = 2", true),
+                ("create table x (a int)", true),
+                ("select * from t", false),
+            ] {
+                app.editor.select_all();
+                app.editor.cut();
+                app.editor.insert_str(sql);
+                app.handle(key(KeyCode::F(5)));
+                assert_eq!(app.confirm_run.is_some(), asks, "{sql}");
+                assert_eq!(app.running.is_some(), !asks, "{sql}");
+                app.handle(key(KeyCode::Esc));
+                if !asks {
+                    app.handle(next(&mut rx).await);
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn production_read_only_has_no_dialog() {
+        for sql in ["delete from t", "insert into t values (1)"] {
+            let (mut app, mut rx) = connected_app().await; // read-only
+            app.connections[0].group = Some("prod".into());
+            app.editor.insert_str(sql);
+            app.handle(key(KeyCode::F(5)));
+            // The driver gets it (the real ones reject it on the session and client side).
+            assert!(app.confirm_run.is_none() && app.running.is_some());
+            app.handle(next(&mut rx).await);
+        }
+    }
+
+    #[tokio::test]
+    async fn non_production_write_runs_without_dialog() {
+        let (mut app, _rx) = writable_app("insert into t values (1)").await;
+        app.connections[0].group = Some("preprod".into());
+        app.handle(key(KeyCode::F(5)));
+        assert!(app.confirm_run.is_none() && app.running.is_some());
     }
 
     #[tokio::test]
@@ -3313,8 +3565,9 @@ pub mod tests {
             ("e", Some("test")),
         ]);
         use ConnRow::*;
+        let none = BTreeSet::new();
         assert_eq!(
-            conn_rows(&c),
+            conn_rows(&c, &none),
             [
                 Conn(0),
                 Conn(3),
@@ -3325,38 +3578,124 @@ pub mod tests {
                 Conn(2)
             ]
         );
-        assert!(conn_rows(&[]).is_empty());
+        assert!(conn_rows(&[], &none).is_empty());
+        // A collapsed group keeps its header only; a stale name changes nothing.
+        let collapsed = BTreeSet::from(["test".to_string(), "gone".to_string()]);
+        assert_eq!(
+            conn_rows(&c, &collapsed),
+            [Conn(0), Conn(3), Group("test"), Group("prod"), Conn(2)]
+        );
     }
 
     #[test]
-    fn keys_skip_group_headers() {
+    fn keys_stop_on_group_headers_and_fold() {
         let (mut app, _rx) = grouped_app();
         let sel = |app: &mut App, k| {
             app.handle(key(k));
             (app.conn_list.selected(), app.selected_connection())
         };
         assert_eq!(app.conn_list.selected(), Some(1)); // first connection, under its header
-        assert_eq!(sel(&mut app, KeyCode::Up), (Some(1), Some(0))); // header at the top
+        assert_eq!(sel(&mut app, KeyCode::Up), (Some(0), None)); // header at the top
+        assert_eq!(sel(&mut app, KeyCode::Up), (Some(0), None));
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(1), Some(0)));
         assert_eq!(sel(&mut app, KeyCode::Down), (Some(2), Some(2)));
-        assert_eq!(sel(&mut app, KeyCode::Down), (Some(4), Some(1))); // header in the middle
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(3), None)); // header in the middle
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(4), Some(1)));
         assert_eq!(sel(&mut app, KeyCode::Down), (Some(4), Some(1))); // bottom
-        assert_eq!(sel(&mut app, KeyCode::Up), (Some(2), Some(2)));
+        // Left on a connection goes to its header; Left on the header collapses it.
+        assert_eq!(sel(&mut app, KeyCode::Left), (Some(3), None));
+        assert_eq!(sel(&mut app, KeyCode::Left), (Some(3), None));
+        assert!(app.collapsed.contains("test"));
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(3), None)); // nothing below
+        // Enter and Space toggle, Right expands, Left collapses; all stay on the header.
+        for (k, collapsed) in [
+            (KeyCode::Enter, false),
+            (KeyCode::Enter, true),
+            (KeyCode::Char(' '), false),
+            (KeyCode::Char(' '), true),
+            (KeyCode::Right, false),
+            (KeyCode::Right, false),
+            (KeyCode::Left, true),
+        ] {
+            assert_eq!(sel(&mut app, k), (Some(3), None), "{k:?}");
+            assert_eq!(app.collapsed.contains("test"), collapsed, "{k:?}");
+        }
+        assert!(app.connecting.is_none());
+        // Collapse prod from its header: rows prod, test.
+        app.conn_list.select(Some(0));
+        app.handle(key(KeyCode::Left));
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(1), None));
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(1), None));
+        assert_eq!(sel(&mut app, KeyCode::Right), (Some(1), None));
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(2), Some(1)));
+        assert_eq!(sel(&mut app, KeyCode::Up), (Some(1), None));
+        assert_eq!(sel(&mut app, KeyCode::Up), (Some(0), None));
     }
 
     #[test]
-    fn click_on_group_header_does_nothing() {
+    fn connection_keys_on_a_header_do_nothing() {
+        let (mut app, _rx) = grouped_app();
+        app.conn_list.select(Some(0)); // prod header
+        for k in [KeyCode::Char('e'), KeyCode::Char('x'), KeyCode::Char('d')] {
+            app.handle(key(k));
+        }
+        assert!(app.form.is_none() && app.confirm_delete.is_none());
+        assert!(app.connecting.is_none() && app.active.is_none());
+        assert_eq!(app.connections.len(), 3);
+        // Enter folds instead of connecting.
+        app.handle(key(KeyCode::Enter));
+        assert!(app.connecting.is_none() && app.password_prompt.is_none());
+        assert!(app.collapsed.contains("prod"));
+        // `a` still opens an empty form.
+        app.handle(key(KeyCode::Char('a')));
+        assert_eq!(app.form.as_ref().unwrap().editing, None);
+    }
+
+    #[test]
+    fn click_on_group_header_toggles() {
         // Rows from y=1: prod, p1, p2, test, t1.
         let (mut app, _rx) = grouped_app();
         draw(&mut app);
-        app.handle(click(5, 5));
-        assert_eq!(app.selected_connection(), Some(1));
-        app.handle(click(5, 4));
-        app.handle(click(5, 4));
-        assert_eq!(app.selected_connection(), Some(1));
-        assert!(app.connecting.is_none() && app.last_click.is_none());
+        app.handle(click(5, 3)); // p2
+        assert_eq!(app.selected_connection(), Some(2));
+        // A double-click on the header collapses once; the selection moves to it.
+        app.handle(click(5, 1));
+        app.handle(click(5, 1));
+        assert!(app.collapsed.contains("prod"));
+        assert_eq!(app.conn_list.selected(), Some(0));
+        assert!(app.connecting.is_none());
+        // Rows now: prod, test, t1. Another click expands.
+        app.last_click = None;
+        app.handle(click(5, 1));
+        assert!(app.collapsed.is_empty());
+        app.handle(click(5, 4)); // test header
+        assert!(app.collapsed.contains("test"));
+        assert_eq!(app.conn_list.selected(), Some(3));
+        app.handle(click(5, 2)); // p1
         app.handle(key(KeyCode::Char('e')));
-        assert_eq!(app.form.as_ref().unwrap().editing, Some(1));
-        assert_eq!(app.form.as_ref().unwrap().group, "test");
+        assert_eq!(app.form.as_ref().unwrap().editing, Some(0));
+    }
+
+    #[tokio::test]
+    async fn collapsed_header_text_count_and_dot() {
+        let (mut app, _rx) = grouped_app();
+        app.handle(AppMsg::Connected {
+            generation: app.generation,
+            index: 2,
+            result: Ok(Arc::new(FakeDriver::default())),
+        });
+        app.collapsed.insert("prod".into());
+        app.collapsed.insert("test".into());
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| ui::draw(f, &mut app)).unwrap();
+        let buf = term.backend().buffer();
+        let row = |y: u16| (1..20).map(|x| buf[(x, y)].symbol()).collect::<String>();
+        assert_eq!(row(1).trim_end(), "▸ prod (2) ●");
+        assert_eq!(row(2).trim_end(), "▸ test (1)");
+        assert_eq!(row(3).trim_end(), "");
+        assert_eq!(buf[(1, 1)].fg, Color::Red);
+        assert_eq!(buf[(12, 1)].fg, Color::Green);
+        assert_eq!(buf[(1, 2)].fg, Color::DarkGray);
     }
 
     #[test]
@@ -3366,15 +3705,26 @@ pub mod tests {
         term.draw(|f| ui::draw(f, &mut app)).unwrap();
         let buf = term.backend().buffer();
         let row = |y: u16| (1..20).map(|x| buf[(x, y)].symbol()).collect::<String>();
-        assert_eq!(row(1).trim_end(), "prod");
+        assert_eq!(row(1).trim_end(), "▾ prod");
         assert!(
             buf[(1, 1)]
                 .modifier
                 .contains(ratatui::style::Modifier::BOLD)
         );
         assert_eq!(row(2).trim_end(), "    p1 postgres ro");
-        assert_eq!(row(4).trim_end(), "test");
+        assert_eq!(row(4).trim_end(), "▾ test");
         assert_eq!(row(5).trim_end(), "    t1 postgres ro");
+        // prod is production: header and names red; kind, ro and other groups not.
+        for (x, y, color) in [
+            (1, 1, Color::Red),
+            (5, 2, Color::Red),
+            (8, 2, Color::DarkGray),
+            (17, 2, Color::Yellow),
+            (1, 4, Color::DarkGray),
+            (5, 5, Color::Reset),
+        ] {
+            assert_eq!(buf[(x, y)].fg, color, "({x}, {y})");
+        }
 
         // Longer than the panel (10 rows): back at the top, the header shows again.
         let names: Vec<String> = (0..12).map(|i| format!("c{i}")).collect();
@@ -3427,6 +3777,51 @@ pub mod tests {
         );
         let saved = config::load(&dir.join("connections.toml")).unwrap();
         assert_eq!(saved, app.connections);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn form_save_into_collapsed_group_expands_it() {
+        let dir = temp_dir("group-fold-save");
+        let (mut app, _rx) = grouped_app();
+        app.config_path = Some(dir.join("connections.toml"));
+        app.collapsed.insert("test".into());
+        app.collapsed.insert("old".into()); // stale: no such group
+        app.handle(key(KeyCode::Char('a')));
+        let f = app.form.as_mut().unwrap();
+        (f.name, f.user, f.group) = ("t2".into(), "u".into(), "test".into());
+        app.handle(key(KeyCode::Enter));
+        assert!(app.form.is_none());
+        assert!(app.collapsed.is_empty(), "{:?}", app.collapsed);
+        // Rows: prod, p1, p2, test, t1, t2.
+        assert_eq!(app.conn_list.selected(), Some(5));
+        assert_eq!(app.selected_connection(), Some(3));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn delete_last_of_collapsed_group_keeps_a_selection() {
+        let dir = temp_dir("group-fold-delete");
+        let (mut app, mut rx) = grouped_app();
+        app.config_path = Some(dir.join("connections.toml"));
+        // Both groups collapsed; t1 is the only one in test.
+        app.collapsed.insert("prod".into());
+        app.collapsed.insert("test".into());
+        app.conn_list.select(Some(1)); // test header
+        app.delete_connection(1);
+        keyring_done(&mut app, &mut rx).await;
+        assert_eq!(
+            conn_rows(&app.connections, &app.collapsed),
+            [ConnRow::Group("prod")]
+        );
+        assert_eq!(app.conn_list.selected(), Some(0));
+        assert_eq!(app.collapsed, BTreeSet::from(["prod".to_string()]));
+        // A new "test" group starts expanded.
+        app.connections.push(ConnectionConfig {
+            group: Some("test".into()),
+            ..conn("t9")
+        });
+        assert_eq!(conn_rows(&app.connections, &app.collapsed).len(), 3);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

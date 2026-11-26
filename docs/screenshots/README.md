@@ -15,7 +15,7 @@ emulator.
 
 | Image | Shows |
 |-------|-------|
-| `01-connections` | Connection list in groups (`docker-pg` under `local`, `docker-mysql-ro` under `test`), nothing connected; `docker-mysql-ro` has the `ro` marker |
+| `01-connections` | Connection list in groups (`docker-pg` under `local`, `docker-mysql-ro` under `test`, `docker-pg-prod` in red under `prod`: the same Postgres again, writable), nothing connected; `docker-mysql-ro` has the `ro` marker |
 | `02-password-prompt` | Masked password prompt for `docker-pg`; the status bar has the "keyring unavailable" note (no Secret Service in the container) |
 | `03-schema-tree` | Postgres schema `shop` and table `orders` expanded by mouse clicks: columns with types and PK, indexes, foreign key, the view |
 | `04-query-results` | Multi-line JOIN, 3 result rows with NULL cells, a cell selected by a mouse click, row count and time in the footer |
@@ -32,6 +32,8 @@ emulator.
 | `15-help` | Help popup (`?`) |
 | `16-confirm-destructive` | `delete from shop.notes` (no WHERE) on the normal Postgres connection asks first; the script answers n and checks the row from `07` is still there |
 | `17-unsafe-mode` | F8 turned unsafe mode on: red `UNSAFE` in the status bar, and `delete from shop.notes` (no WHERE) ran with no confirmation, removing only a throwaway row the script inserted just before; then F8 back to safe mode |
+| `18-prod-confirm` | `delete from shop.notes` on `docker-pg-prod`: red `PROD` in the status bar and the dialog that wants the connection name typed, partly typed. Before the shot the script inserts a throwaway row (the INSERT asks y/n), types a wrong name and checks the delete did not run, and checks the dialog still comes in unsafe mode; after it, Esc, then it deletes the throwaway row (y/n) and checks `shop.notes` is empty |
+| `19-groups-collapsed` | Groups `local` and `test` folded by mouse clicks: `▸ local (1)`, `▸ test (1)` with the connected dot of the hidden `docker-mysql-ro`; then unfolded with Right |
 
 ## LSP completion video
 

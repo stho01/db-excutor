@@ -73,6 +73,19 @@ pub struct ConnectionConfig {
     pub group: Option<String>,
 }
 
+impl ConnectionConfig {
+    /// In the group `prod` or `production` (trimmed, any case): drawn red, and writes on it
+    /// always ask before they run.
+    pub fn is_production(&self) -> bool {
+        self.group.as_deref().is_some_and(|g| {
+            matches!(
+                g.trim().to_ascii_lowercase().as_str(),
+                "prod" | "production"
+            )
+        })
+    }
+}
+
 #[derive(Default, Serialize, Deserialize)]
 struct File {
     #[serde(default, rename = "connection")]
@@ -183,6 +196,27 @@ mod tests {
         assert_eq!(c.tls, TlsMode::Prefer);
         assert_eq!(c.database, None);
         assert_eq!(c.group, None);
+    }
+
+    #[test]
+    fn production_group() {
+        let file: File =
+            toml::from_str("[[connection]]\nname='x'\nkind='mysql'\nhost='h'\nport=1\nuser='u'\n")
+                .unwrap();
+        let mut c = file.connections[0].clone();
+        assert!(!c.is_production());
+        for (g, prod) in [
+            ("prod", true),
+            ("PROD", true),
+            (" production ", true),
+            ("Production", true),
+            ("preprod", false),
+            ("prod2", false),
+            ("test", false),
+        ] {
+            c.group = Some(g.into());
+            assert_eq!(c.is_production(), prod, "{g}");
+        }
     }
 
     #[test]

@@ -43,7 +43,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
         return;
     }
 
-    let rows = conn_rows(&app.connections);
+    let rows = conn_rows(&app.connections, &app.collapsed);
     // Scrolling up onto a group's first connection shows its header too.
     if let Some(s) = app.conn_list.selected()
         && s > 0
@@ -55,7 +55,23 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
     let active = app.active.as_ref().map(|a| a.index);
     let items = rows.iter().map(|&row| {
         let i = match row {
-            ConnRow::Group(g) => return Line::from(g.to_string()).dark_gray().bold(),
+            ConnRow::Group(g) => {
+                let members: Vec<usize> = (0..app.connections.len())
+                    .filter(|&i| app.connections[i].group.as_deref() == Some(g))
+                    .collect();
+                let prod = app.connections[members[0]].is_production();
+                let line = if app.collapsed.contains(g) {
+                    let mut spans = vec![Span::raw(format!("▸ {g} ({})", members.len()))];
+                    // The open connection is hidden: show its dot on the header.
+                    if active.is_some_and(|a| members.contains(&a)) {
+                        spans.push(" ●".green());
+                    }
+                    Line::from(spans)
+                } else {
+                    Line::from(format!("▾ {g}"))
+                };
+                return if prod { line.red() } else { line.dark_gray() }.bold();
+            }
             ConnRow::Conn(i) => i,
         };
         let c = &app.connections[i];
@@ -70,7 +86,11 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
         let mut spans = vec![
             Span::raw(indent),
             mark,
-            Span::raw(c.name.clone()),
+            if c.is_production() {
+                c.name.clone().red()
+            } else {
+                c.name.clone().into()
+            },
             format!(" {:?}", c.kind).to_lowercase().dark_gray(),
         ];
         if c.read_only {

@@ -74,8 +74,10 @@ group = "prod"
 
 `group` (the Group field in the form) sorts the Connections panel into groups such as
 `prod`, `test` or `local`: connections without a group come first, then each group under its
-name, in the order its first connection appears in the file. It is only for display; it
-changes nothing about how a connection works.
+name, in the order its first connection appears in the file. A group header folds and
+unfolds (Enter, Space, Right/Left or a click); folding lasts for the session only. The group
+`prod` or `production` (any case) is special: it is drawn red, and writable connections in
+it get extra confirmations (see Production below). Any other group is only for display.
 
 ## Files
 
@@ -119,6 +121,14 @@ boundary. It has two layers:
 Neither layer replaces permissions. For real protection, connect with a database user that has
 no write privileges.
 
+## Production
+
+While connected to a connection in the group `prod` or `production`, the status bar shows a red
+`PROD`. On a writable production connection unsafe mode (F8) has no effect: a destructive
+statement asks you to type the connection name and press Enter (anything else cancels), and
+any other statement that is not read-only (INSERT, UPDATE with WHERE, CREATE, ...) asks y/n.
+Read-only production connections work like any read-only connection.
+
 ## TLS
 
 The `tls` setting follows libpq semantics:
@@ -146,7 +156,7 @@ The status bar shows the keys for the focused panel. `?` opens the full list.
 | `1` `2` `3` `4` | Focus Connections, Schema, Editor, Results (not while the editor has focus) |
 | Tab / Shift-Tab | Next / previous panel (not in the editor) |
 | F2 | Query history (any panel) |
-| F8 | Toggle safe / unsafe mode (any panel, not while a popup is open). Unsafe mode runs destructive statements without asking and shows a red `UNSAFE` in the status bar. It lasts only until the app exits: every start is in safe mode. Read-only connections still reject writes in both modes |
+| F8 | Toggle safe / unsafe mode (any panel, not while a popup is open). Unsafe mode runs destructive statements without asking and shows a red `UNSAFE` in the status bar; not on production connections, which always ask. It lasts only until the app exits: every start is in safe mode. Read-only connections still reject writes in both modes |
 | `?` | Toggle help (not in the editor); Esc closes it |
 | `q` | Quit (not in the editor) |
 | Ctrl-C | Cancel the running query; otherwise close the topmost popup; otherwise quit (not in the editor) |
@@ -156,8 +166,10 @@ The status bar shows the keys for the focused panel. `?` opens the full list.
 
 | Key | Action |
 |-----|--------|
-| Up / Down, `k` / `j` | Move |
-| Enter | Connect |
+| Up / Down, `k` / `j` | Move (group headers included) |
+| Enter | Connect; on a group header fold / unfold it |
+| Space | On a group header: fold / unfold |
+| Right / Left | On a group header: unfold / fold. Left on a grouped connection goes to its header |
 | `d` | Disconnect |
 | `a` / `e` / `x` | Add / edit / delete (delete asks for confirmation) |
 
@@ -181,7 +193,7 @@ Plain keys are typed, so the global keys above do not apply. Tab indents.
 | Key | Action |
 |-----|--------|
 | F5, Ctrl-R, Ctrl-Enter | Run the selection, or the statement under the cursor |
-| y / n | On a writable connection, DROP, TRUNCATE, ALTER and DELETE or UPDATE without WHERE ask first (not in unsafe mode, F8): y runs; n, Esc, Enter or Ctrl-C cancel |
+| y / n | On a writable connection, DROP, TRUNCATE, ALTER and DELETE or UPDATE without WHERE ask first (not in unsafe mode, F8): y runs; n, Esc, Enter or Ctrl-C cancel. On a writable production connection: see Production |
 | Shift-arrows | Select |
 | Ctrl-Space, Ctrl-N | Open completion (it also opens while you type) |
 | Up / Down, Ctrl-P / Ctrl-N, PgUp / PgDn | Choose a completion |
@@ -210,6 +222,7 @@ Ctrl-X cut, Ctrl-Y paste). Ctrl-R is bound to run, so redo is not available.
 |--------|--------|
 | Click a panel | Focus it |
 | Click a connection, click it again | Select it, then connect |
+| Click a group header | Fold / unfold it |
 | Click a schema row; click the selected row or its arrow | Select it; expand or collapse |
 | Click in the editor | Place the cursor |
 | Click a result cell | Select it |

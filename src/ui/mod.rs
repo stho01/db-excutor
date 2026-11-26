@@ -27,7 +27,7 @@ fn status_hints(app: &App) -> &'static str {
             "Enter: view cell · y/Y: copy cell/row · e: export CSV · F2: history · ?: help"
         }
         Panel::Connections => {
-            "Enter: connect · a/e/x: add/edit/delete · d: disconnect · F2: history · ?: help"
+            "Enter: connect/fold group · a/e/x: add/edit/delete · d: disconnect · F2: history · ?: help"
         }
         Panel::Schema => {
             "Enter: open · r: reload · s: select rows · F2: history · ?: help · q: quit"
@@ -44,8 +44,8 @@ const HELP: &[&str] = &[
     "? / Esc      toggle / close this help",
     "q Ctrl-C     quit (not in editor) · Ctrl-C closes popups",
     "Ctrl-Q       quit from anywhere",
-    "",
     "Connections: Enter connect · d disconnect",
+    "group row: Enter Space Right/Left  open / close",
     "a / e / x    add / edit / delete",
     "  form: Tab/Up/Down field · Space toggle",
     "  Enter save · Ctrl-T test · Esc cancel",
@@ -304,21 +304,29 @@ pub fn error_needs_popup(error: &str, width: u16) -> bool {
 }
 
 const UNSAFE: &str = " UNSAFE ";
+const PROD: &str = " PROD ";
 
 fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
-    // Unsafe mode: a marker on the left that nothing else in the bar replaces.
-    let area = if app.unsafe_mode {
-        let [marker, rest] =
-            Layout::horizontal([Constraint::Length(UNSAFE.len() as u16), Constraint::Min(0)])
+    // Connected to production, unsafe mode: markers on the left that nothing else in the
+    // bar replaces.
+    let prod = app
+        .active
+        .as_ref()
+        .is_some_and(|a| app.connections[a.index].is_production());
+    let mut area = area;
+    for marker in [(prod, PROD), (app.unsafe_mode, UNSAFE)]
+        .into_iter()
+        .filter_map(|(on, m)| on.then_some(m))
+    {
+        let [left, rest] =
+            Layout::horizontal([Constraint::Length(marker.len() as u16), Constraint::Min(0)])
                 .areas(area);
         frame.render_widget(
-            Span::styled(UNSAFE, Style::new().white().on_red().bold()),
-            marker,
+            Span::styled(marker, Style::new().white().on_red().bold()),
+            left,
         );
-        rest
-    } else {
-        area
-    };
+        area = rest;
+    }
     app.status_width = area.width;
     let msg = match &app.status {
         Status::Error(e) => {
@@ -570,6 +578,51 @@ mod tests {
                     assert!(bar.contains("boom") || bar.contains("not connected"));
                     assert_eq!(app.status_width, width - UNSAFE.len() as u16);
                 }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn production_marker_and_red_rows() {
+        let (mut app, _rx) = connected_app().await; // connected to "a"
+        app.connections[0].group = Some("PROD".into());
+        let long = "e".repeat(200);
+        for width in [80u16, 120] {
+            for (unsafe_mode, status) in [
+                (false, Status::None),
+                (true, Status::None),
+                (true, Status::Error("boom".into())),
+                (true, Status::Error(long.clone())),
+            ] {
+                app.unsafe_mode = unsafe_mode;
+                app.status = status;
+                let mut term = Terminal::new(TestBackend::new(width, 24)).unwrap();
+                term.draw(|f| draw(f, &mut app)).unwrap();
+                let buf = term.backend().buffer();
+                let bar: String = (0..width).map(|x| buf[(x, 23)].symbol()).collect();
+                let markers = if unsafe_mode {
+                    format!("{PROD}{UNSAFE}")
+                } else {
+                    PROD.to_string()
+                };
+                assert!(bar.starts_with(&markers), "{bar}");
+                assert_eq!(buf[(1, 23)].bg, Color::Red);
+                assert_eq!(app.status_width, width - markers.len() as u16);
+                // A long error does not fit: it goes to the popup.
+                if let Status::Error(e) = &app.status {
+                    assert_eq!(error_needs_popup(e, app.status_width), e.len() > 10);
+                } else {
+                    assert!(bar.contains("a (postgres, read-only)"), "{bar}");
+                }
+                // Header "▾ PROD" and the name "a" red, "b" (no group) not.
+                let row = |y: u16| (1..12).map(|x| buf[(x, y)].symbol()).collect::<String>();
+                assert_eq!(row(1).trim_end(), "  b postgre");
+                assert_eq!(row(2).trim_end(), "▾ PROD");
+                assert_eq!(row(3).trim_end(), "  ● a postg");
+                assert_eq!(buf[(1, 2)].fg, Color::Red);
+                assert_eq!(buf[(5, 3)].fg, Color::Red);
+                assert_eq!(buf[(3, 3)].fg, Color::Green);
+                assert_ne!(buf[(3, 1)].fg, Color::Red);
             }
         }
     }

@@ -101,7 +101,8 @@
 <path d="M1074 21.5H1078.5M1078.5 21.5H1083" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 21.5V31M1083 21.5H1087.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 31V40.5M16.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="21" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
+<text x="21" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">▾</text>
+<text x="39" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
 <path d="M331.5 31V40.5M331.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 31V40.5M340.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="354" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">Type</text>
@@ -127,7 +128,8 @@
 <path d="M340.5 50V59.5M340.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 50V59.5M1087.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 69V78.5M16.5 78.5V88" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="21" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">test</text>
+<text x="21" y="83" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">▾</text>
+<text x="39" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">test</text>
 <path d="M331.5 69V78.5M331.5 78.5V88" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 69V78.5M340.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 69V78.5M1087.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -139,10 +141,14 @@
 <path d="M340.5 88V97.5M340.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 88V97.5M1087.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 107V116.5M16.5 116.5V126" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#e05561" font-weight="bold">▾</text>
+<text x="39" y="121" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#e05561" font-weight="bold">prod</text>
 <path d="M331.5 107V116.5M331.5 116.5V126" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 107V116.5M340.5 116.5V126" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 107V116.5M1087.5 116.5V126" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 126V135.5M16.5 135.5V145" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="57" y="140" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#e05561">docker-pg-prod</text>
+<text x="192" y="140" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">postgres</text>
 <path d="M331.5 126V135.5M331.5 135.5V145" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 126V135.5M340.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 126V135.5M1087.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -605,17 +611,18 @@
 <text x="57" y="653" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">connected</text>
 <text x="147" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
 <text x="165" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">Enter:</text>
-<text x="228" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">connect</text>
-<text x="300" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="318" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">a/e/x:</text>
-<text x="381" y="653" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#767676">add/edit/delete</text>
-<text x="525" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="543" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">d:</text>
-<text x="570" y="653" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#767676">disconnect</text>
-<text x="669" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="687" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">F2:</text>
-<text x="723" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">history</text>
-<text x="795" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="813" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">?:</text>
-<text x="840" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">help</text>
+<text x="228" y="653" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#767676">connect/fold</text>
+<text x="345" y="653" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676">group</text>
+<text x="399" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="417" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">a/e/x:</text>
+<text x="480" y="653" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#767676">add/edit/delete</text>
+<text x="624" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="642" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">d:</text>
+<text x="669" y="653" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#767676">disconnect</text>
+<text x="768" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="786" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">F2:</text>
+<text x="822" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">history</text>
+<text x="894" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="912" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">?:</text>
+<text x="939" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">help</text>
 </g></svg>

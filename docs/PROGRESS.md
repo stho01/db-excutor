@@ -102,3 +102,11 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   tests; all 17 scenes from the real binary. Not built: several tags per connection, collapsing
   a group, per-group colour or extra protection for a `prod` group. The LSP video predates this
   and shows the ungrouped list.
+- 2026-11-26: Production group and group folding. A group named `prod`/`production` is red and
+  shows a `PROD` status marker; on a writable production connection a destructive statement
+  needs the connection name typed and any other write asks y/n, in unsafe mode too. Group
+  headers are now selectable and fold/unfold (Enter, Space, Left/Right, click); folded state is
+  per session. Checks run by orchestrator: fmt, clippy, 129 unit tests, 9 ignored/integration
+  tests; all 19 scenes from the real binary. Gaps: writes hidden in a statement the read-only
+  check accepts (data-modifying CTE with WHERE, functions that write) run without a dialog;
+  only the exact group names count; client-side only.

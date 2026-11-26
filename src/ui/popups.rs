@@ -12,8 +12,8 @@ use ratatui::{
 
 use super::{buttons, popup};
 use crate::app::{
-    App, CONFIRM_BUTTONS, ConfirmRun, EXPORT_BUTTONS, ExportPrompt, HistoryPopup, PROMPT_BUTTONS,
-    PasswordPrompt, password_env,
+    App, CONFIRM_BUTTONS, ConfirmRun, EXPORT_BUTTONS, ExportPrompt, HistoryPopup, PROD_WRITE,
+    PROMPT_BUTTONS, PasswordPrompt, password_env,
 };
 use crate::form::{self, Field, Form};
 
@@ -112,7 +112,8 @@ pub fn confirm_delete(frame: &mut Frame, area: Rect, name: &str) -> Rect {
     r
 }
 
-/// Lines: reason, the statement on one line (clipped), buttons (row 2), keys.
+/// Lines: reason, the statement on one line (clipped), buttons (row 2), keys. Typed
+/// variant: no buttons, the name to type and the input instead.
 pub fn confirm_run(frame: &mut Frame, area: Rect, c: &ConfirmRun) -> Rect {
     let r = popup(frame, area, area.width.saturating_sub(4).min(80), 6);
     let w = r.width.saturating_sub(2) as usize;
@@ -120,14 +121,36 @@ pub fn confirm_run(frame: &mut Frame, area: Rect, c: &ConfirmRun) -> Rect {
     if sql.chars().count() > w {
         sql = sql.chars().take(w.saturating_sub(1)).collect::<String>() + "…";
     }
-    let lines = vec![
-        Line::from(format!("{} on {}. Run it?", c.why, c.connection)),
-        Line::from(sql).yellow(),
-        buttons(&CONFIRM_BUTTONS),
-        Line::from("y: run · n Esc Enter: cancel").dark_gray(),
-    ];
+    let (title, lines) = match &c.typed {
+        Some(t) => (
+            "Destructive statement on production",
+            vec![
+                Line::from(format!("{} on {}.", c.why, c.connection)),
+                Line::from(sql).yellow(),
+                Line::from(vec![
+                    Span::raw("type "),
+                    Span::raw(c.connection.clone()).bold(),
+                    Span::raw(format!(" to run: {t}▏")),
+                ]),
+                Line::from("Enter: run if the name matches · Esc: cancel").dark_gray(),
+            ],
+        ),
+        None => (
+            if c.why == PROD_WRITE {
+                "Write on production"
+            } else {
+                "Destructive statement"
+            },
+            vec![
+                Line::from(format!("{} on {}. Run it?", c.why, c.connection)),
+                Line::from(sql).yellow(),
+                buttons(&CONFIRM_BUTTONS),
+                Line::from("y: run · n Esc Enter: cancel").dark_gray(),
+            ],
+        ),
+    };
     frame.render_widget(
-        Paragraph::new(lines).block(Block::bordered().title("Destructive statement").red()),
+        Paragraph::new(lines).block(Block::bordered().title(title).red()),
         r,
     );
     r

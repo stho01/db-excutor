@@ -6,7 +6,7 @@ source "$(dirname "$0")/lib.sh"  # builds, config, helpers
 
 # docker-pg has no env password on purpose: its connect shows the prompt.
 $T new-session -d -s s -x $COLS -y $ROWS \
-  "env DBXCTR_PASSWORD_DOCKER_MYSQL_RO=test $BIN; echo EXITED \$?; sleep 600"
+  "env DBXCTR_PASSWORD_DOCKER_MYSQL_RO=test DBXCTR_PASSWORD_DOCKER_PG_PROD=test $BIN; echo EXITED \$?; sleep 600"
 $T set -g status off
 
 # 01 connection list
@@ -165,7 +165,7 @@ gone "insert into shop.notes"
 
 # 09 read-only MySQL: tree and a SELECT
 leave_editor
-keys 1 Down Enter
+keys 1 Down Down Enter  # past the "test" group header
 wait_for '● docker-mysql-ro'
 keys 2
 wait_for '▸ shop'
@@ -204,6 +204,79 @@ wait_for 'Group +staging'
 shot 14-add-connection
 keys Escape
 gone 'Ctrl-T: test'
+
+# 19 collapse the groups local and test with mouse clicks; the open docker-mysql-ro is
+# hidden, so its dot is on the test header. Then expand both with the keyboard.
+read -r x y < <(pos '▾ local'); click "$x" "$y"
+wait_for '▸ local \(1\)'
+read -r x y < <(pos '▾ test'); click "$x" "$y"
+wait_for '▸ test \(1\) ●'
+gone 'docker-mysql-ro mysql'
+wait_for 'docker-pg-prod'
+shot 19-groups-collapsed
+keys Right  # the selection is on the test header
+wait_for 'docker-mysql-ro mysql ro'
+keys Up Right
+wait_for '▾ local'
+wait_for '  docker-pg postgres'
+
+# 18 production: DELETE without WHERE needs the connection name typed. A throwaway row
+# first (an INSERT on production asks y/n), so a wrongly run delete would show.
+keys -N 5 Down
+keys Enter
+wait_for '● docker-pg-prod'
+wait_for ' PROD  connected to docker-pg-prod'
+keys 3
+clear_editor
+paste "insert into shop.notes (body) values ('prod-scene');"
+keys F5
+wait_for 'Write on production'
+keys y
+wait_for '1 row affected'
+clear_editor
+typ 'delete from shop.notes'
+keys F5
+wait_for 'Destructive statement on production'
+wait_for 'type docker-pg-prod to run'
+typ 'docker-pg'
+keys Enter
+gone 'Destructive statement on production'
+wait_for 'statement not run'
+# Unsafe mode has no effect on production: the dialog still comes.
+keys F8
+wait_for ' PROD  UNSAFE  unsafe mode: no effect on production'
+keys F5
+wait_for 'Destructive statement on production'
+keys Escape
+gone 'Destructive statement on production'
+keys F8
+gone 'UNSAFE'
+keys F5
+wait_for 'Destructive statement on production'
+typ 'docker-pg-p'
+wait_for 'to run: docker-pg-p▏'
+shot 18-prod-confirm
+keys Escape
+gone 'Destructive statement on production'
+clear_editor
+paste "select count(*) as prod_kept from shop.notes;"
+keys F5
+wait_for 'prod_kept│'
+read -r x y < <(pos 'prod_kept│' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│1 +│' || { echo 'production delete ran' >&2; exit 1; }
+clear_editor
+paste "delete from shop.notes where body = 'prod-scene';"
+keys F5
+wait_for 'Write on production'
+keys y
+wait_for '1 row affected'
+clear_editor
+paste "select count(*) as prod_clean from shop.notes;"
+keys F5
+wait_for 'prod_clean│'
+read -r x y < <(pos 'prod_clean│' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│0 +│' || { echo 'notes not empty' >&2; exit 1; }
+leave_editor
 
 # 15 help
 keys '?'

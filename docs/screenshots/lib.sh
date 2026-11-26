@@ -30,6 +30,16 @@ user = "test"
 database = "shop"
 read_only = true
 group = "test"
+
+# The same Postgres again, as a writable production connection (red, extra confirmations).
+[[connection]]
+name = "docker-pg-prod"
+kind = "postgres"
+host = "postgres"
+port = 5432
+user = "test"
+database = "test"
+group = "prod"
 EOF
 
 T="tmux -f /dev/null -L shots"
