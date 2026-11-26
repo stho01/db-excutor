@@ -83,4 +83,5 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   the popup now shows sqls's `detail` text. Found: sqls gives nothing after an alias of a
   schema-qualified table or a CTE (built-in engine covers the first); sqls items equal to
   built-in ones are dropped by the merge; if sqls cannot reach the database the status bar
-  still says `sqls` while it returns nothing (not fixed).
+  still said `sqls` while it returned nothing (fixed 2026-11-26: sqls start now fails on the
+  error message sqls sends before its `initialize` answer).

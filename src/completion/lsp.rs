@@ -95,10 +95,12 @@ fn message(id: Option<u64>, method: &str, params: Value) -> Value {
 type Pending = Arc<Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>>;
 
 /// JSON-RPC over a byte stream. Server requests get a `null` result so the server never
-/// waits on us; server notifications are dropped.
+/// waits on us; server notifications are dropped, except the first error message.
 pub struct Client {
     out: mpsc::UnboundedSender<Vec<u8>>,
     pending: Pending,
+    /// First `window/showMessage` of type error.
+    error: Arc<Mutex<Option<String>>>,
     next_id: AtomicU64,
     closed: Arc<AtomicBool>,
 }
@@ -119,6 +121,8 @@ impl Client {
         let pending = Pending::default();
         let closed = Arc::new(AtomicBool::new(false));
         let (p, c, reply) = (pending.clone(), closed.clone(), out.clone());
+        let error = Arc::new(Mutex::new(None));
+        let first_error = error.clone();
         tokio::spawn(async move {
             let mut r = BufReader::new(r);
             while let Ok(Some(msg)) = read_message(&mut r).await {
@@ -137,6 +141,13 @@ impl Client {
                             let _ = tx.send(r);
                         }
                     }
+                    (None, Some(m)) if m == "window/showMessage" && msg["params"]["type"] == 1 => {
+                        let text = msg["params"]["message"].as_str().unwrap_or("error");
+                        first_error
+                            .lock()
+                            .unwrap()
+                            .get_or_insert_with(|| text.into());
+                    }
                     _ => {}
                 }
             }
@@ -146,6 +157,7 @@ impl Client {
         Client {
             out,
             pending,
+            error,
             next_id: AtomicU64::new(1),
             closed,
         }
@@ -220,29 +232,39 @@ impl Sqls {
         let (stdout, stdin) = (child.stdout.take().unwrap(), child.stdin.take().unwrap());
         let sqls = Sqls::over(stdout, stdin);
         *sqls.child.lock().await = Some(child);
+        sqls.init(config, password).await?;
+        Ok(sqls)
+    }
+
+    /// `initialize` with the connection, then opens the document. Fails when the server
+    /// says it cannot reach the database: sqls still answers `initialize` then, and would
+    /// return empty completions from there on.
+    async fn init(&self, config: &ConnectionConfig, password: &str) -> Result<()> {
+        // The server's error text could echo its DSN.
+        let masked = |e: String| match password.is_empty() {
+            true => anyhow!(e),
+            false => anyhow!(e.replace(password, "***")),
+        };
         let params = json!({
             "processId": std::process::id(),
             "rootUri": null,
             "capabilities": {},
             "initializationOptions": { "connectionConfig": connection_config(config, password) },
         });
-        sqls.client
+        self.client
             .request("initialize", params, INIT_TIMEOUT)
             .await
-            .map_err(|e| {
-                // The server's error text could echo its DSN.
-                let e = format!("{e:#}");
-                match password.is_empty() {
-                    true => anyhow!(e),
-                    false => anyhow!(e.replace(password, "***")),
-                }
-            })?;
-        sqls.client.notify("initialized", json!({}));
-        sqls.client.notify(
+            .map_err(|e| masked(format!("{e:#}")))?;
+        // sqls sends its connection error before the `initialize` answer.
+        if let Some(e) = self.client.error.lock().unwrap().take() {
+            return Err(masked(e));
+        }
+        self.client.notify("initialized", json!({}));
+        self.client.notify(
             "textDocument/didOpen",
             json!({ "textDocument": { "uri": URI, "languageId": "sql", "version": 1, "text": "" } }),
         );
-        Ok(sqls)
+        Ok(())
     }
 
     pub fn is_closed(&self) -> bool {
@@ -557,6 +579,39 @@ mod tests {
         assert_eq!(two.await.unwrap(), "two");
         assert_eq!(one.await.unwrap_err().to_string(), "one: bad");
         server.await.unwrap();
+    }
+
+    /// What real sqls does when it cannot reach the database: an error message, then a
+    /// normal `initialize` answer.
+    #[tokio::test]
+    async fn init_fails_on_connection_error_message() {
+        let (client_end, server_end) = duplex(4096);
+        let (cr, cw) = split(client_end);
+        let sqls = Sqls::over(cr, cw);
+        let (sr, mut sw) = split(server_end);
+        tokio::spawn(async move {
+            let mut r = BufReader::new(sr);
+            let init = read_message(&mut r).await.unwrap().unwrap();
+            for m in [
+                json!({ "method": "window/showMessage",
+                    "params": { "type": 1, "message": "failed to connect with s3cret" } }),
+                json!({ "id": init["id"], "result": { "capabilities": {} } }),
+            ] {
+                sw.write_all(&frame(&m)).await.unwrap();
+            }
+        });
+        let c = ConnectionConfig {
+            name: "n".into(),
+            kind: DbKind::Postgres,
+            host: "h".into(),
+            port: 1,
+            user: "u".into(),
+            database: None,
+            read_only: false,
+            tls: TlsMode::Prefer,
+        };
+        let e = sqls.init(&c, "s3cret").await.unwrap_err().to_string();
+        assert_eq!(e, "failed to connect with ***");
     }
 
     #[tokio::test]
