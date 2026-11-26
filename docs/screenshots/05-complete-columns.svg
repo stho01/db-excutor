@@ -162,7 +162,9 @@
 <text x="606" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">c</text>
 <text x="624" y="121" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">where</text>
 <text x="678" y="121" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">c.</text>
-<rect x="696" y="107" width="9" height="19" fill="#d4d4d4"/>
+<rect x="696" y="107" width="9" height="19" fill="#767676"/>
+<text x="696" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">e</text>
+<text x="705" y="121" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">mail</text>
 <path d="M1087.5 107V116.5M1087.5 116.5V126" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 126V135.5M16.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="57" y="140" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#e05561">docker-pg-prod</text>

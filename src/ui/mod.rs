@@ -181,16 +181,30 @@ fn draw_editor(frame: &mut Frame, area: Rect, app: &mut App) {
 }
 
 /// Completion list under the start of the typed word, above it if there is no room below.
+/// The selected item's ghost text is drawn dim from the cursor cell, clipped to the editor;
+/// the list never covers the cursor row.
 fn draw_completion(frame: &mut Frame, editor: Rect, app: &mut App) {
     let back = app.cursor_offset();
     let (top, left) = app.editor.scroll_offset();
     let sc = app.editor.screen_cursor();
+    let ghost = app.completion_ghost();
     let Some(p) = &mut app.completion else {
         return;
     };
     let back = back.saturating_sub(p.start) as u16;
-    let x = (editor.x + (sc.col as u16).saturating_sub(left)).saturating_sub(back);
+    let cursor_x = editor.x + (sc.col as u16).saturating_sub(left);
+    let x = cursor_x.saturating_sub(back);
     let y = editor.y + (sc.row as u16).saturating_sub(top);
+    if let Some(g) = ghost
+        && cursor_x < editor.right()
+        && y < editor.bottom()
+    {
+        // Patches the style: the cursor cell keeps its REVERSED, so the cursor stays visible.
+        let max = (editor.right() - cursor_x) as usize;
+        frame
+            .buffer_mut()
+            .set_stringn(cursor_x, y, g, max, Style::new().fg(Color::DarkGray));
+    }
     let label_w = p
         .items
         .iter()

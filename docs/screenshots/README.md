@@ -19,8 +19,8 @@ emulator.
 | `02-password-prompt` | Masked password prompt for `docker-pg`; the status bar has the "keyring unavailable" note (no Secret Service in the container) |
 | `03-schema-tree` | Postgres schema `shop` and table `orders` expanded by mouse clicks: columns with types and PK, indexes, foreign key, the view |
 | `04-query-results` | Multi-line JOIN, 3 result rows with NULL cells, a cell selected by a mouse click, row count and time in the footer |
-| `05-complete-columns` | Completion of columns after the alias `c.` |
-| `06-complete-tables` | Completion of tables and the view after `from shop.` |
+| `05-complete-columns` | Completion of columns after the alias `c.`; the selected `email` as dim ghost text after the cursor |
+| `06-complete-tables` | Completion of tables and the view after `from shop.`, with the selected one as ghost text |
 | `07-write-ok` | `insert` on the normal Postgres connection: "1 rows affected" (the script deletes the row again and checks it is gone) |
 | `08-cell-popup` | Cell viewer (Enter on a cell) |
 | `09-mysql-readonly-select` | Read-only MySQL connection: tree of `shop`, a SELECT with results, "read-only" in the status bar |
@@ -48,7 +48,8 @@ The status bar says `connected to docker-pg · sqls` once sqls is running. Then
 key at a time, and the schema, the table and the column are each picked from a popup. All
 three popups come from sqls only: the built-in engine leaves out system schemas such as
 `information_schema`, and the same keys without sqls show no popup at all. sqls items carry
-sqls's own detail text (`schema`, `table`, `column from "tables"`). Last, F5 runs the query
+sqls's own detail text (`schema`, `table`, `column from "tables"`), and the selected one
+shows as dim ghost text after the cursor. Last, F5 runs the query
 and the result grid lists the four tables of `shop`.
 
 As with the stills, every step waits for the text it expects (and, before each accept, for

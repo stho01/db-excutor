@@ -70,6 +70,7 @@ keys End Enter
 typ 'select * from shop.customers c where c.'
 wait_for 'Enter/Tab: accept'
 wait_for 'email'
+wait_for 'where c\.email'  # the selected item as dim ghost text after the cursor
 shot 05-complete-columns
 keys Escape
 gone 'Enter/Tab: accept'

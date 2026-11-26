@@ -172,7 +172,9 @@
 <text x="408" y="140" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">*</text>
 <text x="426" y="140" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">from</text>
 <text x="471" y="140" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">shop.</text>
-<rect x="516" y="126" width="9" height="19" fill="#d4d4d4"/>
+<rect x="516" y="126" width="9" height="19" fill="#767676"/>
+<text x="516" y="140" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">c</text>
+<text x="525" y="140" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#767676">ustomer_totals</text>
 <path d="M1087.5 126V135.5M1087.5 135.5V145" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 145V154.5M16.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M331.5 145V154.5M331.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>

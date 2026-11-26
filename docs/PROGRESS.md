@@ -110,3 +110,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   tests; all 19 scenes from the real binary. Gaps: writes hidden in a statement the read-only
   check accepts (data-modifying CTE with WHERE, functions that write) run without a dialog;
   only the exact group names count; client-side only.
+- 2026-11-26: Ghost text. While the completion list is open, the rest of the selected item is
+  drawn dim after the cursor (built-in and sqls items alike); only when nothing follows the
+  cursor on its line. Checks run by orchestrator: fmt, clippy, 133 unit tests, 9
+  ignored/integration tests; stills and LSP video regenerated from the real binary.

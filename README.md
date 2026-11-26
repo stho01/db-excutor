@@ -238,6 +238,9 @@ The built-in completion knows SQL keywords and the tables, views and columns of 
 database. It understands table aliases. It does not see CTE or subquery aliases and does not
 show column types.
 
+While the list is open, the rest of the selected suggestion is shown dimmed after the cursor
+(ghost text) when nothing follows the cursor on the line; Enter or Tab inserts it.
+
 If the `sqls` language server is found, it is started for the connection and its suggestions
 are added after the built-in ones. It is found through the `DBXCTR_SQLS` environment variable
 (a path to the program), or else as `sqls` on `PATH`. If it does not start or stops answering,

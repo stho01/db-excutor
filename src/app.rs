@@ -585,20 +585,47 @@ impl App {
         self.lsp_pending = None;
     }
 
+    /// The typed prefix that accepting replaces (chars `start..cursor`, on the cursor line).
+    fn completion_typed(&self, p: &CompletionPopup) -> Option<String> {
+        let (row, col) = (self.editor.cursor().0, self.editor.cursor().1);
+        let n = self.cursor_offset().saturating_sub(p.start);
+        let line = &self.editor.lines()[row];
+        (n <= col).then(|| line.chars().skip(col - n).take(n).collect())
+    }
+
     /// True when the typed word already equals the selected item's insert text.
     fn typed_is_selected(&self) -> bool {
         let Some(p) = &self.completion else {
             return false;
         };
-        let typed: String = self
-            .editor_text()
-            .chars()
-            .skip(p.start)
-            .take(self.cursor_offset().saturating_sub(p.start))
-            .collect();
+        let typed = self.completion_typed(p);
         p.items
             .get(p.selected)
-            .is_some_and(|i| i.insert_text.eq_ignore_ascii_case(&typed))
+            .zip(typed)
+            .is_some_and(|(i, t)| i.insert_text.eq_ignore_ascii_case(&t))
+    }
+
+    /// Ghost text: what accepting the selected item adds after the cursor (its insert text
+    /// minus the typed prefix, compared case-insensitively), up to a line break. None when
+    /// accepting would rewrite the prefix, or when text follows the cursor on its line.
+    pub fn completion_ghost(&self) -> Option<String> {
+        let p = self.completion.as_ref()?;
+        let item = p.items.get(p.selected)?;
+        let (row, col) = (self.editor.cursor().0, self.editor.cursor().1);
+        if !self.editor.lines()[row]
+            .chars()
+            .skip(col)
+            .all(char::is_whitespace)
+        {
+            return None;
+        }
+        let mut rest = item.insert_text.chars();
+        let extends = self.completion_typed(p)?.chars().all(|t| {
+            rest.next()
+                .is_some_and(|i| i.to_lowercase().eq(t.to_lowercase()))
+        });
+        let ghost: String = rest.take_while(|&c| c != '\n').collect();
+        (extends && !ghost.is_empty()).then_some(ghost)
     }
 
     /// Replaces the typed prefix with item `index` and closes the list.
@@ -4094,6 +4121,169 @@ pub mod tests {
             app.handle(m);
         }
         assert!(app.completion.is_none());
+    }
+
+    fn render(app: &mut App, w: u16, h: u16) -> ratatui::buffer::Buffer {
+        let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+        term.draw(|f| ui::draw(f, app)).unwrap();
+        term.backend().buffer().clone()
+    }
+
+    /// Opens a list with the given insert texts, replacing the `typed` chars before the cursor.
+    fn manual_popup(app: &mut App, typed: usize, inserts: &[&str]) {
+        let items = inserts
+            .iter()
+            .map(|s| CompletionItem {
+                label: s.to_string(),
+                kind: completion::ItemKind::Keyword,
+                detail: None,
+                insert_text: s.to_string(),
+                group: 0,
+            })
+            .collect();
+        app.completion = Some(CompletionPopup {
+            start: app.cursor_offset() - typed,
+            items,
+            selected: 0,
+            offset: 0,
+            area: None,
+            rows: COMPLETION_ROWS,
+        });
+    }
+
+    /// Symbols of row `y` in `xs`, and whether each of those cells is dim (DarkGray).
+    fn cells(
+        buf: &ratatui::buffer::Buffer,
+        xs: std::ops::Range<u16>,
+        y: u16,
+    ) -> (String, Vec<bool>) {
+        let dim = |x| buf[(x, y)].fg == ratatui::style::Color::DarkGray;
+        (
+            xs.clone().map(|x| buf[(x, y)].symbol()).collect(),
+            xs.map(dim).collect(),
+        )
+    }
+
+    #[test]
+    fn ghost_text_shows_the_rest_of_the_selected_item() {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select 1;\nsel");
+        assert_eq!(popup_labels(&app)[0], "SELECT");
+        assert_eq!(app.completion_ghost().as_deref(), Some("ect"));
+        // Editor text from (31, 1); cursor on row 2 after "sel": ghost from (34, 2), dim,
+        // the cursor cell still reversed; the list starts on the row below.
+        let buf = render(&mut app, 100, 30);
+        let (text, dim) = cells(&buf, 31..38, 2);
+        assert_eq!(text, "select ");
+        assert_eq!(dim, [false, false, false, true, true, true, false]);
+        assert!(
+            buf[(34, 2)]
+                .modifier
+                .contains(ratatui::style::Modifier::REVERSED)
+        );
+        assert_eq!(app.completion.as_ref().unwrap().area.unwrap().y, 3);
+        // Follows the selection.
+        let ghost_of = |app: &App| {
+            let p = app.completion.as_ref().unwrap();
+            p.items[p.selected].insert_text[3..].to_string()
+        };
+        app.handle(key(KeyCode::Down));
+        assert_eq!(app.completion_ghost(), Some(ghost_of(&app)));
+        app.handle(key(KeyCode::Up));
+        assert_eq!(app.completion_ghost().as_deref(), Some("ect"));
+        // Typing narrows it; Esc removes it.
+        type_text(&mut app, "e");
+        assert_eq!(app.completion_ghost().as_deref(), Some("ct"));
+        app.handle(key(KeyCode::Esc));
+        assert_eq!(app.completion_ghost(), None);
+        let buf = render(&mut app, 100, 30);
+        assert_eq!(cells(&buf, 31..38, 2).0, "sele   ");
+        // Accept adds exactly the ghost, then it is gone.
+        app.editor = TextArea::default();
+        type_text(&mut app, "sel");
+        let ghost = app.completion_ghost().unwrap();
+        app.handle(key(KeyCode::Tab));
+        assert_eq!(app.editor.lines(), [format!("sel{ghost}")]);
+        assert_eq!(app.completion_ghost(), None);
+        assert_eq!(cells(&render(&mut app, 100, 30), 31..38, 1).1, [false; 7]);
+    }
+
+    #[test]
+    fn ghost_text_only_when_it_extends_the_prefix_and_nothing_follows() {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        // Case-insensitive remainder.
+        type_text(&mut app, "sel");
+        manual_popup(&mut app, 3, &["SELECT", "\"Selection\"", "x\ny"]);
+        assert_eq!(app.completion_ghost().as_deref(), Some("ECT"));
+        // Accept would rewrite the prefix: no ghost.
+        app.handle(key(KeyCode::Down));
+        assert_eq!(app.completion_ghost(), None);
+        // Text after the cursor: none; trailing spaces are fine.
+        app.editor = TextArea::from(["sel x"]);
+        app.editor.move_cursor(CursorMove::Jump(0, 3));
+        manual_popup(&mut app, 3, &["select"]);
+        assert_eq!(app.completion_ghost(), None);
+        let buf = render(&mut app, 100, 30);
+        assert_eq!(cells(&buf, 31..36, 1), ("sel x".into(), vec![false; 5]));
+        app.editor = TextArea::from(["sel  "]);
+        app.editor.move_cursor(CursorMove::Jump(0, 3));
+        manual_popup(&mut app, 3, &["selected\nmore"]);
+        assert_eq!(app.completion_ghost().as_deref(), Some("ected"));
+    }
+
+    #[test]
+    fn ghost_text_is_clipped_at_the_editor_edge() {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        // 50 wide: editor text columns 16..49, its right border at 49.
+        type_text(&mut app, "sel");
+        let long = format!("select{}", "_x".repeat(40));
+        manual_popup(&mut app, 3, &[&long]);
+        let buf = render(&mut app, 50, 20);
+        let (text, dim) = cells(&buf, 16..50, 1);
+        assert_eq!(text, format!("{}│", &long[..33]));
+        assert_eq!(dim[3..33], [true; 30]);
+        assert_eq!(buf[(49, 1)].fg, ratatui::style::Color::Green, "border kept");
+        // A horizontally scrolled long line: the ghost follows the typed text on screen.
+        app.editor = TextArea::from([format!("{} sel", "a".repeat(100))]);
+        app.editor.move_cursor(CursorMove::End);
+        app.completion = None;
+        render(&mut app, 50, 20); // scrolls the editor
+        manual_popup(&mut app, 3, &[&long]);
+        let buf = render(&mut app, 50, 20);
+        let x = (16..49)
+            .find(|&x| {
+                buf[(x, 1)]
+                    .modifier
+                    .contains(ratatui::style::Modifier::REVERSED)
+            })
+            .expect("cursor cell");
+        assert!(app.editor.scroll_offset().1 > 0);
+        assert_eq!(cells(&buf, x - 3..x, 1).0, "sel");
+        let (text, dim) = cells(&buf, x..50, 1);
+        assert_eq!(text, format!("{}│", &long[3..3 + (49 - x) as usize]));
+        assert!(dim[..dim.len() - 1].iter().all(|&d| d));
+    }
+
+    #[tokio::test]
+    async fn ghost_text_for_an_lsp_item() {
+        let (mut app, mut rx) = connected_app().await;
+        app.handle(rx.recv().await.unwrap()); // public
+        with_fake_lsp(&mut app);
+        app.focus = Panel::Editor;
+        type_text(&mut app, "select lsp_c");
+        pump(&mut app, &mut rx, |a| a.lsp_pending.is_none()).await;
+        // textEdit.newText "lsp_col_edit" is what accept inserts, so that is the ghost.
+        assert_eq!(popup_labels(&app)[0], "lsp_col");
+        assert_eq!(app.completion_ghost().as_deref(), Some("ol_edit"));
+        let buf = render(&mut app, 100, 30);
+        let (text, dim) = cells(&buf, 31..51, 1);
+        assert_eq!(text, "select lsp_col_edit ");
+        assert_eq!(dim, [vec![false; 12], vec![true; 7], vec![false]].concat());
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.editor.lines(), ["select lsp_col_edit"]);
     }
 
     #[tokio::test]
