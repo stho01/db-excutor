@@ -271,6 +271,34 @@ keys F5
 wait_for 'Write on production'
 keys y
 wait_for '1 row affected'
+
+# Editor keys as tmux sends them (no screenshot). tmux has no C-BSpace: terminals send
+# Ctrl-H (0x08) for it; C-/ goes out as 0x1f, C-S-k as Ctrl-K.
+above() { local a b; read -r _ a < <(pos "$1"); read -r _ b < <(pos "$2"); [ "$a" -lt "$b" ]; }
+clear_editor
+paste 'select keycheck1
+from keycheck2'
+wait_for 'from keycheck2'
+keys M-Up
+for _ in $(seq 50); do above keycheck2 keycheck1 && break; sleep 0.1; done
+above keycheck2 keycheck1 || { echo 'Alt-Up did not move the line' >&2; exit 1; }
+keys C-S-k
+gone 'from keycheck2'
+keys C-z
+wait_for 'from keycheck2'
+clear_editor
+typ 'select abc'
+keys C-h
+gone 'select abc'
+typ x
+wait_for 'select x'
+keys C-Left S-Right
+typ y
+wait_for 'select y'
+keys C-/
+wait_for '-- select y'
+keys C-a C-c
+wait_for 'copied 11 chars'
 clear_editor
 paste "select count(*) as prod_clean from shop.notes;"
 keys F5

@@ -3,18 +3,33 @@ mod form;
 mod ui;
 
 use ratatui::crossterm::{
-    event::{DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture},
+    event::{
+        DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
+        KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
+    },
     execute,
+    terminal::supports_keyboard_enhancement,
 };
 use std::io::stdout;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     // ratatui::init installs a panic hook that leaves raw mode and the alternate screen;
-    // wrap it so mouse capture and bracketed paste are switched off too.
+    // wrap it so mouse capture, bracketed paste and the keyboard protocol are switched off too.
     let mut terminal = ratatui::init();
+    // Kitty keyboard protocol where the terminal has it: Ctrl-Backspace, Ctrl-Enter, Ctrl-/
+    // and Ctrl-Shift-Z arrive as themselves. Never on Windows: crossterm reports no support.
+    let kitty = matches!(supports_keyboard_enhancement(), Ok(true))
+        && execute!(
+            stdout(),
+            PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
+        )
+        .is_ok();
     let ratatui_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
+        if kitty {
+            let _ = execute!(stdout(), PopKeyboardEnhancementFlags);
+        }
         let _ = execute!(stdout(), DisableMouseCapture);
         let _ = execute!(stdout(), DisableBracketedPaste);
         ratatui_hook(info);
@@ -26,6 +41,9 @@ async fn main() -> anyhow::Result<()> {
         Err(e) => Err(e.into()),
     };
 
+    if kitty {
+        let _ = execute!(stdout(), PopKeyboardEnhancementFlags);
+    }
     let _ = execute!(stdout(), DisableMouseCapture);
     let _ = execute!(stdout(), DisableBracketedPaste);
     ratatui::restore();

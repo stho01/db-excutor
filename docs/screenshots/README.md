@@ -35,6 +35,12 @@ emulator.
 | `18-prod-confirm` | `delete from shop.notes` on `docker-pg-prod`: red `PROD` in the status bar and the dialog that wants the connection name typed, partly typed. Before the shot the script inserts a throwaway row (the INSERT asks y/n), types a wrong name and checks the delete did not run, and checks the dialog still comes in unsafe mode; after it, Esc, then it deletes the throwaway row (y/n) and checks `shop.notes` is empty |
 | `19-groups-collapsed` | Groups `local` and `test` folded by mouse clicks: `▸ local (1)`, `▸ test (1)` with the connected dot of the hidden `docker-mysql-ro`; then unfolded with Right |
 
+Before the help shot the script also checks editor keys as tmux sends them, without a
+screenshot: Alt-Up moves a line, Ctrl-Shift-K (sent as Ctrl-K) deletes it, Ctrl-Z brings it
+back, Ctrl-H (what terminals send for Ctrl-Backspace; tmux has no `C-BSpace`) deletes a word,
+Ctrl-Left and Shift-Right select a word that typing replaces, Ctrl-/ (sent as 0x1f) comments
+the line, and Ctrl-A Ctrl-C copies it.
+
 ## LSP completion video
 
 `lsp-completion.mp4` (and `lsp-completion.gif`, about 23 s) shows completion from the real

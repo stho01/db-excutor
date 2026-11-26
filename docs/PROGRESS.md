@@ -114,3 +114,11 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   drawn dim after the cursor (built-in and sqls items alike); only when nothing follows the
   cursor on its line. Checks run by orchestrator: fmt, clippy, 133 unit tests, 9
   ignored/integration tests; stills and LSP video regenerated from the real binary.
+- 2026-11-26: Editor keys. The editor no longer passes keys to the textarea crate's Emacs-style
+  defaults; keys are mapped explicitly: word delete (Ctrl-Backspace/Ctrl-H/Ctrl-W, Ctrl-Delete),
+  Ctrl-Home/End, Ctrl-A, Ctrl-C/X/V (copy/cut also via OSC 52), Ctrl-Z / Ctrl-Y, Tab/Shift-Tab
+  indent, auto-indent, Ctrl-/ comment, Ctrl-D duplicate, Alt-Up/Down move line, Ctrl-Shift-K
+  delete line, mouse drag selection, AltGr characters on Windows. Ctrl-C never quits from the
+  editor. Kitty keyboard protocol enabled where supported (never on Windows). Checks run by
+  orchestrator: fmt, clippy, 144 unit tests, 9 ignored/integration tests; all 19 scenes plus a
+  scripted key check in tmux. Not verified: key delivery in Windows Terminal; the kitty path.

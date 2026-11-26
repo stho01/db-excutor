@@ -159,7 +159,7 @@ The status bar shows the keys for the focused panel. `?` opens the full list.
 | F8 | Toggle safe / unsafe mode (any panel, not while a popup is open). Unsafe mode runs destructive statements without asking and shows a red `UNSAFE` in the status bar; not on production connections, which always ask. It lasts only until the app exits: every start is in safe mode. Read-only connections still reject writes in both modes |
 | `?` | Toggle help (not in the editor); Esc closes it |
 | `q` | Quit (not in the editor) |
-| Ctrl-C | Cancel the running query; otherwise close the topmost popup; otherwise quit (not in the editor) |
+| Ctrl-C | Cancel the running query; otherwise close the topmost popup; otherwise quit (in the editor: copy the selection, never quit) |
 | Ctrl-Q | Quit from anywhere |
 
 ### Connections
@@ -188,20 +188,38 @@ fields (kind, read-only, TLS, save password), Enter saves, Ctrl-T tests, Esc can
 
 ### Editor
 
-Plain keys are typed, so the global keys above do not apply. Tab indents.
+Plain keys are typed, so the global keys above do not apply. The keys work like an ordinary
+(VS Code style) editor.
 
 | Key | Action |
 |-----|--------|
 | F5, Ctrl-R, Ctrl-Enter | Run the selection, or the statement under the cursor |
 | y / n | On a writable connection, DROP, TRUNCATE, ALTER and DELETE or UPDATE without WHERE ask first (not in unsafe mode, F8): y runs; n, Esc, Enter or Ctrl-C cancel. On a writable production connection: see Production |
-| Shift-arrows | Select |
+| Arrows, Ctrl-Left / Ctrl-Right | Move by character / word |
+| Home / End, Ctrl-Home / Ctrl-End, PgUp / PgDn | Line start / end, document start / end, page |
+| Shift + any move, mouse drag | Select |
+| Ctrl-A | Select all |
+| Ctrl-C / Ctrl-X / Ctrl-V | Copy / cut / paste the selection (copy and cut also go to the system clipboard by OSC 52; Ctrl-V pastes the editor's own clipboard, the terminal's paste inserts the system one). Ctrl-C with nothing selected does nothing; it never quits here |
+| Ctrl-Z, Ctrl-Y / Ctrl-Shift-Z | Undo, redo |
+| Ctrl-Backspace, Ctrl-W, Ctrl-H, Alt-Backspace | Delete the word left |
+| Ctrl-Delete, Alt-D | Delete the word right |
+| Tab / Shift-Tab | Indent (4 spaces) / outdent; with several lines selected, each line |
+| Enter | New line with the indentation of the current one |
+| Ctrl-/ | Toggle `-- ` comments on the line or the selected lines |
+| Ctrl-D | Duplicate the line or the selected lines |
+| Alt-Up / Alt-Down | Move the line or the selected lines up / down |
+| Ctrl-Shift-K (Ctrl-K) | Delete the line or the selected lines |
 | Ctrl-Space, Ctrl-N | Open completion (it also opens while you type) |
 | Up / Down, Ctrl-P / Ctrl-N, PgUp / PgDn | Choose a completion |
 | Enter, Tab | Accept the completion |
 | Esc | Close the completion list; otherwise leave the editor (focus goes to Results) |
 
-Other editing keys come from the `ratatui-textarea` widget (the help screen lists Ctrl-U undo,
-Ctrl-X cut, Ctrl-Y paste). Ctrl-R is bound to run, so redo is not available.
+Typing, pasting, Backspace or Delete with a selection replaces or deletes it. Terminals differ
+in what they send for Ctrl-Backspace (often Ctrl-H), Ctrl-/ (often Ctrl-_ or Ctrl-7) and
+Ctrl-Shift-Z/K (often the same as without Shift, so use Ctrl-Y to redo); the alternatives are
+accepted. Where the terminal
+supports the kitty keyboard protocol it is switched on, so Ctrl-Enter and the others arrive
+as themselves.
 
 ### Results
 

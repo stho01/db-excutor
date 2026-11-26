@@ -247,6 +247,11 @@ pub struct App {
     /// SQL editor. Text: `editor.lines()`, cursor: `editor.cursor()` (row, char column),
     /// insert at the cursor: `editor.insert_str(..)`.
     pub editor: TextArea<'static>,
+    /// Editor clipboard for Ctrl-C/X/V. Not the crate's yank buffer: word deletes fill that.
+    clipboard: String,
+    /// Edits the crate records as two undo steps (delete, then insert), as text hashes
+    /// (before, between, after); undo and redo step over the state between.
+    undo_joins: Vec<(u64, u64, u64)>,
     /// Start time of the running query; one at a time.
     pub running: Option<Instant>,
     /// Last query result, kept while the next one runs.
@@ -383,6 +388,8 @@ impl App {
                 );
                 e
             },
+            clipboard: String::new(),
+            undo_joins: Vec::new(),
             running: None,
             results: None,
             cell_popup: None,
@@ -790,18 +797,22 @@ impl App {
             + col
     }
 
+    fn selected_text(&self) -> Option<String> {
+        let (a, b) = self.editor.selection_range()?;
+        let (a, b) = (self.editor_offset(a), self.editor_offset(b));
+        Some(self.editor_text().chars().skip(a).take(b - a).collect())
+    }
+
     /// The selection if there is one, else the statement under the cursor.
     pub fn sql_to_run(&self) -> Option<String> {
-        let text = self.editor_text();
-        if let Some((a, b)) = self.editor.selection_range() {
-            let (a, b) = (self.editor_offset(a), self.editor_offset(b));
-            let sel: String = text.chars().skip(a).take(b - a).collect();
-            if !sel.trim().is_empty() {
-                return Some(sel);
-            }
+        if let Some(sel) = self.selected_text().filter(|s| !s.trim().is_empty()) {
+            return Some(sel);
         }
         let cursor = self.editor.cursor();
-        readonly::statement_at(&text, self.editor_offset((cursor.0, cursor.1)))
+        readonly::statement_at(
+            &self.editor_text(),
+            self.editor_offset((cursor.0, cursor.1)),
+        )
     }
 
     /// On a writable connection a destructive statement asks first, unless in unsafe mode.
@@ -1222,8 +1233,7 @@ impl App {
                 }
             }
             Event::Paste(s) if self.focus == Panel::Editor => {
-                self.editor
-                    .insert_str(s.replace("\r\n", "\n").replace('\r', "\n"));
+                self.edit(|e| e.insert_str(s.replace("\r\n", "\n").replace('\r', "\n")));
                 self.update_completion(false, false);
             }
             Event::Mouse(m) if self.modal_open() => self.modal_mouse(m.kind, m.column, m.row),
@@ -1240,6 +1250,14 @@ impl App {
                         self.cell_popup = None;
                         if !self.dismiss_error() {
                             self.click(m.column, m.row);
+                        }
+                    }
+                    MouseEventKind::Drag(MouseButton::Left) if self.focus == Panel::Editor => {
+                        if let Some((row, col)) = self.editor_pos(m.column, m.row) {
+                            if !self.editor.is_selecting() {
+                                self.editor.start_selection();
+                            }
+                            self.editor.move_cursor(CursorMove::Jump(row, col));
                         }
                     }
                     MouseEventKind::ScrollUp => self.wheel(m.column, m.row, -1, shift),
@@ -1265,8 +1283,14 @@ impl App {
             KeyCode::Char('c') if ctrl => {
                 if self.running.is_some() {
                     self.cancel_query();
-                } else if !self.close_topmost_popup() && self.focus != Panel::Editor {
+                } else if self.close_topmost_popup() {
+                } else if self.focus != Panel::Editor {
                     self.quit = true;
+                } else if let Some(text) = self.selected_text() {
+                    self.clipboard = text.clone();
+                    self.set_copy(text);
+                } else {
+                    self.status = Status::Info("nothing selected · Ctrl-Q quits".into());
                 }
                 return;
             }
@@ -1372,7 +1396,7 @@ impl App {
                 code => {
                     let ident = matches!(code, KeyCode::Char(c) if !ctrl && !alt
                         && (c.is_alphanumeric() || matches!(c, '_' | '.' | '"' | '`')));
-                    self.editor.input(key);
+                    self.editor_key(key);
                     self.update_completion(ident, false);
                 }
             }
@@ -1389,6 +1413,278 @@ impl App {
             KeyCode::BackTab => self.focus = self.focus.prev(),
             code => self.panel_key(code),
         }
+    }
+
+    /// Editor keys, mapped like an ordinary (VS Code style) editor. Not the crate's `input`:
+    /// its Emacs keys (Ctrl-A/D/H/K/U/V/Y...) mean other things here.
+    fn editor_key(&mut self, key: KeyEvent) {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        let alt = key.modifiers.contains(KeyModifiers::ALT);
+        let shift = key.modifiers.contains(KeyModifiers::SHIFT);
+        let e = &mut self.editor;
+        match key.code {
+            KeyCode::Home | KeyCode::End if ctrl => {
+                if !shift {
+                    e.cancel_selection();
+                } else if !e.is_selecting() {
+                    e.start_selection();
+                }
+                let to = if key.code == KeyCode::Home {
+                    0
+                } else {
+                    u16::MAX
+                };
+                e.move_cursor(CursorMove::Jump(to, to));
+            }
+            KeyCode::Up | KeyCode::Down if alt => self.move_rows(key.code == KeyCode::Up),
+            // The crate's own moves: arrows, Ctrl-arrows by word, Home/End, PgUp/PgDn;
+            // Shift extends the selection.
+            KeyCode::Left
+            | KeyCode::Right
+            | KeyCode::Up
+            | KeyCode::Down
+            | KeyCode::Home
+            | KeyCode::End
+            | KeyCode::PageUp
+            | KeyCode::PageDown
+                if !alt =>
+            {
+                if !shift {
+                    e.cancel_selection();
+                }
+                e.input(key);
+            }
+            // Ctrl-H: what many terminals send for Ctrl-Backspace.
+            KeyCode::Backspace if ctrl || alt => _ = e.delete_word(),
+            KeyCode::Char('h' | 'w') if ctrl => _ = e.delete_word(),
+            KeyCode::Delete if ctrl || alt => _ = e.delete_next_word(),
+            KeyCode::Char('d') if alt && !ctrl => _ = e.delete_next_word(),
+            KeyCode::Backspace => _ = e.delete_char(),
+            KeyCode::Delete => _ = e.delete_next_char(),
+            KeyCode::Char('a') if ctrl => e.select_all(),
+            KeyCode::Char('x') if ctrl => {
+                if let Some(text) = self.selected_text() {
+                    self.editor.cut();
+                    self.clipboard = text.clone();
+                    self.set_copy(text);
+                }
+            }
+            KeyCode::Char('v') if ctrl => {
+                let text = self.clipboard.clone();
+                self.edit(|e| e.insert_str(text));
+            }
+            KeyCode::Char('Z') if ctrl => self.undo(true),
+            KeyCode::Char('z') if ctrl => self.undo(shift),
+            KeyCode::Char('y') if ctrl => self.undo(true),
+            // Ctrl-/ arrives as Ctrl-_ or Ctrl-7 from many terminals.
+            KeyCode::Char('/' | '_' | '7') if ctrl => self.toggle_comment(),
+            KeyCode::Char('d') if ctrl => self.duplicate_rows(),
+            // Ctrl-K too: most terminals cannot send Ctrl-Shift-K.
+            KeyCode::Char('k' | 'K') if ctrl => self.delete_rows(),
+            KeyCode::Tab
+                if self
+                    .editor
+                    .selection_range()
+                    .is_some_and(|(a, b)| a.0 != b.0) =>
+            {
+                let indent = self.editor.indent();
+                self.map_rows(|l| format!("{indent}{l}"));
+            }
+            KeyCode::Tab => self.edit(|e| e.insert_tab()),
+            KeyCode::BackTab => {
+                let tab = self.editor.tab_length() as usize;
+                self.map_rows(|l| {
+                    let spaces = l.len() - l.trim_start_matches(' ').len();
+                    let n = if l.starts_with('\t') {
+                        1
+                    } else {
+                        spaces.min(tab)
+                    };
+                    l[n..].to_string()
+                });
+            }
+            // Keeps the indentation of the line it splits.
+            KeyCode::Enter => self.edit(|e| {
+                let (row, col) = (e.cursor().0, e.cursor().1);
+                let indent: String = e.lines()[row]
+                    .chars()
+                    .take(col)
+                    .take_while(|c| *c == ' ' || *c == '\t')
+                    .collect();
+                e.insert_str(format!("\n{indent}"))
+            }),
+            // Ctrl+Alt: AltGr on Windows (e.g. '@' or '{' on many layouts).
+            KeyCode::Char(c) if ctrl == alt => self.edit(|e| {
+                e.insert_char(c);
+                true
+            }),
+            _ => {}
+        }
+    }
+
+    fn text_hash(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::hash::DefaultHasher::new();
+        self.editor.lines().hash(&mut h);
+        h.finish()
+    }
+
+    /// An edit that replaces the selection, if any, as one undo step.
+    fn edit(&mut self, f: impl FnOnce(&mut TextArea<'static>) -> bool) {
+        if self.editor.selection_range().is_none() {
+            f(&mut self.editor);
+            return;
+        }
+        let before = self.text_hash();
+        self.editor.delete_str(0); // deletes the selection
+        let between = self.text_hash();
+        if f(&mut self.editor) {
+            // shortcut: keeps the last 100 joins, older ones undo in two steps.
+            if self.undo_joins.len() >= 100 {
+                self.undo_joins.remove(0);
+            }
+            self.undo_joins.push((before, between, self.text_hash()));
+        }
+    }
+
+    fn undo(&mut self, redo: bool) {
+        loop {
+            let from = self.text_hash();
+            let done = if redo {
+                self.editor.redo()
+            } else {
+                self.editor.undo()
+            };
+            let to = self.text_hash();
+            let joined = self.undo_joins.iter().any(|&(b, m, a)| {
+                if redo {
+                    (b, m) == (from, to)
+                } else {
+                    (m, a) == (to, from)
+                }
+            });
+            if !done || !joined {
+                return;
+            }
+        }
+    }
+
+    /// Rows the selection touches (not the last one if it ends at column 0), else the
+    /// cursor row.
+    fn selected_rows(&self) -> (usize, usize) {
+        match self.editor.selection_range() {
+            Some(((r0, _), (r1, 0))) if r1 > r0 => (r0, r1 - 1),
+            Some(((r0, _), (r1, _))) => (r0, r1),
+            None => (self.editor.cursor().0, self.editor.cursor().0),
+        }
+    }
+
+    /// Replaces rows `r0..=r1` with `new` as one undo step. The cursor and the selection's
+    /// other end move `shift` rows; with no shift and as many rows they keep their place in
+    /// the edited text.
+    fn replace_rows(&mut self, r0: usize, r1: usize, new: Vec<String>, shift: isize) {
+        let old_len: Vec<usize> = self
+            .editor
+            .lines()
+            .iter()
+            .map(|l| l.chars().count())
+            .collect();
+        let cursor = (self.editor.cursor().0, self.editor.cursor().1);
+        let anchor = self
+            .editor
+            .selection_range()
+            .map(|(a, b)| if b == cursor { a } else { b });
+        let in_place = shift == 0 && new.len() == r1 + 1 - r0;
+        let e = &mut self.editor;
+        e.cancel_selection();
+        e.move_cursor(CursorMove::Jump(r0 as u16, 0));
+        e.start_selection();
+        e.move_cursor(CursorMove::Jump(r1 as u16, u16::MAX));
+        self.edit(|e| e.insert_str(new.join("\n")));
+        let e = &mut self.editor;
+        let place = |(r, c): (usize, usize)| {
+            let row = r.saturating_add_signed(shift);
+            let col = match e.lines().get(row) {
+                Some(l) if in_place => (c + l.chars().count()).saturating_sub(old_len[r]),
+                _ => c,
+            };
+            CursorMove::Jump(row as u16, col as u16)
+        };
+        let (cursor, anchor) = (place(cursor), anchor.map(place));
+        if let Some(anchor) = anchor {
+            e.move_cursor(anchor);
+            e.start_selection();
+        }
+        e.move_cursor(cursor);
+    }
+
+    /// Rewrites each selected row (or the cursor row) with `f`.
+    fn map_rows(&mut self, f: impl Fn(&str) -> String) {
+        let (r0, r1) = self.selected_rows();
+        let new = self.editor.lines()[r0..=r1].iter().map(|l| f(l)).collect();
+        self.replace_rows(r0, r1, new, 0);
+    }
+
+    /// `-- ` line comments on or off for the selected rows; blank rows are left alone.
+    fn toggle_comment(&mut self) {
+        let (r0, r1) = self.selected_rows();
+        let rows = &self.editor.lines()[r0..=r1];
+        let mut code = rows.iter().filter(|l| !l.trim().is_empty()).peekable();
+        let off = code.peek().is_some() && code.all(|l| l.trim_start().starts_with("--"));
+        self.map_rows(|l| {
+            let rest = l.trim_start();
+            if rest.is_empty() {
+                l.to_string()
+            } else if off {
+                let rest = rest.strip_prefix("-- ").unwrap_or(&rest[2..]);
+                format!("{}{rest}", &l[..l.len() - l.trim_start().len()])
+            } else {
+                format!("-- {l}")
+            }
+        });
+    }
+
+    fn duplicate_rows(&mut self) {
+        let (r0, r1) = self.selected_rows();
+        let rows = &self.editor.lines()[r0..=r1];
+        let new = [rows, rows].concat();
+        self.replace_rows(r0, r1, new, (r1 + 1 - r0) as isize);
+    }
+
+    /// Alt-Up/Down: swaps the selected rows with the row above or below.
+    fn move_rows(&mut self, up: bool) {
+        let (r0, r1) = self.selected_rows();
+        let lines = self.editor.lines();
+        if (up && r0 == 0) || (!up && r1 + 1 >= lines.len()) {
+            return;
+        }
+        let (a, b) = if up { (r0 - 1, r1) } else { (r0, r1 + 1) };
+        let mut new = lines[a..=b].to_vec();
+        if up {
+            new.rotate_left(1);
+        } else {
+            new.rotate_right(1);
+        }
+        self.replace_rows(a, b, new, if up { -1 } else { 1 });
+    }
+
+    fn delete_rows(&mut self) {
+        let (r0, r1) = self.selected_rows();
+        let lines = self.editor.lines();
+        let col = self.editor.cursor().1 as u16;
+        // Takes the row after (or before) along, so the line break goes too.
+        if r1 + 1 < lines.len() {
+            let next = lines[r1 + 1].clone();
+            self.replace_rows(r0, r1 + 1, vec![next], 0);
+        } else if r0 > 0 {
+            let prev = lines[r0 - 1].clone();
+            self.replace_rows(r0 - 1, r1, vec![prev], 0);
+        } else {
+            self.replace_rows(r0, r1, vec![String::new()], 0);
+        }
+        self.editor.cancel_selection();
+        let row = r0.min(self.editor.lines().len() - 1) as u16;
+        self.editor.move_cursor(CursorMove::Jump(row, col));
     }
 
     /// Closes the popup that is drawn on top (same order as `ui::draw`). False if none is open.
@@ -2112,13 +2408,9 @@ impl App {
         if let Some((dx, dy)) = self.inner_pos(panel, x, y) {
             match panel {
                 Panel::Editor => {
-                    let (top, left) = self.editor.scroll_offset();
-                    let at = self
-                        .editor
-                        .screen_to_data((dy + top) as usize, (dx + left) as usize);
+                    let (row, col) = self.editor_pos(x, y).unwrap_or_default();
                     self.editor.cancel_selection();
-                    self.editor
-                        .move_cursor(CursorMove::Jump(at.0 as u16, at.1 as u16));
+                    self.editor.move_cursor(CursorMove::Jump(row, col));
                 }
                 Panel::Results => {
                     if let Some(g) = self.grid()
@@ -2198,6 +2490,16 @@ impl App {
     }
 
     /// (x, y) relative to the inside of `panel`'s border, if it is inside.
+    /// Text (row, column) under a screen cell of the editor.
+    fn editor_pos(&self, x: u16, y: u16) -> Option<(u16, u16)> {
+        let (dx, dy) = self.inner_pos(Panel::Editor, x, y)?;
+        let (top, left) = self.editor.scroll_offset();
+        let at = self
+            .editor
+            .screen_to_data((dy + top) as usize, (dx + left) as usize);
+        Some((at.0 as u16, at.1 as u16))
+    }
+
     fn inner_pos(&self, panel: Panel, x: u16, y: u16) -> Option<(u16, u16)> {
         let area = self.panel_areas.iter().find(|(p, _)| *p == panel)?.1;
         let inner = area.inner(ratatui::layout::Margin::new(1, 1));
@@ -2565,6 +2867,302 @@ pub mod tests {
             ))));
         }
         assert_eq!(app.sql_to_run().as_deref(), Some("1;"));
+    }
+
+    fn km(code: KeyCode, modifiers: KeyModifiers) -> AppMsg {
+        AppMsg::Input(Event::Key(KeyEvent::new(code, modifiers)))
+    }
+
+    const C: KeyModifiers = KeyModifiers::CONTROL;
+    const S: KeyModifiers = KeyModifiers::SHIFT;
+    const A: KeyModifiers = KeyModifiers::ALT;
+
+    /// Editor-focused app holding `text`, cursor at the end.
+    fn editor_app(text: &str) -> App {
+        let (mut app, _rx) = new_app();
+        app.focus = Panel::Editor;
+        app.editor.insert_str(text);
+        app
+    }
+
+    #[test]
+    fn editor_deletes_words() {
+        // Windows: Backspace+Ctrl; Unix terminals: Ctrl-H (0x08); also Ctrl-W, Alt-Backspace.
+        for k in [
+            km(KeyCode::Backspace, C),
+            ctrl('h'),
+            ctrl('w'),
+            km(KeyCode::Backspace, A),
+        ] {
+            let mut app = editor_app("select abc");
+            app.handle(k);
+            assert_eq!(app.editor.lines(), ["select "]);
+        }
+        for k in [km(KeyCode::Delete, C), km(KeyCode::Char('d'), A)] {
+            let mut app = editor_app("select abc");
+            app.editor.move_cursor(CursorMove::Head);
+            app.handle(k);
+            assert_eq!(app.editor.lines(), [" abc"]);
+        }
+        // Plain Backspace and Delete still delete one char.
+        let mut app = editor_app("ab");
+        app.handle(key(KeyCode::Backspace));
+        assert_eq!(app.editor.lines(), ["a"]);
+    }
+
+    #[test]
+    fn editor_moves_and_selects() {
+        let mut app = editor_app("select a,\nfrom t");
+        app.handle(km(KeyCode::Home, C));
+        assert_eq!(app.editor.cursor(), (0, 0));
+        app.handle(km(KeyCode::Right, C | S));
+        // The crate's word move stops at the next word's start.
+        assert_eq!(app.selected_text().as_deref(), Some("select "));
+        app.handle(km(KeyCode::End, S));
+        assert_eq!(app.selected_text().as_deref(), Some("select a,"));
+        app.handle(km(KeyCode::End, C | S));
+        assert_eq!(app.selected_text().as_deref(), Some("select a,\nfrom t"));
+        // A plain move ends the selection.
+        app.handle(key(KeyCode::Left));
+        assert_eq!(app.selected_text(), None);
+        assert_eq!(app.editor.cursor(), (1, 5));
+        app.handle(km(KeyCode::Left, C));
+        assert_eq!(app.editor.cursor(), (1, 0));
+        app.handle(key(KeyCode::Home));
+        assert_eq!(app.editor.cursor(), (1, 0));
+        app.handle(km(KeyCode::Home, C | S));
+        assert_eq!(app.selected_text().as_deref(), Some("select a,\n"));
+        app.handle(km(KeyCode::End, C));
+        assert_eq!(app.editor.cursor(), (1, 6));
+        assert_eq!(app.selected_text(), None);
+        app.handle(ctrl('a'));
+        assert_eq!(app.selected_text().as_deref(), Some("select a,\nfrom t"));
+        // Typing replaces the selection, as one undo step.
+        app.handle(key(KeyCode::Char('x')));
+        assert_eq!(app.editor.lines(), ["x"]);
+        app.handle(ctrl('z'));
+        assert_eq!(app.editor_text(), "select a,\nfrom t");
+        app.handle(ctrl('y'));
+        assert_eq!(app.editor.lines(), ["x"]);
+        // Bracketed paste and Backspace replace / delete it too.
+        app.handle(ctrl('a'));
+        app.handle(AppMsg::Input(Event::Paste("select 1".into())));
+        assert_eq!(app.editor.lines(), ["select 1"]);
+        app.handle(ctrl('z'));
+        assert_eq!(app.editor.lines(), ["x"]);
+        app.handle(ctrl('a'));
+        app.handle(key(KeyCode::Backspace));
+        assert_eq!(app.editor.lines(), [""]);
+    }
+
+    #[test]
+    fn editor_mouse_drag_selects() {
+        let mut app = editor_app("select 1");
+        draw(&mut app);
+        let area = app
+            .panel_areas
+            .iter()
+            .find(|(p, _)| *p == Panel::Editor)
+            .unwrap()
+            .1;
+        app.handle(mouse(
+            MouseEventKind::Down(MouseButton::Left),
+            area.x + 1,
+            area.y + 1,
+        ));
+        app.handle(mouse(
+            MouseEventKind::Drag(MouseButton::Left),
+            area.x + 7,
+            area.y + 1,
+        ));
+        assert_eq!(app.selected_text().as_deref(), Some("select"));
+        app.handle(mouse(
+            MouseEventKind::Down(MouseButton::Left),
+            area.x + 3,
+            area.y + 1,
+        ));
+        assert_eq!(app.selected_text(), None);
+    }
+
+    #[test]
+    fn editor_clipboard_and_ctrl_c() {
+        let mut app = editor_app("select 1");
+        // Nothing selected: no quit, a hint.
+        app.handle(ctrl('c'));
+        assert!(!app.quit);
+        assert!(matches!(app.status, Status::Info(ref s) if s.contains("Ctrl-Q quits")));
+        app.handle(km(KeyCode::Left, S));
+        app.handle(ctrl('c'));
+        assert!(!app.quit);
+        assert_eq!(app.copy.as_deref(), Some("1")); // OSC 52
+        assert_eq!(
+            app.selected_text().as_deref(),
+            Some("1"),
+            "copy keeps the selection"
+        );
+        app.handle(km(KeyCode::Home, S));
+        app.handle(ctrl('x'));
+        assert_eq!(app.editor.lines(), [""]);
+        assert_eq!(app.copy.as_deref(), Some("select 1"));
+        // A word delete does not overwrite the clipboard.
+        type_text(&mut app, "x y");
+        app.handle(km(KeyCode::Backspace, C));
+        app.handle(ctrl('v'));
+        app.handle(ctrl('v'));
+        assert_eq!(app.editor.lines(), ["x select 1select 1"]);
+        // Ctrl-C still closes a popup first.
+        app.show_help = true;
+        app.handle(ctrl('c'));
+        assert!(!app.show_help && !app.quit);
+    }
+
+    #[tokio::test]
+    async fn editor_ctrl_c_cancels_a_running_query_before_copying() {
+        let (mut app, mut rx) = connected_app().await;
+        app.focus = Panel::Editor;
+        app.editor.insert_str("sleep");
+        app.handle(key(KeyCode::F(5)));
+        app.handle(ctrl('a'));
+        app.handle(ctrl('c'));
+        assert!(!app.quit);
+        assert_eq!(app.copy, None);
+        while app.running.is_some() {
+            app.handle(next(&mut rx).await);
+        }
+        assert!(
+            matches!(&app.results.as_ref().unwrap().outcome, Outcome::Error(e) if e.contains("canceling"))
+        );
+    }
+
+    #[test]
+    fn editor_undo_redo() {
+        let mut app = editor_app("");
+        type_text(&mut app, "ab");
+        app.handle(ctrl('z'));
+        assert_eq!(app.editor.lines(), ["a"]);
+        app.handle(ctrl('z'));
+        assert_eq!(app.editor.lines(), [""]);
+        app.handle(km(KeyCode::Char('z'), C | S));
+        assert_eq!(app.editor.lines(), ["a"]);
+        // Some terminals report Ctrl-Shift-Z as an upper-case Z.
+        app.handle(km(KeyCode::Char('Z'), C));
+        assert_eq!(app.editor.lines(), ["ab"]);
+        // The crate's Emacs keys are gone: Ctrl-U (undo) and Ctrl-J (delete to line start).
+        app.handle(ctrl('u'));
+        app.handle(ctrl('j'));
+        assert_eq!(app.editor.lines(), ["ab"]);
+    }
+
+    #[test]
+    fn editor_tab_indents_and_outdents() {
+        let mut app = editor_app("ab");
+        app.editor.move_cursor(CursorMove::Head);
+        app.handle(key(KeyCode::Tab));
+        assert_eq!(app.editor.lines(), ["    ab"]);
+        app.handle(key(KeyCode::BackTab));
+        assert_eq!(app.editor.lines(), ["ab"]);
+        // Several selected rows: each one, one undo step; the selection stays.
+        let mut app = editor_app("a\n  b\nc");
+        app.handle(km(KeyCode::Up, S));
+        app.handle(key(KeyCode::Tab));
+        assert_eq!(app.editor.lines(), ["a", "      b", "    c"]);
+        assert_eq!(app.selected_text().as_deref(), Some(" b\n    c"));
+        app.handle(key(KeyCode::BackTab));
+        app.handle(key(KeyCode::BackTab));
+        assert_eq!(app.editor.lines(), ["a", "b", "c"]);
+        app.handle(ctrl('z'));
+        assert_eq!(app.editor.lines(), ["a", "  b", "c"]);
+        app.handle(ctrl('z'));
+        assert_eq!(app.editor.lines(), ["a", "      b", "    c"]);
+        // Enter keeps the indentation.
+        let mut app = editor_app("  select");
+        app.handle(key(KeyCode::Enter));
+        app.handle(key(KeyCode::Char('x')));
+        assert_eq!(app.editor.lines(), ["  select", "  x"]);
+    }
+
+    #[test]
+    fn editor_toggles_comments() {
+        let mut app = editor_app("select 1");
+        for k in [ctrl('/'), ctrl('_'), ctrl('7')] {
+            app.handle(k);
+            assert_eq!(app.editor.lines(), ["-- select 1"]);
+            app.handle(ctrl('/'));
+            assert_eq!(app.editor.lines(), ["select 1"]);
+        }
+        let mut app = editor_app("select 1,\n\n  2\nfrom t");
+        app.handle(km(KeyCode::Up, S));
+        app.handle(km(KeyCode::Up, S));
+        app.handle(km(KeyCode::Up, S));
+        app.handle(ctrl('/'));
+        assert_eq!(
+            app.editor.lines(),
+            ["-- select 1,", "", "--   2", "-- from t"]
+        );
+        app.handle(ctrl('/'));
+        assert_eq!(app.editor_text(), "select 1,\n\n  2\nfrom t");
+        app.handle(ctrl('z'));
+        assert_eq!(
+            app.editor.lines(),
+            ["-- select 1,", "", "--   2", "-- from t"]
+        );
+    }
+
+    #[test]
+    fn editor_line_commands() {
+        let mut app = editor_app("a\nb\nc");
+        app.handle(ctrl('d'));
+        assert_eq!(app.editor.lines(), ["a", "b", "c", "c"]);
+        assert_eq!(app.editor.cursor(), (3, 1));
+        app.handle(km(KeyCode::Up, A));
+        app.handle(km(KeyCode::Up, A));
+        assert_eq!(app.editor.lines(), ["a", "c", "b", "c"]);
+        assert_eq!(app.editor.cursor(), (1, 1));
+        app.handle(km(KeyCode::Down, A));
+        assert_eq!(app.editor.lines(), ["a", "b", "c", "c"]);
+        app.handle(km(KeyCode::Char('K'), C | S));
+        assert_eq!(app.editor.lines(), ["a", "b", "c"]);
+        app.handle(ctrl('z'));
+        assert_eq!(app.editor.lines(), ["a", "b", "c", "c"]);
+        // Two selected rows move together and stay selected.
+        let mut app = editor_app("a\nb\nc");
+        app.handle(km(KeyCode::Up, S));
+        app.handle(km(KeyCode::Home, S));
+        app.handle(km(KeyCode::Down, A));
+        assert_eq!(app.editor.lines(), ["a", "b", "c"], "nothing below");
+        app.handle(km(KeyCode::Up, A));
+        assert_eq!(app.editor.lines(), ["b", "c", "a"]);
+        assert_eq!(app.selected_text().as_deref(), Some("b\nc"));
+        // Deleting the last line takes the line break before it.
+        let mut app = editor_app("a\nb");
+        app.handle(ctrl('k'));
+        assert_eq!(app.editor.lines(), ["a"]);
+        app.handle(ctrl('k'));
+        assert_eq!(app.editor.lines(), [""]);
+    }
+
+    #[tokio::test]
+    async fn f5_runs_the_shift_arrow_selection() {
+        let (mut app, mut rx) = connected_app().await;
+        app.focus = Panel::Editor;
+        app.editor.insert_str("select 1;\nselect 2");
+        app.handle(km(KeyCode::Up, S));
+        app.handle(km(KeyCode::Home, S));
+        assert_eq!(app.sql_to_run().as_deref(), Some("select 1;\nselect 2"));
+        app.handle(key(KeyCode::F(5)));
+        app.handle(next(&mut rx).await);
+        let g = grid(&app);
+        assert_eq!(g.rows[0][0].as_deref(), Some("select 1;\nselect 2"));
+    }
+
+    #[test]
+    fn tab_still_accepts_a_completion() {
+        let mut app = editor_app("");
+        type_text(&mut app, "sel");
+        assert!(app.completion.is_some());
+        app.handle(key(KeyCode::Tab));
+        assert!(app.completion.is_none());
+        assert!(app.editor.lines()[0].to_lowercase().starts_with("select"));
     }
 
     #[test]

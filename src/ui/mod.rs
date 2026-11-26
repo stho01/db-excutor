@@ -38,35 +38,47 @@ fn status_hints(app: &App) -> &'static str {
 const HELP: &[&str] = &[
     "1-4          jump to panel",
     "Tab S-Tab    next / previous panel",
-    "Up/Down j/k  move · Mouse: click, again: open",
-    "F2           query history (any panel)",
-    "F8           unsafe mode: no confirm (until exit)",
+    "arrows j/k   move · click, again: open",
+    "F2           query history",
+    "F8           unsafe mode (until exit)",
     "? / Esc      toggle / close this help",
-    "q Ctrl-C     quit (not in editor) · Ctrl-C closes popups",
+    "q Ctrl-C     quit (not in editor)",
+    "Ctrl-C       closes popups first",
     "Ctrl-Q       quit from anywhere",
-    "Connections: Enter connect · d disconnect",
-    "group row: Enter Space Right/Left  open / close",
+    "Connections: Enter connect",
+    "d            disconnect",
+    "group row    Enter Space Left/Right",
     "a / e / x    add / edit / delete",
-    "  form: Tab/Up/Down field · Space toggle",
-    "  Enter save · Ctrl-T test · Esc cancel",
-    "  password prompt: Tab = save in keyring",
-    "Schema: Enter Right/Left  open / close",
+    "  form: Tab field · Space toggle",
+    "  Ctrl-T test · Enter save · Esc close",
+    "  password: Tab = save in keyring",
+    "Schema: Enter Right/Left open/close",
     "r            reload schema node",
-    "s            SELECT * from table, run it",
-    "History      type to filter · Enter: insert",
+    "s            SELECT * from table, run",
+    "History: type to filter, Enter inserts",
     "",
-    "Editor: keys are typed; Tab indents",
-    // One line, so the list still fits two columns at 120x20.
-    "F5 Ctrl-R    run selection/statement (also Ctrl-Enter)",
-    "Shift-arrow  select · Ctrl-U/X/Y undo/cut/paste",
-    "Esc          leave editor",
-    "Ctrl-Space   complete (also Ctrl-N; opens as you type)",
-    "Up/Down      choose · Ctrl-N/P too while open",
-    "Enter Tab    accept · Esc: close list · click: accept",
-    "sqls         on PATH: adds its suggestions",
+    "Editor: keys type text · Esc leaves",
+    "F5 Ctrl-R    run selection/statement",
+    "Ctrl-Enter   run, too (some terminals)",
+    "Shift-move   select · Ctrl-A all",
+    "Ctrl-arrows  word left / right",
+    "Home/End     line · Ctrl: document",
+    "Ctrl-C/X/V   copy / cut / paste",
+    "Ctrl-Z       undo · Ctrl-Y/S-Z redo",
+    "Ctrl-Bksp    delete word (Ctrl-W/H)",
+    "Ctrl-Del     delete word right",
+    "Tab S-Tab    indent / outdent",
+    "Ctrl-/       comment / uncomment",
+    "Ctrl-D       duplicate line(s)",
+    "Alt-Up/Down  move line(s)",
+    "Ctrl-Shift-K delete line(s)",
+    "Ctrl-Space   complete (also Ctrl-N)",
+    "  list: Up/Down Ctrl-N/P choose",
+    "  Enter Tab  accept · Esc close",
+    "sqls         on PATH: more suggestions",
     "",
     "Results:",
-    "arrows hjkl  move · PgUp/PgDn · Home/End",
+    "arrows hjkl  move · PgUp/PgDn Home/End",
     "g / G        first / last row",
     "Enter        show full cell value",
     "y / Y        copy cell / row (OSC 52)",
@@ -401,9 +413,12 @@ fn draw_error(frame: &mut Frame, area: Rect, error: &str) {
     frame.render_widget(text, r);
 }
 
-/// In as many columns as a short terminal needs.
+/// Width of a help column; every `HELP` line is shorter.
+const HELP_COL: u16 = 39;
+
+/// In as many columns as a short terminal needs (three at 120x20).
 fn draw_help(frame: &mut Frame, area: Rect) {
-    const COL: u16 = 56;
+    const COL: u16 = HELP_COL;
     let per = (area.height.saturating_sub(2) as usize).clamp(1, HELP.len());
     let cols = HELP.len().div_ceil(per);
     let r = popup(frame, area, COL * cols as u16 + 2, per as u16 + 2);
@@ -564,8 +579,13 @@ mod tests {
             "F2",
             "F8           unsafe mode",
             "export loaded rows as CSV",
+            "Ctrl-/       comment",
+            "Ctrl-Shift-K delete line(s)",
         ] {
             assert!(text.contains(s), "{s}");
+        }
+        for l in HELP {
+            assert!(l.chars().count() < HELP_COL as usize, "too long: {l}");
         }
     }
 
