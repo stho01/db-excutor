@@ -101,13 +101,7 @@
 <path d="M1074 21.5H1078.5M1078.5 21.5H1083" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 21.5V31M1083 21.5H1087.5" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 31V40.5M16.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<rect x="21" y="31" width="18" height="19" fill="#444444"/>
-<text x="21" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265">●</text>
-<rect x="39" y="31" width="81" height="19" fill="#444444"/>
-<text x="39" y="45" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg</text>
-<rect x="120" y="31" width="81" height="19" fill="#444444"/>
-<text x="129" y="45" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">postgres</text>
-<rect x="201" y="31" width="126" height="19" fill="#444444"/>
+<text x="21" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
 <path d="M331.5 31V40.5M331.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 31V40.5M340.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="345" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
@@ -118,9 +112,14 @@
 <text x="696" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">o.note</text>
 <path d="M1087.5 31V40.5M1087.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 50V59.5M16.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="39" y="64" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-mysql-ro</text>
-<text x="183" y="64" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676">mysql</text>
-<text x="237" y="64" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d18f52">ro</text>
+<rect x="21" y="50" width="18" height="19" fill="#444444"/>
+<rect x="39" y="50" width="18" height="19" fill="#444444"/>
+<text x="39" y="64" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265">●</text>
+<rect x="57" y="50" width="81" height="19" fill="#444444"/>
+<text x="57" y="64" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg</text>
+<rect x="138" y="50" width="81" height="19" fill="#444444"/>
+<text x="147" y="64" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">postgres</text>
+<rect x="219" y="50" width="108" height="19" fill="#444444"/>
 <path d="M331.5 50V59.5M331.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 50V59.5M340.5 59.5V69" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="345" y="64" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">from</text>
@@ -128,6 +127,7 @@
 <text x="498" y="64" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">o</text>
 <path d="M1087.5 50V59.5M1087.5 59.5V69" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 69V78.5M16.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">test</text>
 <path d="M331.5 69V78.5M331.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 69V78.5M340.5 78.5V88" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="345" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">join</text>
@@ -139,6 +139,9 @@
 <text x="633" y="83" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">o.customer_id</text>
 <path d="M1087.5 69V78.5M1087.5 78.5V88" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 88V97.5M16.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="57" y="102" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-mysql-ro</text>
+<text x="201" y="102" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676">mysql</text>
+<text x="255" y="102" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d18f52">ro</text>
 <path d="M331.5 88V97.5M331.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 88V97.5M340.5 97.5V107" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="345" y="102" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">order</text>

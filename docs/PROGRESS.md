@@ -96,3 +96,9 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   persisted: every start is safe. Read-only connections are unaffected. Checks run by
   orchestrator: fmt, clippy, 111 unit tests, 9 ignored/integration tests; scene 17 from the real
   binary.
+- 2026-11-26: Connection groups. Optional `group` per connection (config field and form field);
+  the Connections panel shows ungrouped connections first, then a header per group. Headers are
+  not selectable. Checks run by orchestrator: fmt, clippy, 118 unit tests, 9 ignored/integration
+  tests; all 17 scenes from the real binary. Not built: several tags per connection, collapsing
+  a group, per-group colour or extra protection for a `prod` group. The LSP video predates this
+  and shows the ungrouped list.

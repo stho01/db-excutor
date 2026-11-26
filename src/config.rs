@@ -68,6 +68,9 @@ pub struct ConnectionConfig {
     pub read_only: bool,
     #[serde(default)]
     pub tls: TlsMode,
+    /// Display group in the Connections panel, e.g. `prod`. Never empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -90,9 +93,17 @@ pub fn load(path: &Path) -> Result<Vec<ConnectionConfig>> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
     };
-    let file: File =
+    let mut file: File =
         toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
+    for c in &mut file.connections {
+        c.group = normalize_group(c.group.as_deref());
+    }
     Ok(file.connections)
+}
+
+/// Trimmed group name; empty or whitespace-only is no group.
+pub fn normalize_group(g: Option<&str>) -> Option<String> {
+    g.map(str::trim).filter(|g| !g.is_empty()).map(Into::into)
 }
 
 pub fn save(path: &Path, connections: &[ConnectionConfig]) -> Result<()> {
@@ -126,6 +137,7 @@ mod tests {
                 database: Some("app".into()),
                 read_only: true,
                 tls: TlsMode::Require,
+                group: Some("prod".into()),
             },
             ConnectionConfig {
                 name: "my".into(),
@@ -136,6 +148,7 @@ mod tests {
                 database: None,
                 read_only: false,
                 tls: TlsMode::Disable,
+                group: None,
             },
             ConnectionConfig {
                 name: "v".into(),
@@ -146,12 +159,16 @@ mod tests {
                 database: None,
                 read_only: false,
                 tls: TlsMode::VerifyFull,
+                group: None,
             },
         ];
         save(&path, &conns).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(!text.contains("password"));
         assert!(text.contains("tls = \"verify-full\""), "{text}");
+        // Only the grouped connection writes the field.
+        assert_eq!(text.matches("group").count(), 1, "{text}");
+        assert!(text.contains("group = \"prod\""), "{text}");
         assert_eq!(load(&path).unwrap(), conns);
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
@@ -165,5 +182,19 @@ mod tests {
         assert!(!c.read_only);
         assert_eq!(c.tls, TlsMode::Prefer);
         assert_eq!(c.database, None);
+        assert_eq!(c.group, None);
+    }
+
+    #[test]
+    fn blank_group_is_none() {
+        let path = std::env::temp_dir()
+            .join(format!("db-xctr-group-{}", std::process::id()))
+            .join("connections.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let c = "[[connection]]\nname='x'\nkind='mysql'\nhost='h'\nport=1\nuser='u'\n";
+        std::fs::write(&path, format!("{c}group='  '\n{c}group=' test '\n")).unwrap();
+        let groups: Vec<_> = load(&path).unwrap().into_iter().map(|c| c.group).collect();
+        assert_eq!(groups, [None, Some("test".into())]);
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 }

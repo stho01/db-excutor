@@ -609,6 +609,7 @@ mod tests {
             database: None,
             read_only: false,
             tls: TlsMode::Prefer,
+            group: None,
         };
         let e = sqls.init(&c, "s3cret").await.unwrap_err().to_string();
         assert_eq!(e, "failed to connect with ***");
@@ -701,6 +702,7 @@ mod tests {
             database: Some("app".into()),
             read_only: false,
             tls: TlsMode::Require,
+            group: None,
         };
         assert_eq!(
             connection_config(&c, "p w'd"),

@@ -12,6 +12,7 @@ pub enum Field {
     Port,
     User,
     Database,
+    Group,
     ReadOnly,
     Tls,
     Password,
@@ -19,13 +20,14 @@ pub enum Field {
 }
 
 impl Field {
-    pub const ALL: [Field; 10] = [
+    pub const ALL: [Field; 11] = [
         Field::Name,
         Field::Kind,
         Field::Host,
         Field::Port,
         Field::User,
         Field::Database,
+        Field::Group,
         Field::ReadOnly,
         Field::Tls,
         Field::Password,
@@ -40,6 +42,7 @@ impl Field {
             Field::Port => "Port",
             Field::User => "User",
             Field::Database => "Database",
+            Field::Group => "Group",
             Field::ReadOnly => "Read-only",
             Field::Tls => "TLS",
             Field::Password => "Password",
@@ -87,6 +90,7 @@ pub struct Form {
     pub port: String,
     pub user: String,
     pub database: String,
+    pub group: String,
     pub read_only: bool,
     pub tls: TlsMode,
     pub password: String,
@@ -111,6 +115,7 @@ impl Form {
             port: kind.default_port().to_string(),
             user: String::new(),
             database: String::new(),
+            group: String::new(),
             read_only: false,
             tls: TlsMode::default(),
             password: String::new(),
@@ -131,6 +136,7 @@ impl Form {
             port: c.port.to_string(),
             user: c.user.clone(),
             database: c.database.clone().unwrap_or_default(),
+            group: c.group.clone().unwrap_or_default(),
             read_only: c.read_only,
             tls: c.tls,
             port_edited: c.port != c.kind.default_port(),
@@ -152,6 +158,7 @@ impl Form {
             }
             Field::User => &mut self.user,
             Field::Database => &mut self.database,
+            Field::Group => &mut self.group,
             Field::Password => &mut self.password,
             _ => return None,
         })
@@ -167,6 +174,7 @@ impl Form {
             Field::Port => self.port.clone(),
             Field::User => self.user.clone(),
             Field::Database => self.database.clone(),
+            Field::Group => self.group.clone(),
             Field::ReadOnly => check(self.read_only),
             Field::Tls => self.tls.name().into(),
             Field::Password => "*".repeat(self.password.chars().count()),
@@ -290,6 +298,7 @@ impl Form {
             database: (!database.is_empty()).then(|| database.into()),
             read_only: self.read_only,
             tls: self.tls,
+            group: db_xctr::config::normalize_group(Some(&self.group)),
         })
     }
 
@@ -398,7 +407,7 @@ mod tests {
         // Clicks: a text row focuses, a choice row toggles, the button row presses.
         assert_eq!(f.click(20, 0), Action::None);
         assert_eq!(f.field(), Field::Name);
-        f.click(20, 6);
+        f.click(20, 7);
         assert!(!f.read_only);
         assert_eq!(f.click(0, BUTTON_ROW as u16), Action::Save);
         assert_eq!(f.click(9, BUTTON_ROW as u16), Action::Test);
@@ -416,6 +425,7 @@ mod tests {
             database: None,
             read_only: false,
             tls: TlsMode::Prefer,
+            group: None,
         }
     }
 
@@ -446,5 +456,25 @@ mod tests {
         f.name = "b".into();
         assert!(f.validate(&others).is_err());
         assert_eq!(Form::edit(0, &others[0]).keyring_change(), Change::Keep);
+    }
+
+    #[test]
+    fn group_set_change_clear() {
+        let mut f = Form::new();
+        (f.name, f.user) = ("n".into(), "u".into());
+        goto(&mut f, Field::Group);
+        type_str(&mut f, " prod ");
+        assert_eq!(f.validate(&[]).unwrap().group.as_deref(), Some("prod"));
+        // Editing shows the saved group; change it, then clear it.
+        let mut f = Form::edit(0, &f.validate(&[]).unwrap());
+        assert_eq!(f.value(Field::Group), "prod");
+        goto(&mut f, Field::Group);
+        for _ in 0..4 {
+            press(&mut f, KeyCode::Backspace);
+        }
+        type_str(&mut f, "test");
+        assert_eq!(f.validate(&[]).unwrap().group.as_deref(), Some("test"));
+        f.group = "  ".into();
+        assert_eq!(f.validate(&[]).unwrap().group, None);
     }
 }

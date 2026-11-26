@@ -26,6 +26,7 @@ fn config(kind: DbKind, read_only: bool) -> ConnectionConfig {
         read_only,
         // Both test servers have a self-signed certificate: prefer encrypts without checking it.
         tls: TlsMode::Prefer,
+        group: None,
     }
 }
 

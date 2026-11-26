@@ -295,6 +295,36 @@ struct LspPending {
     text: String,
 }
 
+/// A row of the Connections panel. `conn_list` selects these rows, not connections.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConnRow<'a> {
+    Group(&'a str),
+    /// Index into `App::connections`.
+    Conn(usize),
+}
+
+/// The Connections panel rows, for drawing, keys and clicks: ungrouped connections first,
+/// then each group (in order of its first connection) as a header and its connections,
+/// all in file order.
+pub fn conn_rows(connections: &[ConnectionConfig]) -> Vec<ConnRow<'_>> {
+    let mut groups = vec![None];
+    for c in connections {
+        if !groups.contains(&c.group.as_deref()) {
+            groups.push(c.group.as_deref());
+        }
+    }
+    let mut rows = Vec::new();
+    for g in groups {
+        rows.extend(g.map(ConnRow::Group));
+        rows.extend(
+            (0..connections.len())
+                .filter(|&i| connections[i].group.as_deref() == g)
+                .map(ConnRow::Conn),
+        );
+    }
+    rows
+}
+
 /// `DBXCTR_PASSWORD_<NAME>`: name uppercased, everything but ASCII letters and digits as `_`.
 pub fn password_env(name: &str) -> String {
     let name: String = name
@@ -850,9 +880,8 @@ impl App {
             Ok(c) => self.connections = c,
             Err(e) => self.status = Status::Error(format!("{e:#}")),
         }
-        if !self.connections.is_empty() {
-            self.conn_list.select(Some(0));
-        }
+        self.conn_list.select(None);
+        self.conn_move(0); // the first connection row
         let loaded = history::default_path().and_then(|p| {
             self.history_path = Some(p.clone());
             history::load(&p)
@@ -922,7 +951,7 @@ impl App {
     pub fn row_at(&self, panel: Panel, x: u16, y: u16) -> Option<usize> {
         let area = self.panel_areas.iter().find(|(p, _)| *p == panel)?.1;
         let (offset, len) = match panel {
-            Panel::Connections => (self.conn_list.offset(), self.connections.len()),
+            Panel::Connections => (self.conn_list.offset(), conn_rows(&self.connections).len()),
             Panel::Schema => (self.tree.offset, self.tree.rows().len()),
             _ => return None,
         };
@@ -1429,18 +1458,38 @@ impl App {
         }
     }
 
+    /// Moves the selection `delta` display rows and onto the nearest connection row, past
+    /// group headers in the direction of travel (0: clamps and snaps down, then up).
     fn conn_move(&mut self, delta: isize) {
-        if let Some(last) = self.connections.len().checked_sub(1) {
-            let cur = self.conn_list.selected().unwrap_or(0);
-            self.conn_list
-                .select(Some(cur.saturating_add_signed(delta).min(last)));
-        }
+        let rows = conn_rows(&self.connections);
+        let Some(last) = rows.len().checked_sub(1) else {
+            return;
+        };
+        let target = (self.conn_list.selected().unwrap_or(0))
+            .saturating_add_signed(delta)
+            .min(last);
+        let is_conn = |r: &usize| matches!(rows[*r], ConnRow::Conn(_));
+        let (mut up, mut down) = ((0..=target).rev(), target..=last);
+        let found = if delta < 0 {
+            up.find(is_conn).or_else(|| down.find(is_conn))
+        } else {
+            down.find(is_conn).or_else(|| up.find(is_conn))
+        };
+        self.conn_list.select(found);
     }
 
     fn selected_connection(&self) -> Option<usize> {
-        self.conn_list
-            .selected()
-            .filter(|&i| i < self.connections.len())
+        match conn_rows(&self.connections).get(self.conn_list.selected()?) {
+            Some(&ConnRow::Conn(i)) => Some(i),
+            _ => None,
+        }
+    }
+
+    fn select_connection(&mut self, i: usize) {
+        let row = conn_rows(&self.connections)
+            .iter()
+            .position(|&r| r == ConnRow::Conn(i));
+        self.conn_list.select(row);
     }
 
     /// Password from the env var, else the keyring (in the background), else the prompt.
@@ -1519,7 +1568,7 @@ impl App {
         }
         let old = f.editing.map(|i| self.connections[i].name.clone());
         self.connections = connections;
-        self.conn_list.select(Some(index));
+        self.select_connection(index);
         self.status = Status::Info(format!("saved {}", config.name));
         let change = f.keyring_change();
         if old.is_none() && !matches!(change, secrets::Change::Set(_)) {
@@ -1596,9 +1645,24 @@ impl App {
         if let Some(a) = self.active.as_mut().filter(|a| a.index > i) {
             a.index -= 1;
         }
+        // Select the connection shown after it (else before it), at its index after the removal.
+        let rows = conn_rows(&self.connections);
+        let at = rows
+            .iter()
+            .position(|&r| r == ConnRow::Conn(i))
+            .unwrap_or(0);
+        let next = rows[at + 1..]
+            .iter()
+            .chain(rows[..at].iter().rev())
+            .find_map(|&r| match r {
+                ConnRow::Conn(j) => Some(j - usize::from(j > i)),
+                ConnRow::Group(_) => None,
+            });
         self.connections = connections;
-        let last = self.connections.len().checked_sub(1);
-        self.conn_list.select(last.map(|l| i.min(l)));
+        self.conn_list.select(None);
+        if let Some(j) = next {
+            self.select_connection(j);
+        }
         self.status = Status::Info(format!("deleted {}", removed.name));
         let name = removed.name;
         self.keyring(
@@ -1946,6 +2010,10 @@ impl App {
         let mut toggled = false;
         match panel {
             Panel::Connections => {
+                if !matches!(conn_rows(&self.connections)[row], ConnRow::Conn(_)) {
+                    self.last_click = None;
+                    return; // a group header
+                }
                 self.conn_list.select(Some(row));
                 if repeat.is_some() {
                     self.connect_selected();
@@ -2157,6 +2225,7 @@ pub mod tests {
             database: None,
             read_only: true,
             tls: TlsMode::Disable,
+            group: None,
         }
     }
 
@@ -2809,7 +2878,7 @@ pub mod tests {
             Some((true, "name is empty".into()))
         );
         text(&mut app, "pg one");
-        for (field, value) in [(4, "me"), (8, "s3cret")] {
+        for (field, value) in [(4, "me"), (9, "s3cret")] {
             app.form.as_mut().unwrap().focus = field;
             text(&mut app, value);
         }
@@ -3212,6 +3281,155 @@ pub mod tests {
         assert_eq!(app.tree.rows().len(), 5);
     }
 
+    fn grouped(names: &[(&str, Option<&str>)]) -> Vec<ConnectionConfig> {
+        names
+            .iter()
+            .map(|&(n, g)| ConnectionConfig {
+                group: g.map(Into::into),
+                ..conn(n)
+            })
+            .collect()
+    }
+
+    /// prod: p1, p2; test: t1. Rows: prod, p1, p2, test, t1.
+    fn grouped_app() -> (App, mpsc::UnboundedReceiver<AppMsg>) {
+        let (mut app, rx) = new_app();
+        app.connections = grouped(&[
+            ("p1", Some("prod")),
+            ("t1", Some("test")),
+            ("p2", Some("prod")),
+        ]);
+        app.conn_move(0);
+        (app, rx)
+    }
+
+    #[test]
+    fn conn_rows_order() {
+        let c = grouped(&[
+            ("a", None),
+            ("b", Some("test")),
+            ("c", Some("prod")),
+            ("d", None),
+            ("e", Some("test")),
+        ]);
+        use ConnRow::*;
+        assert_eq!(
+            conn_rows(&c),
+            [
+                Conn(0),
+                Conn(3),
+                Group("test"),
+                Conn(1),
+                Conn(4),
+                Group("prod"),
+                Conn(2)
+            ]
+        );
+        assert!(conn_rows(&[]).is_empty());
+    }
+
+    #[test]
+    fn keys_skip_group_headers() {
+        let (mut app, _rx) = grouped_app();
+        let sel = |app: &mut App, k| {
+            app.handle(key(k));
+            (app.conn_list.selected(), app.selected_connection())
+        };
+        assert_eq!(app.conn_list.selected(), Some(1)); // first connection, under its header
+        assert_eq!(sel(&mut app, KeyCode::Up), (Some(1), Some(0))); // header at the top
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(2), Some(2)));
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(4), Some(1))); // header in the middle
+        assert_eq!(sel(&mut app, KeyCode::Down), (Some(4), Some(1))); // bottom
+        assert_eq!(sel(&mut app, KeyCode::Up), (Some(2), Some(2)));
+    }
+
+    #[test]
+    fn click_on_group_header_does_nothing() {
+        // Rows from y=1: prod, p1, p2, test, t1.
+        let (mut app, _rx) = grouped_app();
+        draw(&mut app);
+        app.handle(click(5, 5));
+        assert_eq!(app.selected_connection(), Some(1));
+        app.handle(click(5, 4));
+        app.handle(click(5, 4));
+        assert_eq!(app.selected_connection(), Some(1));
+        assert!(app.connecting.is_none() && app.last_click.is_none());
+        app.handle(key(KeyCode::Char('e')));
+        assert_eq!(app.form.as_ref().unwrap().editing, Some(1));
+        assert_eq!(app.form.as_ref().unwrap().group, "test");
+    }
+
+    #[test]
+    fn grouped_rows_render_and_scroll_shows_header() {
+        let (mut app, _rx) = grouped_app();
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| ui::draw(f, &mut app)).unwrap();
+        let buf = term.backend().buffer();
+        let row = |y: u16| (1..20).map(|x| buf[(x, y)].symbol()).collect::<String>();
+        assert_eq!(row(1).trim_end(), "prod");
+        assert!(
+            buf[(1, 1)]
+                .modifier
+                .contains(ratatui::style::Modifier::BOLD)
+        );
+        assert_eq!(row(2).trim_end(), "    p1 postgres ro");
+        assert_eq!(row(4).trim_end(), "test");
+        assert_eq!(row(5).trim_end(), "    t1 postgres ro");
+
+        // Longer than the panel (10 rows): back at the top, the header shows again.
+        let names: Vec<String> = (0..12).map(|i| format!("c{i}")).collect();
+        app.connections = grouped(
+            &names
+                .iter()
+                .map(|n| (n.as_str(), Some("g")))
+                .collect::<Vec<_>>(),
+        );
+        for _ in 0..11 {
+            app.handle(key(KeyCode::Down));
+        }
+        draw(&mut app);
+        assert_eq!(
+            (app.conn_list.selected(), app.conn_list.offset()),
+            (Some(12), 3)
+        );
+        for _ in 0..11 {
+            app.handle(key(KeyCode::Up));
+        }
+        draw(&mut app);
+        assert_eq!(
+            (app.conn_list.selected(), app.conn_list.offset()),
+            (Some(1), 0)
+        );
+    }
+
+    #[tokio::test]
+    async fn delete_in_group_keeps_others() {
+        let dir = temp_dir("group-delete");
+        let (mut app, mut rx) = grouped_app();
+        app.config_path = Some(dir.join("connections.toml"));
+        app.handle(AppMsg::Connected {
+            generation: app.generation,
+            index: 2,
+            result: Ok(Arc::new(FakeDriver::default())),
+        });
+        // Delete p1: p2 moves to index 1 and stays open and selected.
+        app.handle(key(KeyCode::Char('x')));
+        app.handle(key(KeyCode::Enter));
+        keyring_done(&mut app, &mut rx).await;
+        assert_eq!(app.active.as_ref().unwrap().index, 1);
+        assert_eq!(app.selected_connection(), Some(1));
+        assert_eq!(
+            (
+                app.connections[1].name.as_str(),
+                app.connections[1].group.as_deref()
+            ),
+            ("p2", Some("prod"))
+        );
+        let saved = config::load(&dir.join("connections.toml")).unwrap();
+        assert_eq!(saved, app.connections);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[tokio::test]
     async fn wheel_scrolls_panel_under_pointer() {
         let (mut app, _rx) = connected_app().await;
@@ -3582,6 +3800,7 @@ pub mod tests {
                 user: "test".into(),
                 database: Some(database.into()),
                 tls: TlsMode::Prefer,
+                group: None,
                 ..conn("docker")
             }];
             app.connect(0, "test".into());
@@ -3624,6 +3843,7 @@ pub mod tests {
                 user: "test".into(),
                 database: Some(database.into()),
                 tls: TlsMode::Prefer,
+                group: None,
                 ..conn("docker")
             }];
             app.focus = Panel::Schema;

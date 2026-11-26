@@ -15,7 +15,7 @@ emulator.
 
 | Image | Shows |
 |-------|-------|
-| `01-connections` | Connection list, nothing connected; `docker-mysql-ro` has the `ro` marker |
+| `01-connections` | Connection list in groups (`docker-pg` under `local`, `docker-mysql-ro` under `test`), nothing connected; `docker-mysql-ro` has the `ro` marker |
 | `02-password-prompt` | Masked password prompt for `docker-pg`; the status bar has the "keyring unavailable" note (no Secret Service in the container) |
 | `03-schema-tree` | Postgres schema `shop` and table `orders` expanded by mouse clicks: columns with types and PK, indexes, foreign key, the view |
 | `04-query-results` | Multi-line JOIN, 3 result rows with NULL cells, a cell selected by a mouse click, row count and time in the footer |
@@ -28,7 +28,7 @@ emulator.
 | `11-query-error` | Error for a missing table |
 | `12-history` | Query history (F2) with the statements run so far, a failed one marked |
 | `13-export-prompt` | CSV export prompt from Results (not written) |
-| `14-add-connection` | Add-connection form, partly filled in |
+| `14-add-connection` | Add-connection form, partly filled in, with a Group |
 | `15-help` | Help popup (`?`) |
 | `16-confirm-destructive` | `delete from shop.notes` (no WHERE) on the normal Postgres connection asks first; the script answers n and checks the row from `07` is still there |
 | `17-unsafe-mode` | F8 turned unsafe mode on: red `UNSAFE` in the status bar, and `delete from shop.notes` (no WHERE) ran with no confirmation, removing only a throwaway row the script inserted just before; then F8 back to safe mode |

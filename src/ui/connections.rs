@@ -7,7 +7,7 @@ use ratatui::{
 };
 
 use super::selected_style;
-use crate::app::{App, Panel, password_env};
+use crate::app::{App, ConnRow, Panel, conn_rows, password_env};
 
 const EXAMPLE: &str = r#"[[connection]]
 name = "local-pg"
@@ -43,8 +43,22 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
         return;
     }
 
+    let rows = conn_rows(&app.connections);
+    // Scrolling up onto a group's first connection shows its header too.
+    if let Some(s) = app.conn_list.selected()
+        && s > 0
+        && matches!(rows.get(s - 1), Some(ConnRow::Group(_)))
+        && app.conn_list.offset() >= s
+    {
+        *app.conn_list.offset_mut() = s - 1;
+    }
     let active = app.active.as_ref().map(|a| a.index);
-    let items = app.connections.iter().enumerate().map(|(i, c)| {
+    let items = rows.iter().map(|&row| {
+        let i = match row {
+            ConnRow::Group(g) => return Line::from(g.to_string()).dark_gray().bold(),
+            ConnRow::Conn(i) => i,
+        };
+        let c = &app.connections[i];
         let mark = if active == Some(i) {
             "● ".green()
         } else if app.connecting == Some(i) {
@@ -52,7 +66,9 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
         } else {
             "  ".into()
         };
+        let indent = if c.group.is_some() { "  " } else { "" };
         let mut spans = vec![
+            Span::raw(indent),
             mark,
             Span::raw(c.name.clone()),
             format!(" {:?}", c.kind).to_lowercase().dark_gray(),

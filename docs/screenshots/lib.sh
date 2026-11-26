@@ -19,6 +19,7 @@ host = "postgres"
 port = 5432
 user = "test"
 database = "test"
+group = "local"
 
 [[connection]]
 name = "docker-mysql-ro"
@@ -28,6 +29,7 @@ port = 3306
 user = "test"
 database = "shop"
 read_only = true
+group = "test"
 EOF
 
 T="tmux -f /dev/null -L shots"

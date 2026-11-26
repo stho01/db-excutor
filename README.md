@@ -59,6 +59,7 @@ user = "me"
 database = "app"         # optional
 read_only = false        # optional, default false
 tls = "prefer"           # optional: disable, prefer (default), require, verify-full
+group = "local"          # optional, see below
 
 [[connection]]
 name = "prod"
@@ -68,7 +69,13 @@ port = 3306
 user = "reader"
 read_only = true
 tls = "verify-full"
+group = "prod"
 ```
+
+`group` (the Group field in the form) sorts the Connections panel into groups such as
+`prod`, `test` or `local`: connections without a group come first, then each group under its
+name, in the order its first connection appears in the file. It is only for display; it
+changes nothing about how a connection works.
 
 ## Files
 

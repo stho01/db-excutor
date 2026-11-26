@@ -46,7 +46,7 @@ pub fn form(frame: &mut Frame, area: Rect, f: &Form) -> Rect {
             let hint = match field {
                 Field::Kind | Field::Tls if focused => " (Space: change)",
                 Field::ReadOnly | Field::SavePassword if focused => " (Space: toggle)",
-                Field::Database => " optional",
+                Field::Database | Field::Group => " optional",
                 Field::Password if f.editing.is_some() => " empty: keep saved",
                 _ => "",
             };

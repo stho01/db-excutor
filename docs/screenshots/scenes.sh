@@ -198,7 +198,9 @@ keys -N 20 BSpace
 typ db.staging.example
 keys Tab Tab
 typ app_user
-wait_for 'app_user'
+keys Tab Tab
+typ staging
+wait_for 'Group +staging'
 shot 14-add-connection
 keys Escape
 gone 'Ctrl-T: test'
