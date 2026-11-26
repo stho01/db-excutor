@@ -105,8 +105,8 @@
 <text x="39" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
 <path d="M331.5 31V40.5M331.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 31V40.5M340.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="345" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">delete</text>
-<text x="408" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">from</text>
+<text x="345" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">delete</text>
+<text x="408" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">from</text>
 <text x="453" y="45" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">shop.notes</text>
 <rect x="543" y="31" width="9" height="19" fill="#d4d4d4"/>
 <path d="M1087.5 31V40.5M1087.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -652,7 +652,7 @@
 <path d="M318 629.5H322.5M322.5 629.5H327" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M331.5 620V629.5M327 629.5H331.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 620V629.5M340.5 629.5H345" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="354" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">11</text>
+<text x="354" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">10</text>
 <text x="381" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">ms</text>
 <path d="M408 629.5H412.5M412.5 629.5H417" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M417 629.5H421.5M421.5 629.5H426" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>

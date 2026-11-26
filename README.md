@@ -21,7 +21,7 @@ and a status bar with key hints at the bottom.
 - Saved connections for PostgreSQL and MySQL, added, edited and deleted inside the app.
 - Read-only connections (a guardrail, see below).
 - Schema tree loaded lazily: schemas, tables and views, columns, indexes, foreign keys.
-- Multi-line SQL editor. Runs the selection, or the statement under the cursor.
+- Multi-line SQL editor with syntax colouring. Runs the selection, or the statement under the cursor.
 - Scrollable result grid, cell viewer, copy of a cell or row, CSV export.
 - Running queries can be cancelled. Results are capped at 1000 rows.
 - Schema-aware autocompletion, plus suggestions from the `sqls` language server if installed.

@@ -1,5 +1,6 @@
 mod connections;
 pub mod grid;
+mod highlight;
 mod popups;
 mod results;
 mod schema;
@@ -209,6 +210,7 @@ fn draw_editor(frame: &mut Frame, area: Rect, app: &mut App) {
     };
     app.editor.set_cursor_style(cursor);
     frame.render_widget(&app.editor, area);
+    highlight::highlight(frame.buffer_mut(), area, &app.editor);
 }
 
 /// Completion list under the start of the typed word, above it if there is no room below.
@@ -575,6 +577,96 @@ mod tests {
         assert_eq!(lines[3].chars().nth(31), Some('┌'), "{}", lines[3]);
         assert!(lines[4].contains("│k SELECT"), "{}", lines[4]);
         assert!(lines[29].contains("Enter/Tab: accept"), "{}", lines[29]);
+    }
+
+    /// Draws `sql` (cursor at its end) and returns the editor's inner area, the buffer and
+    /// the textarea's `(top, left)` scroll.
+    fn editor_cells(sql: &str) -> (Rect, ratatui::buffer::Buffer, (usize, usize)) {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        app.editor.insert_str(sql);
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| draw(f, &mut app)).unwrap();
+        let (top, left) = app.editor.scroll_offset();
+        let area = inner(app.panel_areas[2].1);
+        let buf = term.backend().buffer().clone();
+        (area, buf, (top as usize, left as usize))
+    }
+
+    #[test]
+    fn highlights_sql_tokens() {
+        let (a, buf, _) = editor_cells(r#"select 'a', 42 from "T" -- c"#);
+        let at = |col: u16| &buf[(a.x + col, a.y)];
+        for (col, sym, fg) in [
+            (0, "s", Color::Blue),
+            (5, "t", Color::Blue),
+            (7, "'", Color::Green),
+            (9, "'", Color::Green),
+            (12, "4", Color::Magenta),
+            (15, "f", Color::Blue),
+            (20, "\"", Color::Cyan),
+            (22, "\"", Color::Cyan),
+            (24, "-", Color::DarkGray),
+            (27, "c", Color::DarkGray),
+        ] {
+            let c = at(col);
+            assert_eq!((c.symbol(), c.fg), (sym, fg), "col {col}");
+            // Only keywords are bold.
+            assert_eq!(
+                c.modifier.contains(Modifier::BOLD),
+                fg == Color::Blue,
+                "col {col}"
+            );
+        }
+        // Punctuation and spaces keep the default colour.
+        assert_eq!(at(10).fg, Color::Reset);
+        assert_eq!(at(6).fg, Color::Reset);
+    }
+
+    #[test]
+    fn highlights_block_comment_started_above_viewport() {
+        let sql = format!("/* start\n{}end */ select", "x\n".repeat(20));
+        let (a, buf, (top, _)) = editor_cells(&sql);
+        assert!(top > 1, "not scrolled: {top}");
+        // Row 0 of the viewport is inside the comment.
+        assert_eq!(buf[(a.x, a.y)].symbol(), "x");
+        assert_eq!(buf[(a.x, a.y)].fg, Color::DarkGray);
+        let y = a.y + (21 - top) as u16;
+        assert_eq!(buf[(a.x + 4, y)].symbol(), "*");
+        assert_eq!(buf[(a.x + 4, y)].fg, Color::DarkGray);
+        assert_eq!(buf[(a.x + 7, y)].symbol(), "s");
+        assert_eq!(buf[(a.x + 7, y)].fg, Color::Blue);
+    }
+
+    #[test]
+    fn highlights_scrolled_line_with_wide_chars() {
+        // "日本 " is 3 chars but 5 cells wide.
+        let sql = format!("日本 {}select 'v'", "x ".repeat(40));
+        let (a, buf, (_, left)) = editor_cells(&sql);
+        assert!(left > 5, "not scrolled: {left}");
+        let cell = |col: usize| &buf[(a.x + (col - left) as u16, a.y)];
+        assert_eq!(cell(85).symbol(), "s");
+        assert_eq!(cell(85).fg, Color::Blue);
+        assert_eq!(cell(90).symbol(), "t");
+        assert_eq!(cell(90).fg, Color::Blue);
+        assert_eq!(cell(91).fg, Color::Reset);
+        assert_eq!(cell(92).symbol(), "'");
+        assert_eq!(cell(92).fg, Color::Green);
+        assert_eq!(cell(83).symbol(), "x");
+        assert_eq!(cell(83).fg, Color::Reset);
+    }
+
+    #[test]
+    fn highlight_leaves_selection_alone() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        app.editor.insert_str("select 1");
+        app.editor.select_all();
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| draw(f, &mut app)).unwrap();
+        let a = inner(app.panel_areas[2].1);
+        let c = &term.backend().buffer()[(a.x, a.y)];
+        assert_eq!((c.fg, c.bg), (Color::Reset, Color::LightBlue));
     }
 
     #[test]

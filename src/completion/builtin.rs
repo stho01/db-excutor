@@ -84,6 +84,22 @@ const KEYWORDS: &[&str] = &[
 const PG_KEYWORDS: &[&str] = &["ILIKE", "RETURNING", "ON CONFLICT", "LATERAL", "NULLS LAST"];
 const MY_KEYWORDS: &[&str] = &["REGEXP", "STRAIGHT_JOIN", "ON DUPLICATE KEY UPDATE"];
 
+/// Whether `word` is a word of any statement or keyword above, in any dialect.
+pub fn is_keyword(word: &str) -> bool {
+    [
+        STATEMENTS,
+        PG_STATEMENTS,
+        MY_STATEMENTS,
+        KEYWORDS,
+        PG_KEYWORDS,
+        MY_KEYWORDS,
+    ]
+    .iter()
+    .flat_map(|l| l.iter())
+    .flat_map(|p| p.split_whitespace())
+    .any(|k| k.eq_ignore_ascii_case(word))
+}
+
 const FUNCTIONS: &[&str] = &[
     "count",
     "sum",

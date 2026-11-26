@@ -105,9 +105,9 @@
 <text x="39" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
 <path d="M331.5 31V40.5M331.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 31V40.5M340.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="345" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
+<text x="345" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">select</text>
 <text x="408" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">*</text>
-<text x="426" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">from</text>
+<text x="426" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">from</text>
 <text x="471" y="45" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">shop.no_such_table</text>
 <rect x="633" y="31" width="9" height="19" fill="#d4d4d4"/>
 <path d="M1087.5 31V40.5M1087.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>

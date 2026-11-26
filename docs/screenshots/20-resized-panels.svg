@@ -105,9 +105,12 @@
 <text x="39" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
 <path d="M817.5 31V40.5M817.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M826.5 31V40.5M826.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="831" y="45" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">om</text>
-<text x="858" y="45" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">generate_series(1,</text>
-<text x="1029" y="45" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">40)</text>
+<text x="831" y="45" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">om</text>
+<text x="858" y="45" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">generate_series(</text>
+<text x="1002" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#c162de">1</text>
+<text x="1011" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">,</text>
+<text x="1029" y="45" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">40</text>
+<text x="1047" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">)</text>
 <text x="1065" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">g</text>
 <rect x="1074" y="31" width="9" height="19" fill="#d4d4d4"/>
 <path d="M1087.5 31V40.5M1087.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>

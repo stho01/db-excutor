@@ -105,16 +105,16 @@
 <text x="39" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
 <path d="M331.5 31V40.5M331.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 31V40.5M340.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="345" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">update</text>
+<text x="345" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">update</text>
 <text x="408" y="45" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customers</text>
-<text x="498" y="45" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">set</text>
+<text x="498" y="45" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">set</text>
 <text x="534" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">name</text>
 <text x="579" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">=</text>
-<text x="597" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">'Eve'</text>
-<text x="651" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">where</text>
+<text x="597" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#8cc265">'Eve'</text>
+<text x="651" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">where</text>
 <text x="705" y="45" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">id</text>
 <text x="732" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">=</text>
-<text x="750" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">1</text>
+<text x="750" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#c162de">1</text>
 <rect x="759" y="31" width="9" height="19" fill="#d4d4d4"/>
 <path d="M1087.5 31V40.5M1087.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 50V59.5M16.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>

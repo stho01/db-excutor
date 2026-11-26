@@ -128,3 +128,11 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   Widening the left column also solves the clipped index/foreign-key text. Checks run by
   orchestrator: fmt, clippy, 150 unit tests, 9 ignored/integration tests; all 20 scenes from
   the real binary (scene 20 drags a border and uses Shift-F7).
+- 2026-11-26: Syntax colouring in the editor (`src/ui/highlight.rs`): an overlay on the rendered
+  textarea using the existing tokenizer and keyword list; keywords blue+bold, strings green,
+  comments grey, numbers magenta, quoted identifiers cyan (ANSI colours, so the terminal theme
+  applies). No new dependency. Checks run by orchestrator: fmt, clippy, 154 unit tests, 10
+  ignored/integration tests; screenshot 07 viewed. Limits: functions and types are not coloured;
+  the dot in `42.5` is not; the whole text is tokenised every frame (subagent measured ~5 ms
+  per frame at 100 KB in release); number, comment and quoted-identifier colours are covered by
+  unit tests only, no screenshot shows them.

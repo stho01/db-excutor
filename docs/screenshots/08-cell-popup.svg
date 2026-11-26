@@ -105,7 +105,7 @@
 <text x="39" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
 <path d="M331.5 31V40.5M331.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 31V40.5M340.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="345" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
+<text x="345" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">select</text>
 <text x="408" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">o.id,</text>
 <text x="462" y="45" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">c.name,</text>
 <text x="534" y="45" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">c.email,</text>
