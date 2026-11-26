@@ -122,6 +122,32 @@ wait_for 'after_undo│'
 read -r x y < <(pos 'after_undo│' 36)
 screen | sed -n "$((y + 2))p" | grep -qE '│0 +│' || { echo 'undo failed' >&2; exit 1; }
 
+# 17 unsafe mode (F8): DELETE without WHERE runs with no dialog. shop.notes is empty again
+# here (seed state), so it removes only the throwaway row inserted first.
+clear_editor
+paste "insert into shop.notes (body) values ('unsafe-mode');"
+keys F5
+wait_for '1 row affected'
+keys F8
+wait_for ' UNSAFE  unsafe mode'
+clear_editor
+typ 'delete from shop.notes'
+keys F5
+# A dialog would leave the F8 message in the status bar; the run replaces it.
+wait_for ' UNSAFE  docker-pg \(postgres\)'
+wait_for '1 row affected'
+if screen | grep -q 'Destructive statement'; then echo 'unsafe mode asked' >&2; exit 1; fi
+shot 17-unsafe-mode
+keys F8
+wait_for 'safe mode: destructive statements ask first'
+gone 'UNSAFE'
+clear_editor
+paste "select count(*) as after_unsafe from shop.notes;"
+keys F5
+wait_for 'after_unsafe│'
+read -r x y < <(pos 'after_unsafe│' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│0 +│' || { echo 'notes not empty' >&2; exit 1; }
+
 # 11 query error
 clear_editor
 paste 'select * from shop.no_such_table;'

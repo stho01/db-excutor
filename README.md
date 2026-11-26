@@ -139,6 +139,7 @@ The status bar shows the keys for the focused panel. `?` opens the full list.
 | `1` `2` `3` `4` | Focus Connections, Schema, Editor, Results (not while the editor has focus) |
 | Tab / Shift-Tab | Next / previous panel (not in the editor) |
 | F2 | Query history (any panel) |
+| F8 | Toggle safe / unsafe mode (any panel, not while a popup is open). Unsafe mode runs destructive statements without asking and shows a red `UNSAFE` in the status bar. It lasts only until the app exits: every start is in safe mode. Read-only connections still reject writes in both modes |
 | `?` | Toggle help (not in the editor); Esc closes it |
 | `q` | Quit (not in the editor) |
 | Ctrl-C | Cancel the running query; otherwise close the topmost popup; otherwise quit (not in the editor) |
@@ -173,7 +174,7 @@ Plain keys are typed, so the global keys above do not apply. Tab indents.
 | Key | Action |
 |-----|--------|
 | F5, Ctrl-R, Ctrl-Enter | Run the selection, or the statement under the cursor |
-| y / n | On a writable connection, DROP, TRUNCATE, ALTER and DELETE or UPDATE without WHERE ask first: y runs; n, Esc, Enter or Ctrl-C cancel |
+| y / n | On a writable connection, DROP, TRUNCATE, ALTER and DELETE or UPDATE without WHERE ask first (not in unsafe mode, F8): y runs; n, Esc, Enter or Ctrl-C cancel |
 | Shift-arrows | Select |
 | Ctrl-Space, Ctrl-N | Open completion (it also opens while you type) |
 | Up / Down, Ctrl-P / Ctrl-N, PgUp / PgDn | Choose a completion |

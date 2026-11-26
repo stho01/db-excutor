@@ -40,6 +40,7 @@ const HELP: &[&str] = &[
     "Tab S-Tab    next / previous panel",
     "Up/Down j/k  move · Mouse: click, again: open",
     "F2           query history (any panel)",
+    "F8           unsafe mode: no confirm (until exit)",
     "? / Esc      toggle / close this help",
     "q Ctrl-C     quit (not in editor) · Ctrl-C closes popups",
     "Ctrl-Q       quit from anywhere",
@@ -55,8 +56,8 @@ const HELP: &[&str] = &[
     "History      type to filter · Enter: insert",
     "",
     "Editor: keys are typed; Tab indents",
-    "F5 Ctrl-R    run selection or statement",
-    "Ctrl-Enter   run (if the terminal sends it)",
+    // One line, so the list still fits two columns at 120x20.
+    "F5 Ctrl-R    run selection/statement (also Ctrl-Enter)",
     "Shift-arrow  select · Ctrl-U/X/Y undo/cut/paste",
     "Esc          leave editor",
     "Ctrl-Space   complete (also Ctrl-N; opens as you type)",
@@ -302,7 +303,22 @@ pub fn error_needs_popup(error: &str, width: u16) -> bool {
     error.contains('\n') || error.chars().count() + 1 > width as usize
 }
 
+const UNSAFE: &str = " UNSAFE ";
+
 fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
+    // Unsafe mode: a marker on the left that nothing else in the bar replaces.
+    let area = if app.unsafe_mode {
+        let [marker, rest] =
+            Layout::horizontal([Constraint::Length(UNSAFE.len() as u16), Constraint::Min(0)])
+                .areas(area);
+        frame.render_widget(
+            Span::styled(UNSAFE, Style::new().white().on_red().bold()),
+            marker,
+        );
+        rest
+    } else {
+        area
+    };
     app.status_width = area.width;
     let msg = match &app.status {
         Status::Error(e) => {
@@ -524,9 +540,37 @@ mod tests {
             "a / e / x",
             "Ctrl-T test",
             "F2",
+            "F8           unsafe mode",
             "export loaded rows as CSV",
         ] {
             assert!(text.contains(s), "{s}");
+        }
+    }
+
+    #[test]
+    fn status_bar_unsafe_marker() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        for width in [80, 120] {
+            for (unsafe_mode, status) in [
+                (false, Status::None),
+                (true, Status::None),
+                (true, Status::Error("boom".into())),
+            ] {
+                app.unsafe_mode = unsafe_mode;
+                app.status = status;
+                let mut term = Terminal::new(TestBackend::new(width, 24)).unwrap();
+                term.draw(|f| draw(f, &mut app)).unwrap();
+                let buf = term.backend().buffer();
+                let bar: String = (0..width).map(|x| buf[(x, 23)].symbol()).collect();
+                assert_eq!(bar.contains("UNSAFE"), unsafe_mode, "{bar}");
+                if unsafe_mode {
+                    assert!(bar.starts_with(UNSAFE), "{bar}");
+                    assert_eq!(buf[(1, 23)].bg, Color::Red);
+                    assert!(bar.contains("boom") || bar.contains("not connected"));
+                    assert_eq!(app.status_width, width - UNSAFE.len() as u16);
+                }
+            }
         }
     }
 

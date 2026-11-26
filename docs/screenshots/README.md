@@ -31,6 +31,7 @@ emulator.
 | `14-add-connection` | Add-connection form, partly filled in |
 | `15-help` | Help popup (`?`) |
 | `16-confirm-destructive` | `delete from shop.notes` (no WHERE) on the normal Postgres connection asks first; the script answers n and checks the row from `07` is still there |
+| `17-unsafe-mode` | F8 turned unsafe mode on: red `UNSAFE` in the status bar, and `delete from shop.notes` (no WHERE) ran with no confirmation, removing only a throwaway row the script inserted just before; then F8 back to safe mode |
 
 ## LSP completion video
 

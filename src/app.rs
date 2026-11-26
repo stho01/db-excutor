@@ -274,6 +274,8 @@ pub struct App {
     /// Connection index waiting for y/n before it is deleted.
     pub confirm_delete: Option<usize>,
     pub confirm_run: Option<ConfirmRun>,
+    /// F8: destructive statements run without `confirm_run`. Never saved, so every start is safe.
+    pub unsafe_mode: bool,
     /// Query history, oldest first, and its file (none: not saved, as in tests).
     pub history: Vec<history::Entry>,
     pub history_path: Option<PathBuf>,
@@ -355,6 +357,7 @@ impl App {
             form_seq: 0,
             confirm_delete: None,
             confirm_run: None,
+            unsafe_mode: false,
             history: Vec::new(),
             history_path: None,
             history_popup: None,
@@ -728,8 +731,9 @@ impl App {
         readonly::statement_at(&text, self.editor_offset((cursor.0, cursor.1)))
     }
 
-    /// A destructive statement on a writable connection asks first. Read-only connections
-    /// reject it in the driver as before, and a running query blocks it in `execute`.
+    /// A destructive statement on a writable connection asks first, unless in unsafe mode.
+    /// Read-only connections reject it in the driver as before, and a running query blocks
+    /// it in `execute`.
     fn run_editor(&mut self) {
         let Some(sql) = self.sql_to_run() else {
             self.status = Status::Info("nothing to run".into());
@@ -739,7 +743,7 @@ impl App {
             .active
             .as_ref()
             .map(|a| &self.connections[a.index])
-            .filter(|c| !c.read_only && self.running.is_none());
+            .filter(|c| !c.read_only && self.running.is_none() && !self.unsafe_mode);
         match (writable, readonly::destructive(&sql)) {
             (Some(c), Some(why)) => {
                 self.confirm_run = Some(ConfirmRun {
@@ -1227,6 +1231,18 @@ impl App {
         }
         if key.code == KeyCode::F(2) {
             self.open_history();
+            return;
+        }
+        if key.code == KeyCode::F(8) {
+            self.unsafe_mode = !self.unsafe_mode;
+            self.status = Status::Info(
+                if self.unsafe_mode {
+                    "unsafe mode: destructive statements run without asking"
+                } else {
+                    "safe mode: destructive statements ask first"
+                }
+                .into(),
+            );
             return;
         }
         let run = match key.code {
@@ -2499,6 +2515,47 @@ pub mod tests {
         assert!(app.confirm_run.is_none() && app.running.is_some());
         app.handle(next(&mut rx).await);
         assert_eq!(grid(&app).rows[0][0].as_deref(), Some("truncate t"));
+    }
+
+    #[tokio::test]
+    async fn unsafe_mode_skips_dialog_until_toggled_back() {
+        let (mut app, mut rx) = writable_app("delete from t").await;
+        assert!(!app.unsafe_mode, "safe by default");
+        // F8 works from the editor and says which mode is on.
+        app.handle(key(KeyCode::F(8)));
+        assert!(app.unsafe_mode);
+        assert!(matches!(&app.status, Status::Info(s) if s.starts_with("unsafe mode")));
+        assert_eq!(app.editor.lines(), ["delete from t"], "F8 is not typed");
+        app.handle(key(KeyCode::F(5)));
+        assert!(app.confirm_run.is_none() && app.running.is_some());
+        app.handle(next(&mut rx).await);
+        assert_eq!(grid(&app).rows[0][0].as_deref(), Some("delete from t"));
+        // From another panel too; back to safe, the dialog is back.
+        app.focus = Panel::Schema;
+        app.handle(key(KeyCode::F(8)));
+        assert!(!app.unsafe_mode);
+        assert!(matches!(&app.status, Status::Info(s) if s.starts_with("safe mode")));
+        app.handle(key(KeyCode::F(5)));
+        assert!(app.confirm_run.is_some() && app.running.is_none());
+        // Ignored while the dialog is open.
+        app.handle(key(KeyCode::F(8)));
+        assert!(!app.unsafe_mode && app.confirm_run.is_some());
+        app.handle(key(KeyCode::Esc));
+        assert!(app.confirm_run.is_none() && app.running.is_none());
+    }
+
+    #[tokio::test]
+    async fn unsafe_mode_leaves_read_only_alone() {
+        for unsafe_mode in [false, true] {
+            let (mut app, mut rx) = connected_app().await; // read-only
+            app.unsafe_mode = unsafe_mode;
+            app.editor.insert_str("delete from t");
+            app.handle(key(KeyCode::F(5)));
+            // Same in both modes: no dialog, the driver gets it (the real ones reject it).
+            assert!(app.confirm_run.is_none() && app.running.is_some());
+            app.handle(next(&mut rx).await);
+            assert_eq!(grid(&app).rows[0][0].as_deref(), Some("delete from t"));
+        }
     }
 
     #[tokio::test]

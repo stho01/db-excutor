@@ -91,3 +91,8 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   108 unit tests, 9 ignored/integration tests; scene 16 from the real binary. Not flagged:
   `WHERE true`, `EXPLAIN ANALYZE DELETE`, writes inside DO/CALL/functions, MERGE, REPLACE,
   RENAME TABLE, GRANT/REVOKE. No manual commit/rollback, so a confirmed statement cannot be undone.
+- 2026-11-26: Safe/unsafe mode. Safe (default) asks before destructive statements; F8 switches to
+  unsafe, which skips the question and shows a red `UNSAFE` marker in the status bar. Not
+  persisted: every start is safe. Read-only connections are unaffected. Checks run by
+  orchestrator: fmt, clippy, 111 unit tests, 9 ignored/integration tests; scene 17 from the real
+  binary.
