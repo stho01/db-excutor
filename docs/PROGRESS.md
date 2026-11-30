@@ -182,3 +182,6 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 - 2026-11-30: Installer failed when an old copy renamed by an earlier install was still running
   (`db-xctr.exe.old` could not be replaced). Old copies now get a unique name and are removed
   when free. Tried by orchestrator in a scratch folder with two old copies running.
+- 2026-11-30: Release `v0.1.2` (the two updater fixes). `db-xctr --update` run on the owner's
+  real installation from PowerShell 7: 0.1.1 -> 0.1.2, version and Installed apps entry updated.
+  Known: the copy that ran the update stays as `db-xctr.exe.old-<pid>` until the next install.
