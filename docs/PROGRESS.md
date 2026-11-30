@@ -148,3 +148,9 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   tests. Real app (Linux build in tmux) driven by the subagent only, not repeated by the
   orchestrator. Limits: without a FROM only already loaded schemas contribute columns; a list
   that only the LSP filled after Ctrl-Space treats Enter as a newline.
+- 2026-11-30: Windows installer `install.ps1` (per user, no admin): copies the release binary to
+  `%LOCALAPPDATA%\Programs\db-xctr`, adds it to the user PATH, `-Uninstall` removes both and
+  keeps config and passwords. Also added to the Windows release zip. Checked by orchestrator:
+  install, upgrade and uninstall into a scratch folder with `-NoPath`, in PowerShell 7 and 5.1.
+  Not checked: the PATH change (it edits the owner's account; left for the owner to run). No
+  MSI, no Start menu entry, no code signing, no Linux installer.

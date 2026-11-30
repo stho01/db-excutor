@@ -41,6 +41,18 @@ cargo build --release
 The binary is `target/release/db-xctr` (`db-xctr.exe` on Windows). Copy it to a directory on
 your PATH, or run `cargo install --path .`.
 
+On Windows, `install.ps1` does this for you, for the current user and without administrator
+rights: it copies the binary to `%LOCALAPPDATA%\Programs\db-xctr` and adds that folder to the
+user PATH. It uses a `db-xctr.exe` next to the script (the release zip), otherwise it builds
+one with cargo. Run it again to upgrade.
+
+```
+.\install.ps1              # install or upgrade
+.\install.ps1 -Uninstall   # remove; connections and saved passwords are kept
+```
+
+If PowerShell refuses to run the script: `powershell -ExecutionPolicy Bypass -File install.ps1`.
+
 ## Quick start
 
 Run `db-xctr`. Press `a` in the Connections panel to add a connection, fill in the form and
