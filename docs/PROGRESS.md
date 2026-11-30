@@ -248,3 +248,6 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   v0.4.0 was tagged before that merge, so the release does not contain the Shift-Alt keys.
 - 2026-11-30: Release `v0.4.1` (Shift-Alt-Up/Down resize the focused panel, from the merged
   pull request). CI and release workflows green; the owner's installation updated 0.4.0 -> 0.4.1.
+- 2026-11-30: Release `v0.4.2` (Shift-Alt-arrows move the panel borders the way the arrow
+  points: Up/Down the border in the focused panel's column, Left/Right the column border; from
+  the second merged pull request). CI and release workflows green.
