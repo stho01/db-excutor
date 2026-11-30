@@ -44,7 +44,7 @@ const HELP: &[&str] = &[
     "F8           unsafe mode (until exit)",
     "F6 / F7      panel shorter / taller",
     "S-F6 / S-F7  left side narrower/wider",
-    "drag, S-A-↑↓ move panel border",
+    "S-A-arrows   move border (or drag)",
     "? / Esc      toggle / close this help",
     "q Ctrl-C     quit (not in editor)",
     "Ctrl-C       closes popups first",
@@ -717,7 +717,7 @@ mod tests {
             "Ctrl-/       comment",
             "Ctrl-Shift-K delete line(s)",
             "F6 / F7      panel shorter / taller",
-            "drag, S-A-↑↓ move panel border",
+            "S-A-arrows   move border (or drag)",
         ] {
             assert!(text.contains(s), "{s}");
         }

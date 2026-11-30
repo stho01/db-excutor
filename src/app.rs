@@ -1778,8 +1778,9 @@ impl App {
             return;
         }
         // F6/F7: focused panel shorter/taller; with Shift (F18/F19 on some terminals): the
-        // left column narrower/wider. Shift-Alt-Up/Down: the border between the focused
-        // panel and the other one of its column moves the way the arrow points.
+        // left column narrower/wider. Shift-Alt-arrows: the border moves the way the arrow
+        // points; Up/Down the one between the focused panel and the other of its column,
+        // Left/Right the one between the columns.
         let shift = key.modifiers.contains(KeyModifiers::SHIFT);
         let shift_alt = shift && key.modifiers.contains(KeyModifiers::ALT);
         let nudge = match key.code {
@@ -1787,6 +1788,8 @@ impl App {
             KeyCode::F(7) if shift => Some((Split::Width, 2)),
             KeyCode::F(18) => Some((Split::Width, -2)),
             KeyCode::F(19) => Some((Split::Width, 2)),
+            KeyCode::Left if shift_alt => Some((Split::Width, -2)),
+            KeyCode::Right if shift_alt => Some((Split::Width, 2)),
             code @ (KeyCode::Up | KeyCode::Down) if shift_alt => {
                 let down = if code == KeyCode::Down { 1 } else { -1 };
                 Some(match self.focus {
@@ -6868,6 +6871,13 @@ pub mod tests {
         app.handle(km(KeyCode::F(6), S));
         app.handle(key(KeyCode::F(18)));
         app.handle(key(KeyCode::F(18)));
+        draw(&mut app);
+        assert_eq!(rects(&app)[2].width, e0.width + 2);
+        // Shift-Alt-Right/Left move the column border right/left.
+        app.handle(km(KeyCode::Right, S | A));
+        draw(&mut app);
+        assert_eq!(rects(&app)[2].width, e0.width);
+        app.handle(km(KeyCode::Left, S | A));
         draw(&mut app);
         assert_eq!(rects(&app)[2].width, e0.width + 2);
         assert_eq!(app.editor.lines(), ["x"], "keys do not reach the editor");
