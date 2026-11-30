@@ -217,3 +217,5 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   costs a few extra round trips after each qualifying SELECT on writable connections; MySQL
   affected-row counts for UPDATEs from the editor are now matched rows; Ctrl-Enter and a real
   Windows terminal not tried; MySQL not tried in tmux.
+- 2026-11-30: Release `v0.3.0` (JSON/XML formatting, cell editing). CI and release workflows
+  green; the owner's installation updated 0.2.0 -> 0.3.0 with `db-xctr --update`.
