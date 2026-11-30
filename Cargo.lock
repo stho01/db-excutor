@@ -649,7 +649,7 @@ dependencies = [
 
 [[package]]
 name = "db-xctr"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "anyhow",
  "directories",
