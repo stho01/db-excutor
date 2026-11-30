@@ -195,7 +195,7 @@
 <path d="M16.5 126V135.5M16.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 126V135.5M61.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="66" y="140" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">filter:</text>
-<text x="138" y="140" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▏</text>
+<rect x="138" y="126" width="9" height="19" fill="#d4d4d4"/>
 <path d="M1042.5 126V135.5M1042.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 126V135.5M1087.5 135.5V145" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 145V154.5M16.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -205,7 +205,7 @@
 <rect x="66" y="145" width="18" height="19" fill="#e05561"/>
 <text x="66" y="159" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">✗</text>
 <rect x="84" y="145" width="243" height="19" fill="#767676"/>
-<text x="84" y="159" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">2026-11-30T08:20</text>
+<text x="84" y="159" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">2026-11-30T08:41</text>
 <text x="237" y="159" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">docker-pg</text>
 <rect x="327" y="145" width="288" height="19" fill="#d4d4d4"/>
 <text x="327" y="159" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">select</text>
@@ -216,7 +216,7 @@
 <path d="M1087.5 145V154.5M1087.5 154.5V164" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 164V173.5M16.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 164V173.5M61.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="178" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="178" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="178" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="178" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
 <text x="390" y="178" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">count(*)</text>
@@ -236,7 +236,7 @@
 <path d="M1087.5 164V173.5M1087.5 173.5V183" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 183V192.5M16.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 183V192.5M61.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="197" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="197" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="197" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="197" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">UPDATE</text>
 <text x="390" y="197" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">"shop"."orders"</text>
@@ -252,7 +252,7 @@
 <path d="M1087.5 183V192.5M1087.5 192.5V202" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 202V211.5M16.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 202V211.5M61.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="216" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="216" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="216" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="216" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
 <text x="390" y="216" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">*</text>
@@ -265,7 +265,7 @@
 <path d="M1087.5 202V211.5M1087.5 211.5V221" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 221V230.5M16.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 221V230.5M61.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="235" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="235" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="235" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="235" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
 <text x="390" y="235" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">note</text>
@@ -285,7 +285,7 @@
 <path d="M39 249.5H43.5M43.5 249.5H48" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M48 249.5H52.5M52.5 249.5H57" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 240V249.5M61.5 249.5V259" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="254" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="254" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="254" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="254" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">UPDATE</text>
 <text x="390" y="254" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">"shop"."orders"</text>
@@ -307,7 +307,7 @@
 <path d="M16.5 268.5V278M16.5 268.5H21" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="21" y="273" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">[2]</text>
 <path d="M61.5 259V268.5M61.5 268.5V278" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="273" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="273" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="273" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="273" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
 <text x="390" y="273" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">*</text>
@@ -326,7 +326,7 @@
 <text x="21" y="292" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
 <text x="39" y="292" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">te</text>
 <path d="M61.5 278V287.5M61.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="292" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="292" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="292" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="292" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
 <text x="390" y="292" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">count(*)</text>
@@ -339,7 +339,7 @@
 <path d="M16.5 297V306.5M16.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="39" y="311" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
 <path d="M61.5 297V306.5M61.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="311" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="311" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="311" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="311" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">delete</text>
 <text x="390" y="311" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">from</text>
@@ -349,7 +349,7 @@
 <path d="M16.5 316V325.5M16.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="39" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
 <path d="M61.5 316V325.5M61.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="330" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="330" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="330" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="330" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">insert</text>
 <text x="390" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">into</text>
@@ -361,7 +361,7 @@
 <path d="M1087.5 316V325.5M1087.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 335V344.5M16.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 335V344.5M61.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="349" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="349" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="349" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="349" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
 <text x="390" y="349" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">count(*)</text>
@@ -377,7 +377,7 @@
 <path d="M1087.5 335V344.5M1087.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 354V363.5M16.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 354V363.5M61.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="368" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="368" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="368" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="368" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">delete</text>
 <text x="390" y="368" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">from</text>
@@ -390,7 +390,7 @@
 <path d="M1087.5 354V363.5M1087.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 373V382.5M16.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 373V382.5M61.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="387" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="387" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="387" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="387" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
 <text x="390" y="387" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">count(*)</text>
@@ -407,7 +407,7 @@
 <path d="M16.5 392V401.5M16.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <rect x="21" y="392" width="36" height="19" fill="#444444"/>
 <path d="M61.5 392V401.5M61.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="406" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="406" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="406" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="406" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
 <text x="390" y="406" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">count(*)</text>
@@ -419,7 +419,7 @@
 <path d="M1087.5 392V401.5M1087.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 411V420.5M16.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 411V420.5M61.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="425" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="425" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="425" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="425" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">insert</text>
 <text x="390" y="425" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">into</text>
@@ -431,7 +431,7 @@
 <path d="M1087.5 411V420.5M1087.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 430V439.5M16.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M61.5 430V439.5M61.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="84" y="444" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:20</text>
+<text x="84" y="444" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#767676">2026-11-30T08:41</text>
 <text x="237" y="444" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#767676">docker-pg</text>
 <text x="327" y="444" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
 <text x="390" y="444" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">o.id,</text>

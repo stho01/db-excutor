@@ -5,7 +5,7 @@ use ratatui::{
     widgets::{Paragraph, Wrap},
 };
 
-use super::grid::{Grid, PAD, cell_text, fit};
+use super::grid::{Grid, PAD, cell_text, fit, fit_pad};
 use super::selected_style;
 use crate::app::{App, Outcome, Panel};
 
@@ -78,7 +78,7 @@ fn draw_grid(frame: &mut Frame, area: Rect, g: &mut Grid, focused: bool) {
                 style = style.patch(selected_style(focused));
             }
             // Pad so the selection highlight covers the whole cell.
-            let text = format!("{:PAD$}{:w$}{:PAD$}", "", fit(&cell_text(v), w), "");
+            let text = format!("{:PAD$}{}{:PAD$}", "", fit_pad(&cell_text(v), w), "");
             put(buf, x, y, &text, w + 2 * PAD, style);
             put(buf, x + w + 2 * PAD, y, "│", 1, sep);
         }

@@ -1,5 +1,6 @@
 mod app;
 mod form;
+mod line_edit;
 mod ui;
 
 use ratatui::crossterm::{

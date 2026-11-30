@@ -1,6 +1,7 @@
 //! Result grid state: column widths, selected cell, scrolling. No drawing here.
 
 use db_xctr::db::Row;
+use ratatui::{buffer::CellWidth, style::Style, text::Span};
 
 /// Widest a column gets; longer values are cut with `…`.
 pub const MAX_WIDTH: usize = 40;
@@ -33,23 +34,60 @@ pub fn cell_text(v: &Option<String>) -> String {
     }
 }
 
-/// `s` cut to `width` chars, the last one replaced by `…` when cut.
-// shortcut: counts chars, not display width; wide (CJK) chars may misalign columns.
-pub fn fit(s: &str, width: usize) -> String {
-    if s.chars().count() <= width {
-        s.to_string()
-    } else {
-        let mut out: String = s.chars().take(width.saturating_sub(1)).collect();
-        out.push('…');
-        out
+/// Calls `f` with each grapheme of `s` as `Buffer::set_stringn` draws it (control
+/// characters dropped) and its width in cells, until `f` returns false.
+fn each_grapheme(s: &str, mut f: impl FnMut(&str, usize) -> bool) {
+    let span = Span::raw(s);
+    for g in span.styled_graphemes(Style::new()) {
+        if !f(g.symbol, usize::from(g.symbol.cell_width())) {
+            break;
+        }
     }
+}
+
+/// Cells `s` takes on screen: wide (CJK, emoji) graphemes two, zero-width ones none.
+pub fn text_width(s: &str) -> usize {
+    let mut n = 0;
+    each_grapheme(s, |_, w| {
+        n += w;
+        true
+    });
+    n
+}
+
+/// `s` cut to at most `width` cells, ending in `…` when cut. A wide grapheme that would
+/// straddle the edge is left out whole, so a cut result may be a cell short.
+pub fn fit(s: &str, width: usize) -> String {
+    if text_width(s) <= width {
+        return s.to_string();
+    }
+    let (mut out, mut used) = (String::new(), 0);
+    each_grapheme(s, |g, w| {
+        let fits = used + w < width; // one cell stays for `…`
+        if fits {
+            out.push_str(g);
+            used += w;
+        }
+        fits
+    });
+    if width > 0 {
+        out.push('…');
+    }
+    out
+}
+
+/// `s` fitted, then padded with spaces to exactly `width` cells.
+pub fn fit_pad(s: &str, width: usize) -> String {
+    let s = fit(s, width);
+    let pad = width.saturating_sub(text_width(&s));
+    s + &" ".repeat(pad)
 }
 
 /// Column `c` fitted to header and values, capped at `MAX_WIDTH`.
 fn width(columns: &[String], rows: &[Row], c: usize) -> usize {
     rows.iter()
-        .map(|r| r.get(c).map_or(0, |v| cell_text(v).chars().count()))
-        .chain([columns[c].chars().count(), 1])
+        .map(|r| r.get(c).map_or(0, |v| text_width(&cell_text(v))))
+        .chain([text_width(&columns[c]), 1])
         .max()
         .unwrap()
         .min(MAX_WIDTH)
@@ -225,6 +263,30 @@ pub mod tests {
         assert_eq!(fit("abcdef", 4), "abc…");
         assert_eq!(fit("abcd", 4), "abcd");
         assert_eq!(cell_text(&Some("a\nb\tc".into())), "a b c");
+    }
+
+    #[test]
+    fn widths_count_display_cells() {
+        let g = Grid::new(
+            vec!["a".into(), "b".into(), "日本".into()],
+            vec![
+                vec![Some("日本語テキスト".into()), Some("x".into()), None],
+                vec![Some("abc".into()), Some("e\u{301}e\u{301}".into()), None],
+            ],
+            false,
+        );
+        assert_eq!(g.widths, [14, 2, 4]);
+        assert_eq!(text_width("👍x"), 3);
+        assert_eq!(text_width("a\u{200B}b\u{1}"), 2); // zero-width and control: none
+        assert_eq!(fit("日本語", 6), "日本語");
+        assert_eq!(fit("日本語", 5), "日本…");
+        // 本 would straddle the `…` cell: left out whole, one cell short.
+        assert_eq!(fit("日本語", 4), "日…");
+        assert_eq!(fit_pad("日本語", 4), "日… ");
+        assert_eq!(fit_pad("ab", 4), "ab  ");
+        assert_eq!(fit("e\u{301}e\u{301}e\u{301}", 2), "e\u{301}…");
+        assert_eq!(fit("👍👍", 3), "👍…");
+        assert_eq!(fit("abc", 0), "");
     }
 
     #[test]

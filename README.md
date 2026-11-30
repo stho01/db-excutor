@@ -177,6 +177,7 @@ The status bar shows the keys for the focused panel. `?` opens the full list.
 |-----|--------|
 | `1` `2` `3` `4` | Focus Connections, Schema, Editor, Results (not while the editor has focus) |
 | Tab / Shift-Tab | Next / previous panel (not in the editor) |
+| F1 | Show the status message in full, wrapped and scrollable (`j` / `k`, `y` copies). A message too long for the status bar ends in `… F1: full message`; an error popup also offers it. Works over popups too |
 | F2 | Query history (any panel) |
 | F8 | Toggle safe / unsafe mode (any panel, not while a popup is open). Unsafe mode runs destructive statements without asking and shows a red `UNSAFE` in the status bar; not on production connections, which always ask. It lasts only until the app exits: every start is in safe mode. Read-only connections still reject writes in both modes |
 | F6 / F7 | Make the focused panel one row shorter / taller (moves the border between it and the other panel of its column; any panel, not while a popup is open) |
@@ -200,6 +201,11 @@ The status bar shows the keys for the focused panel. `?` opens the full list.
 In the connection form: Tab/Down and Shift-Tab/Up move between fields, Space toggles choice
 fields (kind, read-only, TLS, save password), Enter saves, Ctrl-T tests, Esc cancels.
 
+Text fields in popups (connection form, password prompt, CSV export path, history filter, the
+connection name to type on production) edit at a cursor: Left / Right, Home / End,
+Ctrl-Left / Ctrl-Right by word, Backspace / Delete, Ctrl-Backspace (Ctrl-W, Ctrl-H) and
+Ctrl-Delete delete a word; typing and pasting insert at the cursor.
+
 ### Schema
 
 Postgres: the root lists databases. With a database in the connection only that one,
@@ -215,7 +221,7 @@ as before.
 | Up / Down, `k` / `j` | Move |
 | Right / Left | Expand / collapse |
 | Enter | Toggle; on a Postgres database that is not current: make it current and expand it |
-| `r` | Reload the selected node |
+| `r` | Reload the selected node (on a column: its table). It and the nodes open below it stay open and reload too; the selection stays on its node, nodes that are gone disappear. A Postgres database reloads over its open connection |
 | `s` | Run `SELECT * ... LIMIT 100` on the selected table |
 
 ### Editor
@@ -379,13 +385,7 @@ directory has the goals, plan and progress notes.
 
 ## Known limitations
 
-- Result column widths count characters, not display width, so wide (CJK) characters can
-  misalign columns.
-- Very long error messages may be cut off in the status line.
-- Popup text fields (connection form, prompts, history filter) have no cursor movement: you
-  can type, paste and use Backspace only.
 - Splitting the editor text into statements mishandles MySQL backslash escapes in strings.
-- Reloading a schema node collapses it.
 - The server still sends all rows of a large result; the app keeps the first 1000 and discards
   the rest.
 - Completion does not see CTE or subquery aliases.
@@ -396,7 +396,6 @@ directory has the goals, plan and progress notes.
 ## Not supported yet
 
 - SSH tunnels
-- Editing data in the result grid
 - Manual transactions (every statement auto-commits)
 - Multiple editor tabs
 - SQLite and other databases (the `Driver` trait is meant to make them addable)

@@ -235,7 +235,10 @@ shot 10-readonly-rejected
 leave_editor
 keys 1 a
 wait_for 'Ctrl-T: test'
-typ staging-pg
+typ stagingpg
+keys Left Left
+typ -  # inserted at the cursor
+wait_for "Name +staging-pg"
 keys Tab Tab
 keys -N 20 BSpace
 typ db.staging.example
@@ -244,6 +247,7 @@ typ app_user
 keys Tab Tab
 typ staging
 wait_for 'Group +staging'
+keys Left Left Left  # the cursor into the middle of the field, for the shot
 shot 14-add-connection
 keys Escape
 gone 'Ctrl-T: test'
@@ -297,7 +301,7 @@ gone 'UNSAFE'
 keys F5
 wait_for 'Destructive statement on production'
 typ 'docker-pg-p'
-wait_for 'to run: docker-pg-p▏'
+wait_for 'to run: docker-pg-p +│'  # the cursor (reversed) after the name
 shot 18-prod-confirm
 keys Escape
 gone 'Destructive statement on production'

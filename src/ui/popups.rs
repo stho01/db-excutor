@@ -10,15 +10,24 @@ use ratatui::{
     widgets::{Block, Paragraph},
 };
 
+use super::grid::fit;
 use super::{buttons, popup};
 use crate::app::{
     App, CONFIRM_BUTTONS, ConfirmRun, EDIT_HINT, EXPORT_BUTTONS, EditPopup, ExportPrompt,
     HistoryPopup, PROD_WRITE, PROMPT_BUTTONS, PasswordPrompt, password_env,
 };
 use crate::form::{self, Field, Form};
+use crate::line_edit::LineEdit;
 
 fn check(b: bool) -> &'static str {
     if b { "[x]" } else { "[ ]" }
+}
+
+/// `label` then the field with its cursor, in the room left inside popup `r`.
+fn prompt_line(mut label: Vec<Span<'static>>, e: &LineEdit, r: Rect, mask: bool) -> Line<'static> {
+    let used: usize = label.iter().map(Span::width).sum();
+    label.extend(e.spans((r.width as usize).saturating_sub(2 + used), mask));
+    Line::from(label)
 }
 
 pub fn form(frame: &mut Frame, area: Rect, f: &Form) -> Rect {
@@ -26,6 +35,13 @@ pub fn form(frame: &mut Frame, area: Rect, f: &Form) -> Rect {
         Some(_) => "Edit connection",
         None => "Add connection",
     };
+    let r = popup(
+        frame,
+        area,
+        area.width.saturating_sub(4).min(72),
+        form::ROWS as u16 + 2,
+    );
+    let value_w = (r.width as usize).saturating_sub(form::LABEL_W + 3);
     let mut lines: Vec<Line> = Field::ALL
         .iter()
         .enumerate()
@@ -39,9 +55,10 @@ pub fn form(frame: &mut Frame, area: Rect, f: &Form) -> Rect {
                     Style::new()
                 },
             );
-            let mut value = f.value(field);
-            if focused && !field.is_choice() {
-                value.push('▏');
+            let mut spans = vec![label, Span::raw(" ")];
+            match f.focused_text().filter(|_| focused) {
+                Some(e) => spans.extend(e.spans(value_w, false)),
+                None => spans.push(Span::raw(f.value(field))),
             }
             let hint = match field {
                 Field::Kind | Field::Tls if focused => " (Space: change)",
@@ -53,11 +70,8 @@ pub fn form(frame: &mut Frame, area: Rect, f: &Form) -> Rect {
                 Field::Password if f.editing.is_some() => " empty: keep saved",
                 _ => "",
             };
-            Line::from(vec![
-                label,
-                Span::raw(format!(" {value}")),
-                Span::styled(hint, Style::new().fg(Color::DarkGray)),
-            ])
+            spans.push(Span::styled(hint, Style::new().fg(Color::DarkGray)));
+            Line::from(spans)
         })
         .collect();
     lines.push(match &f.message {
@@ -69,12 +83,6 @@ pub fn form(frame: &mut Frame, area: Rect, f: &Form) -> Rect {
     lines.push(
         Line::from("Enter: save · Ctrl-T: test · Esc: cancel · Tab/Up/Down: field").dark_gray(),
     );
-    let r = popup(
-        frame,
-        area,
-        area.width.saturating_sub(4).min(72),
-        form::ROWS as u16 + 2,
-    );
     frame.render_widget(
         Paragraph::new(lines).block(Block::bordered().title(title)),
         r,
@@ -84,8 +92,9 @@ pub fn form(frame: &mut Frame, area: Rect, f: &Form) -> Rect {
 
 pub fn password(frame: &mut Frame, area: Rect, app: &App, p: &PasswordPrompt) -> Rect {
     let name = &app.connections[p.index].name;
+    let r = popup(frame, area, area.width.saturating_sub(4).min(70), 6);
     let lines = vec![
-        Line::from(format!("> {}", "*".repeat(p.input.chars().count()))),
+        prompt_line(vec!["> ".into()], &p.input, r, true),
         Line::from(format!("{} save in keyring (Tab)", check(p.save))),
         buttons(&PROMPT_BUTTONS),
         Line::from(format!(
@@ -94,7 +103,6 @@ pub fn password(frame: &mut Frame, area: Rect, app: &App, p: &PasswordPrompt) ->
         ))
         .dark_gray(),
     ];
-    let r = popup(frame, area, area.width.saturating_sub(4).min(70), 6);
     frame.render_widget(
         Paragraph::new(lines).block(Block::bordered().title(format!("Password for {name}"))),
         r,
@@ -120,21 +128,23 @@ pub fn confirm_delete(frame: &mut Frame, area: Rect, name: &str) -> Rect {
 pub fn confirm_run(frame: &mut Frame, area: Rect, c: &ConfirmRun) -> Rect {
     let r = popup(frame, area, area.width.saturating_sub(4).min(80), 6);
     let w = r.width.saturating_sub(2) as usize;
-    let mut sql = c.sql.split_whitespace().collect::<Vec<_>>().join(" ");
-    if sql.chars().count() > w {
-        sql = sql.chars().take(w.saturating_sub(1)).collect::<String>() + "…";
-    }
+    let sql = fit(&c.sql.split_whitespace().collect::<Vec<_>>().join(" "), w);
     let (title, lines) = match &c.typed {
         Some(t) => (
             "Destructive statement on production",
             vec![
                 Line::from(format!("{} on {}.", c.why, c.connection)),
                 Line::from(sql).yellow(),
-                Line::from(vec![
-                    Span::raw("type "),
-                    Span::raw(c.connection.clone()).bold(),
-                    Span::raw(format!(" to run: {t}▏")),
-                ]),
+                prompt_line(
+                    vec![
+                        "type ".into(),
+                        Span::raw(c.connection.clone()).bold(),
+                        " to run: ".into(),
+                    ],
+                    t,
+                    r,
+                    false,
+                ),
                 Line::from("Enter: run if the name matches · Esc: cancel").dark_gray(),
             ],
         ),
@@ -165,12 +175,12 @@ pub fn export(frame: &mut Frame, area: Rect, x: &ExportPrompt) -> Rect {
         (None, true) => Line::from("file exists · Enter again: overwrite · Esc: cancel").yellow(),
         (None, false) => Line::from("Enter: write CSV · Esc: cancel").dark_gray(),
     };
+    let r = popup(frame, area, area.width.saturating_sub(4).min(80), 5);
     let lines = vec![
-        Line::from(format!("> {}▏", x.path)),
+        prompt_line(vec!["> ".into()], &x.path, r, false),
         note,
         buttons(&EXPORT_BUTTONS),
     ];
-    let r = popup(frame, area, area.width.saturating_sub(4).min(80), 5);
     frame.render_widget(
         Paragraph::new(lines).block(Block::bordered().title("Export result as CSV")),
         r,
@@ -209,10 +219,12 @@ pub fn history(frame: &mut Frame, area: Rect, app: &App, h: &mut HistoryPopup) -
     );
     h.rows = r.height.saturating_sub(3) as usize;
     h.offset = h.offset.min(h.matches.len().saturating_sub(h.rows));
-    let mut lines = vec![Line::from(vec![
-        Span::styled("filter: ", Style::new().fg(Color::DarkGray)),
-        Span::raw(format!("{}▏", h.filter)),
-    ])];
+    let mut lines = vec![prompt_line(
+        vec![Span::styled("filter: ", Style::new().fg(Color::DarkGray))],
+        &h.filter,
+        r,
+        false,
+    )];
     if h.matches.is_empty() {
         lines.push(Line::from("no statements").dark_gray());
     }

@@ -22,6 +22,7 @@ use ratatui_textarea::{CursorMove, TextArea};
 use tokio::sync::mpsc;
 
 use crate::form::{self, Form};
+use crate::line_edit::LineEdit;
 use crate::ui::{
     self,
     grid::Grid,
@@ -234,7 +235,7 @@ pub enum Status {
 
 pub struct PasswordPrompt {
     pub index: usize,
-    pub input: String,
+    pub input: LineEdit,
     /// Store the password in the keyring once the connect succeeds.
     pub save: bool,
 }
@@ -252,7 +253,7 @@ pub struct ConfirmRun {
     pub connection: String,
     /// Destructive on production: the connection name typed so far; y and the Yes button do
     /// not run it, only the exact name and Enter. `None`: a y/n question.
-    pub typed: Option<String>,
+    pub typed: Option<LineEdit>,
 }
 
 /// `ConfirmRun::why` for a statement on production that is not read-only nor destructive.
@@ -260,7 +261,7 @@ pub const PROD_WRITE: &str = "write statement";
 
 /// F2: past statements, newest first, filtered as you type.
 pub struct HistoryPopup {
-    pub filter: String,
+    pub filter: LineEdit,
     /// Indexes into `App::history` that match `filter`, newest first.
     pub matches: Vec<usize>,
     pub selected: usize,
@@ -275,6 +276,8 @@ pub struct CellPopup {
     /// "json" or "xml" and the formatted text.
     pub formatted: Option<(&'static str, String)>,
     pub show_raw: bool,
+    /// "Cell", or "Error" / "Message" for the status message (F1).
+    pub title: &'static str,
     pub scroll: u16,
 }
 
@@ -290,7 +293,7 @@ impl CellPopup {
 
 /// `e` in Results: where to write the CSV.
 pub struct ExportPrompt {
-    pub path: String,
+    pub path: LineEdit,
     /// The file exists and the next Enter overwrites it.
     pub confirm: bool,
     pub error: Option<String>,
@@ -972,7 +975,7 @@ impl App {
         };
         let prod = c.is_production();
         let (why, typed) = match readonly::destructive(&sql) {
-            Some(why) if prod => (why, Some(String::new())),
+            Some(why) if prod => (why, Some(LineEdit::default())),
             Some(why) if !self.unsafe_mode => (why, None),
             None if prod && readonly::check(&sql).is_err() => (PROD_WRITE, None),
             _ => return self.execute(sql),
@@ -990,7 +993,7 @@ impl App {
             return;
         };
         // Typed confirmation: only the exact connection name runs it.
-        let run = run && c.typed.as_ref().is_none_or(|t| *t == c.connection);
+        let run = run && c.typed.as_ref().is_none_or(|t| t.text == c.connection);
         if run {
             self.execute(c.sql);
         } else {
@@ -1626,19 +1629,18 @@ impl App {
             // Windows reports key release too; act on press only.
             Event::Key(key) if key.kind == KeyEventKind::Press => self.key(key),
             Event::Paste(s) if self.modal_open() => {
-                let line = || s.chars().filter(|c| !c.is_control());
                 if let Some(p) = &mut self.password_prompt {
-                    p.input.extend(line());
+                    p.input.insert(&s);
                 } else if let Some(f) = &mut self.form {
                     f.paste(&s);
                 } else if let Some(h) = &mut self.history_popup {
-                    h.filter.extend(line());
+                    h.filter.insert(&s);
                     self.history_filter();
                 } else if let Some(x) = &mut self.export {
-                    x.path.extend(line());
+                    x.path.insert(&s);
                     x.confirm = false;
                 } else if let Some(ConfirmRun { typed: Some(t), .. }) = &mut self.confirm_run {
-                    t.extend(line());
+                    t.insert(&s);
                 } else if let Some(p) = &mut self.edit_popup {
                     p.text
                         .insert_str(s.replace("\r\n", "\n").replace('\r', "\n"));
@@ -1716,12 +1718,20 @@ impl App {
             }
             _ => {}
         }
+        if key.code == KeyCode::F(1) && self.show_message() {
+            return;
+        }
         // The error popup is drawn on top of everything, so it takes the key first.
         if self.dismiss_error() {
             return;
         }
+        // Drawn over a modal popup when F1 opened it there.
+        if self.cell_popup.is_some() {
+            self.popup_key(key.code);
+            return;
+        }
         if self.password_prompt.is_some() {
-            self.prompt_key(key.code);
+            self.prompt_key(key);
             return;
         }
         if let Some(i) = self.confirm_delete {
@@ -1735,13 +1745,11 @@ impl App {
         if let Some(ConfirmRun { typed: Some(t), .. }) = &mut self.confirm_run {
             // Same line editing as the other prompts; Enter runs only on the exact name.
             match key.code {
-                KeyCode::Char(c) => t.push(c),
-                KeyCode::Backspace => {
-                    t.pop();
-                }
                 KeyCode::Enter => self.confirm_run_answer(true),
                 KeyCode::Esc => self.confirm_run_answer(false),
-                _ => {}
+                _ => {
+                    t.key(key);
+                }
             }
             return;
         }
@@ -1762,15 +1770,11 @@ impl App {
             return;
         }
         if self.history_popup.is_some() {
-            self.history_key(key.code);
+            self.history_key(key);
             return;
         }
         if self.export.is_some() {
-            self.export_key(key.code);
-            return;
-        }
-        if self.cell_popup.is_some() {
-            self.popup_key(key.code);
+            self.export_key(key);
             return;
         }
         if self.edit_popup.is_some() {
@@ -2155,7 +2159,7 @@ impl App {
 
     /// Closes the popup that is drawn on top (same order as `ui::draw`). False if none is open.
     fn close_topmost_popup(&mut self) -> bool {
-        if self.dismiss_error() {
+        if self.dismiss_error() || self.cell_popup.take().is_some() {
             return true;
         }
         if self.confirm_run.is_some() {
@@ -2167,7 +2171,6 @@ impl App {
             || self.form.take().is_some()
             || self.history_popup.take().is_some()
             || self.export.take().is_some()
-            || self.cell_popup.take().is_some()
             || self.edit_popup.take().is_some()
         {
             return true;
@@ -2190,7 +2193,7 @@ impl App {
                 p.scroll = 0;
             }
             KeyCode::Char('y') => match p.shown() {
-                ("raw", _) => self.copy_cell(),
+                ("raw", _) if p.title == "Cell" => self.copy_cell(),
                 (_, text) => {
                     let text = text.to_string();
                     self.set_copy(text);
@@ -2248,6 +2251,7 @@ impl App {
                         formatted: v.as_deref().and_then(format::pretty),
                         raw: v.clone().unwrap_or_else(|| "NULL".into()),
                         show_raw: false,
+                        title: "Cell",
                         scroll: 0,
                     });
                 }
@@ -2415,6 +2419,27 @@ impl App {
         };
     }
 
+    /// F1: the status message in full, wrapped and scrollable in the cell popup. An error
+    /// moves there (any key clears it anyway). False when there is no message.
+    fn show_message(&mut self) -> bool {
+        let (title, raw) = match std::mem::take(&mut self.status) {
+            Status::Error(e) => ("Error", e),
+            Status::Info(s) => {
+                self.status = Status::Info(s.clone());
+                ("Message", s)
+            }
+            Status::None => return false,
+        };
+        self.cell_popup = Some(CellPopup {
+            raw,
+            formatted: None,
+            show_raw: false,
+            title,
+            scroll: 0,
+        });
+        true
+    }
+
     /// Clears an error. True when it was shown as a popup: then the input only closes it.
     fn dismiss_error(&mut self) -> bool {
         let Status::Error(e) = &self.status else {
@@ -2577,7 +2602,7 @@ impl App {
     fn prompt_password(&mut self, index: usize) {
         self.password_prompt = Some(PasswordPrompt {
             index,
-            input: String::new(),
+            input: LineEdit::default(),
             save: false,
         });
     }
@@ -2816,19 +2841,17 @@ impl App {
         }
     }
 
-    fn prompt_key(&mut self, code: KeyCode) {
+    fn prompt_key(&mut self, key: KeyEvent) {
         let Some(p) = &mut self.password_prompt else {
             return;
         };
-        match code {
-            KeyCode::Char(c) => p.input.push(c),
-            KeyCode::Backspace => {
-                p.input.pop();
-            }
+        match key.code {
             KeyCode::Tab | KeyCode::BackTab => p.save = !p.save,
             KeyCode::Esc => self.password_prompt = None,
             KeyCode::Enter => self.prompt_connect(),
-            _ => {}
+            _ => {
+                p.input.key(key);
+            }
         }
     }
 
@@ -2837,9 +2860,9 @@ impl App {
             return;
         };
         let name = self.connections[p.index].name.clone();
-        self.connect(p.index, p.input.clone());
+        self.connect(p.index, p.input.text.clone());
         if p.save {
-            self.save_after_connect = Some((name, p.input));
+            self.save_after_connect = Some((name, p.input.text));
         }
     }
 
@@ -2851,6 +2874,13 @@ impl App {
         let inside = inner.contains(Position { x, y });
         let (dx, dy) = (x.saturating_sub(inner.x), y.saturating_sub(inner.y));
         let click = matches!(kind, MouseEventKind::Down(MouseButton::Left));
+        // The F1 message over the modal: a click closes only it.
+        if self.cell_popup.is_some() {
+            if click {
+                self.cell_popup = None;
+            }
+            return;
+        }
         // The edit popup ignores the mouse: an outside click would lose the typed value.
         if self.edit_popup.is_some() {
             return;
@@ -2927,7 +2957,7 @@ impl App {
     fn open_history(&mut self) {
         self.close_completion();
         self.history_popup = Some(HistoryPopup {
-            filter: String::new(),
+            filter: LineEdit::default(),
             matches: Vec::new(),
             selected: 0,
             offset: 0,
@@ -2939,7 +2969,7 @@ impl App {
     /// Recomputes the matches after the filter changed; the selection goes to the newest.
     fn history_filter(&mut self) {
         if let Some(h) = &mut self.history_popup {
-            h.matches = history::matches(&self.history, &h.filter);
+            h.matches = history::matches(&self.history, &h.filter.text);
             h.selected = 0;
             h.offset = 0;
         }
@@ -2966,27 +2996,23 @@ impl App {
         }
     }
 
-    fn history_key(&mut self, code: KeyCode) {
+    fn history_key(&mut self, key: KeyEvent) {
         let Some(h) = &mut self.history_popup else {
             return;
         };
         let page = h.rows.max(1) as isize;
-        match code {
+        match key.code {
             KeyCode::Esc => self.history_popup = None,
             KeyCode::Enter => self.history_insert(),
             KeyCode::Up => self.history_move(-1, true),
             KeyCode::Down => self.history_move(1, true),
             KeyCode::PageUp => self.history_move(-page, true),
             KeyCode::PageDown => self.history_move(page, true),
-            KeyCode::Char(c) => {
-                h.filter.push(c);
-                self.history_filter();
+            _ => {
+                if h.filter.key(key) {
+                    self.history_filter();
+                }
             }
-            KeyCode::Backspace => {
-                h.filter.pop();
-                self.history_filter();
-            }
-            _ => {}
         }
     }
 
@@ -3008,33 +3034,31 @@ impl App {
         }
         let (y, mo, d, h, mi, s) = history::utc(history::now_secs());
         self.export = Some(ExportPrompt {
-            path: format!("./result-{y:04}{mo:02}{d:02}-{h:02}{mi:02}{s:02}.csv"),
+            path: LineEdit::new(format!(
+                "./result-{y:04}{mo:02}{d:02}-{h:02}{mi:02}{s:02}.csv"
+            )),
             confirm: false,
             error: None,
         });
     }
 
-    fn export_key(&mut self, code: KeyCode) {
+    fn export_key(&mut self, key: KeyEvent) {
         let Some(x) = &mut self.export else { return };
-        match code {
+        match key.code {
             KeyCode::Esc => self.export = None,
             KeyCode::Enter => self.export_write(),
-            KeyCode::Char(c) => {
-                x.path.push(c);
-                x.confirm = false;
+            _ => {
+                if x.path.key(key) {
+                    x.confirm = false;
+                }
             }
-            KeyCode::Backspace => {
-                x.path.pop();
-                x.confirm = false;
-            }
-            _ => {}
         }
     }
 
     /// Writes the loaded rows as CSV. An existing file needs a second Enter.
     fn export_write(&mut self) {
         let Some(x) = &self.export else { return };
-        let (path, confirm) = (PathBuf::from(x.path.trim()), x.confirm);
+        let (path, confirm) = (PathBuf::from(x.path.text.trim()), x.confirm);
         if path.as_os_str().is_empty() {
             return;
         }
@@ -3563,6 +3587,7 @@ pub mod tests {
             raw: "v".into(),
             formatted: None,
             show_raw: false,
+            title: "Cell",
             scroll: 0,
         });
         app.handle(ctrl('c'));
@@ -4116,7 +4141,11 @@ pub mod tests {
         assert!(matches!(&app.status, Status::Info(s) if s.contains("production")));
         // Asks in unsafe mode too; y is typed, not an answer.
         app.handle(key(KeyCode::F(5)));
-        let typed = |app: &App| app.confirm_run.as_ref().and_then(|c| c.typed.clone());
+        let typed = |app: &App| {
+            app.confirm_run
+                .as_ref()
+                .and_then(|c| c.typed.as_ref().map(|t| t.text.clone()))
+        };
         assert_eq!(typed(&app).as_deref(), Some(""));
         app.handle(key(KeyCode::Char('y')));
         assert_eq!(typed(&app).as_deref(), Some("y"));
@@ -4172,12 +4201,17 @@ pub mod tests {
         let text: String = (0..30)
             .map(|y| (0..100).map(|x| buf[(x, y)].symbol()).collect::<String>() + "\n")
             .collect();
-        assert!(text.contains("type a to run: a▏"), "{text}");
+        assert!(text.contains("type a to run: a "), "{text}");
         assert!(!text.contains("Yes (y)"), "{text}");
         // Paste goes into the name too.
         app.handle(AppMsg::Input(Event::Paste("x".into())));
         assert_eq!(
-            app.confirm_run.as_ref().unwrap().typed.as_deref(),
+            app.confirm_run
+                .as_ref()
+                .unwrap()
+                .typed
+                .as_ref()
+                .map(|t| t.text.as_str()),
             Some("ax")
         );
         // A click outside cancels.
@@ -4794,13 +4828,13 @@ pub mod tests {
         app.handle(next(&mut rx).await); // keyring: nothing saved
         assert!(app.password_prompt.is_some());
         app.handle(AppMsg::Input(Event::Paste("p\r\n".into())));
-        assert_eq!(app.password_prompt.as_ref().unwrap().input, "p");
+        assert_eq!(app.password_prompt.as_ref().unwrap().input.text, "p");
         app.handle(key(KeyCode::Backspace));
         for c in ['q', '1', 'x'] {
             app.handle(key(KeyCode::Char(c)));
         }
         app.handle(key(KeyCode::Backspace));
-        assert_eq!(app.password_prompt.as_ref().unwrap().input, "q1");
+        assert_eq!(app.password_prompt.as_ref().unwrap().input.text, "q1");
         assert!(!app.quit);
         app.handle(key(KeyCode::Esc));
         assert!(app.password_prompt.is_none());
@@ -5156,13 +5190,13 @@ pub mod tests {
             source: Err(String::new()),
         });
         app.handle(key(KeyCode::Char('e')));
-        let default = app.export.as_ref().unwrap().path.clone();
+        let default = app.export.as_ref().unwrap().path.text.clone();
         assert!(
             default.starts_with("./result-") && default.ends_with(".csv"),
             "{default}"
         );
         let file = dir.join("out.csv");
-        app.export.as_mut().unwrap().path.clear();
+        app.export.as_mut().unwrap().path = LineEdit::default();
         app.handle(AppMsg::Input(Event::Paste(file.display().to_string())));
         app.handle(key(KeyCode::Enter));
         assert!(app.export.is_none());
@@ -5176,7 +5210,7 @@ pub mod tests {
         // Again: the file exists, so Enter asks first; the second Enter overwrites.
         std::fs::write(&file, "keep").unwrap();
         app.handle(key(KeyCode::Char('e')));
-        app.export.as_mut().unwrap().path = file.display().to_string();
+        app.export.as_mut().unwrap().path = LineEdit::new(file.display().to_string());
         app.handle(key(KeyCode::Enter));
         assert!(app.export.as_ref().unwrap().confirm);
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "keep");
@@ -5293,6 +5327,41 @@ pub mod tests {
         assert!(s.contains("▾ postgres (current)"), "{s}");
         assert!(s.contains("▸ test "), "{s}");
         assert!(s.contains("a/postgres (postgres, read-only)"), "{s}");
+    }
+
+    #[tokio::test]
+    async fn reload_database_keeps_its_connection_and_open_nodes() {
+        let (mut app, mut rx) = connected_app().await;
+        app.focus = Panel::Schema;
+        app.tree.move_by(1); // shop
+        app.handle(key(KeyCode::Enter));
+        app.handle(next(&mut rx).await);
+        let open = tree_labels(&app);
+        assert!(open.len() > 3, "{open:?}");
+        app.tree.select(0);
+        let dbs = active(&app).dbs.len();
+        app.handle(key(KeyCode::Char('r')));
+        assert_eq!(
+            tree_labels(&app),
+            open,
+            "nothing collapses while it reloads"
+        );
+        // The database's children come over its open connection: no new connect.
+        let msg = next(&mut rx).await;
+        assert!(
+            matches!(&msg, AppMsg::Children { path, .. } if *path == Load::root(Some("postgres".into()))),
+            "expected the database's children"
+        );
+        app.handle(msg);
+        // shop was open: it reloads too and stays open.
+        let msg = next(&mut rx).await;
+        assert!(matches!(&msg, AppMsg::Children { .. }));
+        app.handle(msg);
+        assert_eq!(tree_labels(&app), open);
+        assert_eq!(active(&app).dbs.len(), dbs);
+        assert_eq!(app.tree.selected(), Some(0));
+        app.status = Status::None;
+        assert!(screen_text(&mut app).contains("▾ postgres (current)"));
     }
 
     #[tokio::test]

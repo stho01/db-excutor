@@ -219,3 +219,12 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   Windows terminal not tried; MySQL not tried in tmux.
 - 2026-11-30: Release `v0.3.0` (JSON/XML formatting, cell editing). CI and release workflows
   green; the owner's installation updated 0.2.0 -> 0.3.0 with `db-xctr --update`.
+- 2026-11-30: Known limitations, round A (UI). Result grid widths in display cells (CJK, emoji,
+  combining chars; ratatui's own width function, no new dependency). A status message that does
+  not fit ends in `… F1: full message`; F1 opens it wrapped and scrollable. Popup text fields
+  share `src/line_edit.rs` (cursor movement, word moves and deletes, paste at the cursor). `r`
+  in the Schema panel keeps the whole open subtree, the selection and the scroll. Checks run by
+  orchestrator: fmt, clippy, 194 unit tests, 14 ignored/integration tests; screenshot 14 viewed.
+  Real tmux runs and the 22 scenes by the subagent only. Left: the completion list still sizes
+  by characters; the connection form's own message line can clip; a failed cell save drops the
+  typed value.

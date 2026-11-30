@@ -136,6 +136,21 @@ fn node_mut<'a>(c: &'a mut Children, path: &[usize]) -> Option<&'a mut Node> {
     }
 }
 
+/// The same object after a reload: same kind and name (a column's type may have changed).
+fn same(a: &SchemaNode, b: &SchemaNode) -> bool {
+    fn name(n: &SchemaNode) -> &str {
+        match n {
+            SchemaNode::Database { name }
+            | SchemaNode::Schema { name }
+            | SchemaNode::Table { name, .. }
+            | SchemaNode::Column { name, .. }
+            | SchemaNode::Index { name, .. }
+            | SchemaNode::ForeignKey { name, .. } => name,
+        }
+    }
+    std::mem::discriminant(a) == std::mem::discriminant(b) && name(a) == name(b)
+}
+
 fn position(c: &Children, name: &str) -> Option<usize> {
     match c {
         Children::Loaded(v) => v.iter().position(|n| n.name() == Some(name)),
@@ -367,33 +382,45 @@ impl Tree {
     }
 
     /// Stores a driver result. `None` (an error) collapses the node so it can be retried.
-    /// Children that were expanded before a reload stay expanded; returns what to load
-    /// for them.
+    /// On a reload, children that were expanded stay expanded, showing their old children
+    /// until their own reload (returned, to load) brings new ones; so a whole open subtree
+    /// stays open, level by level. The selection follows its node to its new index, or
+    /// falls back to the nearest ancestor that is still there.
     pub fn loaded(&mut self, at: &Load, items: Option<Vec<SchemaNode>>) -> Vec<Load> {
         let Some(path) = self.index_path(at) else {
             return Vec::new();
         };
+        // The selected nodes below `path`, to find again by kind and name.
+        let below: Vec<SchemaNode> = if self.selected.starts_with(&path) {
+            (path.len() + 1..=self.selected.len())
+                .map_while(|k| node(&self.root, &self.selected[..k]).map(|n| n.item.clone()))
+                .collect()
+        } else {
+            Vec::new()
+        };
         let failed = items.is_none();
         let mut reopen = Vec::new();
         if let Some(c) = self.children_mut(&path) {
-            let was_open: Vec<String> = match c {
-                Children::Loaded(v) => v
-                    .iter()
-                    .filter(|n| n.expanded)
-                    .filter_map(|n| n.name().map(str::to_string))
-                    .collect(),
+            let mut old = match std::mem::take(c) {
+                Children::Loaded(v) => v,
                 _ => Vec::new(),
             };
             *c = match items {
                 Some(items) => Children::Loaded(
                     items
                         .into_iter()
-                        .map(|item| {
+                        .enumerate()
+                        .map(|(i, item)| {
                             let mut n = Node::new(item);
-                            if n.name().is_some_and(|s| was_open.iter().any(|o| o == s)) {
+                            if let Some(o) = old.iter_mut().find(|o| same(&o.item, &n.item))
+                                && o.expanded
+                            {
                                 n.expanded = true;
-                                n.children = Children::Loading;
-                                reopen.push(n.name().unwrap().to_string());
+                                n.children = match std::mem::take(&mut o.children) {
+                                    loaded @ Children::Loaded(_) => loaded,
+                                    _ => Children::Loading,
+                                };
+                                reopen.push(i);
                             }
                             n
                         })
@@ -405,13 +432,26 @@ impl Tree {
         if let Some(n) = node_mut(&mut self.root, &path).filter(|_| failed) {
             n.expanded = false;
         }
+        if !below.is_empty() {
+            let mut p = path.clone();
+            for item in &below {
+                let c = if p.is_empty() {
+                    &self.root
+                } else {
+                    &node(&self.root, &p).unwrap().children
+                };
+                let Children::Loaded(v) = c else { break };
+                let Some(i) = v.iter().position(|n| same(&n.item, item)) else {
+                    break;
+                };
+                p.push(i);
+            }
+            self.selected = p;
+            self.ensure_visible();
+        }
         reopen
             .into_iter()
-            .filter_map(|name| {
-                let mut p = path.clone();
-                p.push(position(self.children_mut(&path)?, &name)?);
-                self.load_path(&p)
-            })
+            .filter_map(|i| self.load_path(&[path.as_slice(), &[i]].concat()))
             .collect()
     }
 }
@@ -565,9 +605,10 @@ pub mod tests {
             Some(vec![table("customers", false), table("new_table", false)]),
         );
         assert_eq!(again, [table_path_of("customers")]);
+        // Its old columns show until its own reload arrives.
         assert_eq!(
             labels(&t),
-            ["public", "shop", " customers", "  …", " new_table"]
+            ["public", "shop", " customers", "  id", " new_table"]
         );
         assert!(
             t.loaded(&again[0], Some(vec![column("id", true)]))
@@ -575,6 +616,93 @@ pub mod tests {
         );
         assert_eq!(labels(&t)[3], "  id");
         assert_eq!(t.selected(), Some(1));
+    }
+
+    #[test]
+    fn reload_keeps_nested_open_nodes_selection_and_scroll() {
+        let db = |name: &str| SchemaNode::Database { name: name.into() };
+        let on = |d: &str, path: NodePath| Load::Node {
+            db: Some(d.into()),
+            path,
+        };
+        let shop = NodePath::Schema("shop".into());
+        let orders = NodePath::Table {
+            schema: "shop".into(),
+            table: "orders".into(),
+        };
+        let mut t = Tree {
+            db_level: true,
+            height: 4,
+            ..Tree::default()
+        };
+        t.loaded(&Load::Databases, Some(vec![db("postgres"), db("test")]));
+        let test = Load::root(Some("test".into()));
+        assert_eq!(t.open_database("test"), Some(test.clone()));
+        t.loaded(&test, Some(vec![schema("public"), schema("shop")]));
+        t.move_by(2); // shop
+        assert_eq!(t.expand(), Some(on("test", shop.clone())));
+        t.loaded(
+            &on("test", shop.clone()),
+            Some(vec![table("customers", false), table("orders", false)]),
+        );
+        t.move_by(2); // orders
+        assert_eq!(t.expand(), Some(on("test", orders.clone())));
+        t.loaded(
+            &on("test", orders.clone()),
+            Some(vec![column("id", true), column("total", false)]),
+        );
+        t.move_by(2); // total
+        t.scroll(2);
+        let before = [
+            "postgres",
+            "test",
+            " public",
+            " shop",
+            "  customers",
+            "  orders",
+            "   id",
+            "   total",
+        ];
+        assert_eq!(labels(&t), before);
+        assert_eq!((t.selected(), t.offset), (Some(7), 4));
+
+        // r on the database: it stays open, all the way down, while the reload runs, and
+        // nothing scrolls.
+        t.select(1);
+        assert_eq!(t.offset, 1);
+        assert_eq!(t.refresh(), Some(test.clone()));
+        assert_eq!(
+            (labels(&t), t.offset),
+            (before.map(String::from).to_vec(), 1)
+        );
+        t.select(7); // the user moves on to total meanwhile
+        // The schemas come back with a new one before shop: indexes shift.
+        let again = t.loaded(
+            &test,
+            Some(vec![schema("audit"), schema("public"), schema("shop")]),
+        );
+        assert_eq!(again, [on("test", shop.clone())]);
+        assert_eq!(labels(&t)[2..5], [" audit", " public", " shop"]);
+        assert_eq!(labels(&t)[8], "   total");
+        // Still total, scrolled by the one row inserted above it.
+        assert_eq!((t.selected(), t.offset), (Some(8), 5));
+        // shop: customers is gone, orders stays open and reloads.
+        let again = t.loaded(
+            &on("test", shop.clone()),
+            Some(vec![table("orders", false)]),
+        );
+        assert_eq!(again, [on("test", orders.clone())]);
+        assert_eq!(t.selected(), Some(7));
+        // orders: total is gone, the selection falls back to orders.
+        let again = t.loaded(&on("test", orders), Some(vec![column("id", true)]));
+        assert!(again.is_empty());
+        assert_eq!(
+            labels(&t),
+            [
+                "postgres", "test", " audit", " public", " shop", "  orders", "   id"
+            ]
+        );
+        assert_eq!((t.selected(), t.offset), (Some(5), 5));
     }
 
     fn at(path: NodePath) -> Load {

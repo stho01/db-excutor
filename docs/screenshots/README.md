@@ -16,7 +16,7 @@ emulator.
 | Image | Shows |
 |-------|-------|
 | `01-connections` | Connection list in groups (`docker-pg` under `local`, `docker-mysql-ro` under `test`, `docker-pg-prod` in red under `prod`: the same Postgres again, writable; `docker-pg-all` under `browse`: the same Postgres without a database), nothing connected; `docker-mysql-ro` has the `ro` marker |
-| `02-password-prompt` | Masked password prompt for `docker-pg`; the status bar has the "keyring unavailable" note (no Secret Service in the container) |
+| `02-password-prompt` | Masked password prompt for `docker-pg` with its cursor; the status bar has the "keyring unavailable" note (no Secret Service in the container), too long for the bar, so it ends in `… F1: full message` |
 | `03-schema-tree` | The configured database `test` (current) at the root, its schema `shop` and table `orders` expanded by mouse clicks: columns with types and PK, indexes, foreign key, the view |
 | `04-query-results` | Multi-line JOIN, 3 result rows with NULL cells, a cell selected by a mouse click, row count and time in the footer |
 | `05-complete-columns` | Completion of columns after the alias `c.`; the selected `email` as dim ghost text after the cursor |
@@ -28,7 +28,7 @@ emulator.
 | `11-query-error` | Error for a missing table |
 | `12-history` | Query history (F2) with the statements run so far, a failed one marked |
 | `13-export-prompt` | CSV export prompt from Results (not written) |
-| `14-add-connection` | Add-connection form, partly filled in, with a Group |
+| `14-add-connection` | Add-connection form, partly filled in, with a Group; the name was typed as `stagingpg` and the `-` inserted at the cursor moved left, and the cursor stands in the middle of the Group field |
 | `15-help` | Help popup (`?`) |
 | `16-confirm-destructive` | `delete from shop.notes` (no WHERE) on the normal Postgres connection asks first; the script answers n and checks the row from `07` is still there |
 | `17-unsafe-mode` | F8 turned unsafe mode on: red `UNSAFE` in the status bar, and `delete from shop.notes` (no WHERE) ran with no confirmation, removing only a throwaway row the script inserted just before; then F8 back to safe mode |

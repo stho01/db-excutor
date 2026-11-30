@@ -2,6 +2,8 @@
 
 use db_xctr::config::{ConnectionConfig, DbKind, TlsMode};
 use db_xctr::secrets::Change;
+
+use crate::line_edit::LineEdit;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,6 +100,8 @@ pub struct Form {
     /// Typed into Port; otherwise it follows the kind's default.
     pub port_edited: bool,
     pub focus: usize,
+    /// Cursor in the focused text field (`LineEdit::cursor`); at the end after a focus change.
+    pub cursor: usize,
     /// (is_error, text): validation error or test result.
     pub message: Option<(bool, String)>,
     /// Id of the running connection test; answers for older ids are dropped.
@@ -122,6 +126,7 @@ impl Form {
             save_password: true,
             port_edited: false,
             focus: 0,
+            cursor: usize::MAX,
             message: None,
             test_seq: None,
         }
@@ -152,10 +157,7 @@ impl Form {
         Some(match self.field() {
             Field::Name => &mut self.name,
             Field::Host => &mut self.host,
-            Field::Port => {
-                self.port_edited = true;
-                &mut self.port
-            }
+            Field::Port => &mut self.port,
             Field::User => &mut self.user,
             Field::Database => &mut self.database,
             Field::Group => &mut self.group,
@@ -209,13 +211,40 @@ impl Form {
     fn move_focus(&mut self, delta: isize) {
         let n = Field::ALL.len() as isize;
         self.focus = (self.focus as isize + delta).rem_euclid(n) as usize;
+        self.cursor = usize::MAX;
     }
 
-    /// Pasted text goes into the focused text field, line breaks dropped.
-    pub fn paste(&mut self, s: &str) {
-        if let Some(t) = self.text_mut() {
-            t.extend(s.chars().filter(|c| !c.is_control()));
+    /// Runs `f` on the focused text field with the form's cursor.
+    fn edit_text(&mut self, f: impl FnOnce(&mut LineEdit) -> bool) {
+        let (field, cursor) = (self.field(), self.cursor);
+        let Some(t) = self.text_mut() else { return };
+        let mut e = LineEdit {
+            text: std::mem::take(t),
+            cursor,
+        };
+        let changed = f(&mut e);
+        *t = e.text;
+        self.cursor = e.cursor;
+        if changed && field == Field::Port {
+            self.port_edited = true;
         }
+    }
+
+    /// The focused text field as drawn: its value (password masked) with the cursor.
+    pub fn focused_text(&self) -> Option<LineEdit> {
+        let f = self.field();
+        (!f.is_choice()).then(|| LineEdit {
+            text: self.value(f),
+            cursor: self.cursor,
+        })
+    }
+
+    /// Pasted text goes into the focused text field at the cursor, line breaks dropped.
+    pub fn paste(&mut self, s: &str) {
+        self.edit_text(|e| {
+            e.insert(s);
+            true
+        });
     }
 
     pub fn key(&mut self, key: KeyEvent) -> Action {
@@ -229,17 +258,7 @@ impl Form {
             KeyCode::Tab | KeyCode::Down => self.move_focus(1),
             KeyCode::BackTab | KeyCode::Up => self.move_focus(-1),
             KeyCode::Char(' ') if self.field().is_choice() => self.toggle(),
-            KeyCode::Char(c) if !ctrl => {
-                if let Some(t) = self.text_mut() {
-                    t.push(c);
-                }
-            }
-            KeyCode::Backspace => {
-                if let Some(t) = self.text_mut() {
-                    t.pop();
-                }
-            }
-            _ => {}
+            _ => self.edit_text(|e| e.key(key)),
         }
         Action::None
     }
@@ -249,6 +268,9 @@ impl Form {
     pub fn click(&mut self, dx: u16, dy: u16) -> Action {
         let row = dy as usize;
         if row < Field::ALL.len() {
+            if row != self.focus {
+                self.cursor = usize::MAX;
+            }
             self.focus = row;
             if self.field().is_choice() {
                 self.toggle();
@@ -413,6 +435,43 @@ mod tests {
         assert_eq!(f.click(9, BUTTON_ROW as u16), Action::Test);
         assert_eq!(f.click(18, BUTTON_ROW as u16), Action::Cancel);
         assert_eq!(f.click(40, BUTTON_ROW as u16), Action::None);
+    }
+
+    #[test]
+    fn cursor_moves_and_inserts_in_the_middle() {
+        let mut f = Form::new();
+        goto(&mut f, Field::Host);
+        // Home, two right, insert, paste: in the middle of "localhost".
+        for code in [KeyCode::Home, KeyCode::Right, KeyCode::Right] {
+            press(&mut f, code);
+        }
+        type_str(&mut f, "X");
+        f.paste("Y\n");
+        assert_eq!(f.host, "loXYcalhost");
+        press(&mut f, KeyCode::Delete);
+        assert_eq!(f.host, "loXYalhost");
+        let shown = f.focused_text().unwrap();
+        assert_eq!((shown.text.as_str(), shown.cursor), ("loXYalhost", 4));
+        // A new field starts with the cursor at its end.
+        press(&mut f, KeyCode::Down);
+        type_str(&mut f, "1");
+        assert_eq!((f.port.as_str(), f.port_edited), ("54321", true));
+        // Moving the cursor alone does not count as editing the port.
+        let mut f = Form::new();
+        goto(&mut f, Field::Port);
+        press(&mut f, KeyCode::Left);
+        assert!(!f.port_edited);
+        // The password: edited at the cursor, drawn masked with the cursor on the mask.
+        goto(&mut f, Field::Password);
+        type_str(&mut f, "secret");
+        press(&mut f, KeyCode::Home);
+        type_str(&mut f, "my");
+        assert_eq!(f.password, "mysecret");
+        let shown = f.focused_text().unwrap();
+        assert_eq!((shown.text.as_str(), shown.cursor), ("********", 2));
+        // Choices have no text cursor.
+        goto(&mut f, Field::Kind);
+        assert!(f.focused_text().is_none());
     }
 
     fn conn(name: &str) -> ConnectionConfig {

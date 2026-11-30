@@ -110,42 +110,44 @@
 <text x="39" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
 <path d="M196.5 31V40.5M196.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="201" y="45" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">1-4</text>
-<text x="318" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">jump</text>
-<text x="363" y="45" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">to</text>
-<text x="390" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">panel</text>
-<text x="552" y="45" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Bksp</text>
-<text x="669" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">delete</text>
-<text x="732" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">word</text>
-<text x="777" y="45" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(Ctrl-W/H)</text>
+<text x="237" y="45" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Tab</text>
+<text x="273" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">S-Tab</text>
+<text x="327" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">jump</text>
+<text x="372" y="45" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">to</text>
+<text x="399" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">panel,</text>
+<text x="462" y="45" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">next/prev</text>
+<text x="552" y="45" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Z</text>
+<text x="669" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">undo</text>
+<text x="714" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="732" y="45" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Y/S-Z</text>
+<text x="831" y="45" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">redo</text>
 <path d="M907.5 31V40.5M907.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 31V40.5M1087.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 50V59.5M16.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="57" y="64" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg</text>
 <text x="147" y="64" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676">postg</text>
 <path d="M196.5 50V59.5M196.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="64" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Tab</text>
-<text x="237" y="64" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">S-Tab</text>
-<text x="318" y="64" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">next</text>
-<text x="363" y="64" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
-<text x="381" y="64" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">previous</text>
-<text x="462" y="64" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">panel</text>
-<text x="552" y="64" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Del</text>
-<text x="669" y="64" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">delete</text>
-<text x="732" y="64" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">word</text>
-<text x="777" y="64" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">right</text>
+<text x="201" y="64" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">arrows</text>
+<text x="264" y="64" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">j/k</text>
+<text x="318" y="64" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">move</text>
+<text x="363" y="64" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="381" y="64" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">click,</text>
+<text x="444" y="64" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">again:</text>
+<text x="507" y="64" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">open</text>
+<text x="552" y="64" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Bksp/Del</text>
+<text x="678" y="64" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">delete</text>
+<text x="741" y="64" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">word</text>
+<text x="786" y="64" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(Ctrl-W/H)</text>
 <path d="M907.5 50V59.5M907.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 50V59.5M1087.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 69V78.5M16.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="21" y="83" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">▾</text>
 <text x="39" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">test</text>
 <path d="M196.5 69V78.5M196.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="83" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">arrows</text>
-<text x="264" y="83" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">j/k</text>
-<text x="318" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">move</text>
-<text x="363" y="83" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
-<text x="381" y="83" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">click,</text>
-<text x="444" y="83" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">again:</text>
-<text x="507" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">open</text>
+<text x="201" y="83" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">F1</text>
+<text x="318" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">full</text>
+<text x="363" y="83" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">status/error</text>
+<text x="480" y="83" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">message</text>
 <text x="552" y="83" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Tab</text>
 <text x="588" y="83" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">S-Tab</text>
 <text x="669" y="83" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">indent</text>
@@ -529,67 +531,66 @@
 <path d="M1087.5 468V477.5M1087.5 477.5V487" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 487V496.5M16.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M196.5 487V496.5M196.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="501" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Editor:</text>
-<text x="273" y="501" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">keys</text>
-<text x="318" y="501" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">type</text>
-<text x="363" y="501" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">text</text>
-<text x="408" y="501" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
-<text x="426" y="501" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc</text>
-<text x="462" y="501" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">leaves</text>
+<text x="201" y="501" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Fields:</text>
+<text x="273" y="501" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">arrows</text>
+<text x="336" y="501" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Home/End,</text>
+<text x="426" y="501" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">word</text>
+<text x="471" y="501" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">keys</text>
 <path d="M907.5 487V496.5M907.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 487V496.5M1087.5 496.5V506" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 506V515.5M16.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M196.5 506V515.5M196.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="520" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">F5</text>
-<text x="228" y="520" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-R</text>
-<text x="318" y="520" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">run</text>
-<text x="354" y="520" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">selection/statement</text>
+<text x="201" y="520" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Editor:</text>
+<text x="273" y="520" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">keys</text>
+<text x="318" y="520" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">type</text>
+<text x="363" y="520" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">text</text>
+<text x="408" y="520" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="426" y="520" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc</text>
+<text x="462" y="520" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">leaves</text>
 <path d="M907.5 506V515.5M907.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 506V515.5M1087.5 515.5V525" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 525V534.5M16.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M196.5 525V534.5M196.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="539" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Enter</text>
-<text x="318" y="539" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">run,</text>
-<text x="363" y="539" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">too</text>
-<text x="399" y="539" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(some</text>
-<text x="453" y="539" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">terminals)</text>
+<text x="201" y="539" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">F5</text>
+<text x="228" y="539" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-R</text>
+<text x="318" y="539" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">run</text>
+<text x="354" y="539" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">selection/statement</text>
 <path d="M907.5 525V534.5M907.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 525V534.5M1087.5 534.5V544" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 544V553.5M16.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M196.5 544V553.5M196.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="558" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Shift-move</text>
-<text x="318" y="558" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
-<text x="381" y="558" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
-<text x="399" y="558" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-A</text>
-<text x="462" y="558" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">all</text>
+<text x="201" y="558" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Enter</text>
+<text x="318" y="558" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">run,</text>
+<text x="363" y="558" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">too</text>
+<text x="399" y="558" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(some</text>
+<text x="453" y="558" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">terminals)</text>
 <path d="M907.5 544V553.5M907.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 544V553.5M1087.5 553.5V563" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 563V572.5M16.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M196.5 563V572.5M196.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="577" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-arrows</text>
-<text x="318" y="577" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">word</text>
-<text x="363" y="577" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">left</text>
-<text x="408" y="577" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
-<text x="426" y="577" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">right</text>
+<text x="201" y="577" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Shift-move</text>
+<text x="318" y="577" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">select</text>
+<text x="381" y="577" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="399" y="577" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-A</text>
+<text x="462" y="577" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">all</text>
 <path d="M907.5 563V572.5M907.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 563V572.5M1087.5 572.5V582" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 582V591.5M16.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M196.5 582V591.5M196.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="596" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Home/End</text>
-<text x="318" y="596" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">line</text>
-<text x="363" y="596" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
-<text x="381" y="596" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl:</text>
-<text x="435" y="596" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">document</text>
+<text x="201" y="596" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-arrows</text>
+<text x="318" y="596" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">word</text>
+<text x="363" y="596" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">left</text>
+<text x="408" y="596" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="426" y="596" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">right</text>
 <path d="M907.5 582V591.5M907.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 582V591.5M1087.5 591.5V601" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 601V610.5M16.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M196.5 601V610.5M196.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="615" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-C/X/V</text>
-<text x="318" y="615" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">copy</text>
-<text x="363" y="615" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
-<text x="381" y="615" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cut</text>
-<text x="417" y="615" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
-<text x="435" y="615" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">paste</text>
+<text x="201" y="615" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Home/End</text>
+<text x="318" y="615" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">line</text>
+<text x="363" y="615" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="381" y="615" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl:</text>
+<text x="435" y="615" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">document</text>
 <path d="M907.5 601V610.5M907.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 601V610.5M1087.5 610.5V620" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 620V629.5M16.5 629.5H21" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -613,11 +614,12 @@
 <path d="M174 629.5H178.5M178.5 629.5H183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M183 629.5H187.5M187.5 629.5H192" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M196.5 620V629.5M196.5 629.5V639" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="201" y="634" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Z</text>
-<text x="318" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">undo</text>
-<text x="363" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
-<text x="381" y="634" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-Y/S-Z</text>
-<text x="480" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">redo</text>
+<text x="201" y="634" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-C/X/V</text>
+<text x="318" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">copy</text>
+<text x="363" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="381" y="634" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cut</text>
+<text x="417" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="435" y="634" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">paste</text>
 <path d="M907.5 620V629.5M907.5 629.5V639" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M912 629.5H916.5M916.5 629.5H921" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M921 629.5H925.5M925.5 629.5H930" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>

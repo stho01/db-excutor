@@ -37,9 +37,9 @@ fn status_hints(app: &App) -> &'static str {
 }
 
 const HELP: &[&str] = &[
-    "1-4          jump to panel",
-    "Tab S-Tab    next / previous panel",
+    "1-4 Tab S-Tab jump to panel, next/prev",
     "arrows j/k   move · click, again: open",
+    "F1           full status/error message",
     "F2           query history",
     "F8           unsafe mode (until exit)",
     "F6 / F7      panel shorter / taller",
@@ -61,6 +61,7 @@ const HELP: &[&str] = &[
     "r            reload schema node",
     "s            SELECT * from table, run",
     "History: type to filter, Enter inserts",
+    "Fields: arrows Home/End, word keys",
     "Editor: keys type text · Esc leaves",
     "F5 Ctrl-R    run selection/statement",
     "Ctrl-Enter   run, too (some terminals)",
@@ -69,8 +70,7 @@ const HELP: &[&str] = &[
     "Home/End     line · Ctrl: document",
     "Ctrl-C/X/V   copy / cut / paste",
     "Ctrl-Z       undo · Ctrl-Y/S-Z redo",
-    "Ctrl-Bksp    delete word (Ctrl-W/H)",
-    "Ctrl-Del     delete word right",
+    "Ctrl-Bksp/Del delete word (Ctrl-W/H)",
     "Tab S-Tab    indent / outdent",
     "Ctrl-/       comment / uncomment",
     "Ctrl-D       duplicate line(s)",
@@ -151,13 +151,15 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     } else if let Some(p) = &app.edit_popup {
         Some(popups::edit(frame, screen, p))
     } else {
-        if let Some(p) = &app.cell_popup {
-            draw_cell(frame, screen, p);
-        } else if app.show_help {
+        if app.show_help && app.cell_popup.is_none() {
             draw_help(frame, screen);
         }
         None
     };
+    // Over a modal too: F1 shows the status message from anywhere.
+    if let Some(p) = &app.cell_popup {
+        draw_cell(frame, screen, p);
+    }
     // Last, so nothing covers it; the next key or click closes it.
     if let Status::Error(e) = &app.status
         && error_needs_popup(e, app.status_width)
@@ -317,11 +319,12 @@ fn draw_cell(frame: &mut Frame, area: Rect, p: &CellPopup) {
         area.height.saturating_sub(4),
     );
     let (kind, text) = p.shown();
+    let name = p.title;
     let title = match &p.formatted {
-        None => "Cell · j/k: scroll · y: copy · any key closes".to_string(),
+        None => format!("{name} · j/k: scroll · y: copy · any key closes"),
         Some((fmt, _)) => {
             let other = if p.show_raw { fmt } else { "raw" };
-            format!("Cell · {kind} · f: {other} · j/k: scroll · y: copy · any key closes")
+            format!("{name} · {kind} · f: {other} · j/k: scroll · y: copy · any key closes")
         }
     };
     frame.render_widget(
@@ -359,7 +362,25 @@ pub fn row_at(area: Rect, offset: usize, len: usize, x: u16, y: u16) -> Option<u
 
 /// An error too long for the status bar is also shown in a popup.
 pub fn error_needs_popup(error: &str, width: u16) -> bool {
-    error.contains('\n') || error.chars().count() + 1 > width as usize
+    error.contains('\n') || grid::text_width(error) + 1 > width as usize
+}
+
+/// Ends a status message that is cut; F1 shows all of it.
+pub const MORE: &str = " F1: full message";
+
+/// ` {msg}` for a status bar `width` cells wide, and whether it was cut. A cut message (too
+/// wide, or more than one line) ends in `…` and `MORE`.
+fn status_text(msg: &str, width: u16) -> (String, bool) {
+    let line = format!(" {}", msg.replace('\n', " "));
+    if !msg.contains('\n') && grid::text_width(&line) <= width as usize {
+        return (line, false);
+    }
+    let room = (width as usize).saturating_sub(MORE.len());
+    let mut cut = grid::fit(&line, room);
+    if !cut.ends_with('…') {
+        cut.push('…');
+    }
+    (cut + MORE, true)
 }
 
 const UNSAFE: &str = " UNSAFE ";
@@ -389,12 +410,8 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
     app.status_width = area.width;
     let msg = match &app.status {
         Status::Error(e) => {
-            frame.render_widget(
-                Paragraph::new(format!(" {}", e.replace('\n', " ")))
-                    .red()
-                    .bold(),
-                area,
-            );
+            let (text, _) = status_text(e, area.width);
+            frame.render_widget(Paragraph::new(text).red().bold(), area);
             return;
         }
         _ if app.running.is_some() => {
@@ -424,10 +441,16 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
     } else {
         msg
     };
-    let line = Line::from(vec![
-        Span::raw(format!(" {msg} · ")),
-        Span::styled(status_hints(app), Style::new().fg(Color::DarkGray)),
-    ]);
+    // A message that does not fit leaves no room for the key hints.
+    let (text, cut) = status_text(&msg, area.width.saturating_sub(3));
+    let line = if cut {
+        Line::from(status_text(&msg, area.width).0)
+    } else {
+        Line::from(vec![
+            Span::raw(format!("{text} · ")),
+            Span::styled(status_hints(app), Style::new().fg(Color::DarkGray)),
+        ])
+    };
     frame.render_widget(Paragraph::new(line), area);
 }
 
@@ -441,12 +464,17 @@ fn draw_error(frame: &mut Frame, area: Rect, error: &str) {
     let width = area.width.saturating_sub(4).min(80);
     let text = Paragraph::new(error.to_string())
         .wrap(Wrap { trim: false })
-        .block(Block::bordered().title("Error · any key closes").red());
-    // shortcut: counts chars, not word-wrapped width, plus one spare line; very long errors may cut off.
+        .block(
+            Block::bordered()
+                .title("Error · F1: full text, scrollable · any key closes")
+                .red(),
+        );
+    // shortcut: counts cells, not word-wrapped width, plus one spare line; a very long error
+    // may be cut off here, F1 shows all of it.
     let inner = width.saturating_sub(2).max(1) as usize;
     let lines: usize = error
         .lines()
-        .map(|l| l.chars().count().max(1).div_ceil(inner))
+        .map(|l| grid::text_width(l).max(1).div_ceil(inner))
         .sum();
     let height = (lines as u16 + 3).min(area.height);
     let r = popup(frame, area, width, height);
@@ -554,6 +582,124 @@ mod tests {
             bottom.contains("first 2 rows (truncated) · 7 ms"),
             "{bottom}"
         );
+    }
+
+    /// Draws `rows` under `columns` in the Results panel; returns the panel's inner area and
+    /// the buffer.
+    fn grid_cells(columns: &[&str], rows: &[&[&str]]) -> (Rect, ratatui::buffer::Buffer) {
+        use crate::app::{Outcome, Results};
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        let rows = rows
+            .iter()
+            .map(|r| r.iter().map(|v| Some(v.to_string())).collect())
+            .collect();
+        app.results = Some(Results {
+            outcome: Outcome::Rows(grid::Grid::new(
+                columns.iter().map(|c| c.to_string()).collect(),
+                rows,
+                false,
+            )),
+            elapsed: std::time::Duration::from_millis(1),
+            source: Err(String::new()),
+        });
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| draw(f, &mut app)).unwrap();
+        (inner(app.panel_areas[3].1), term.backend().buffer().clone())
+    }
+
+    #[test]
+    fn grid_columns_by_display_width() {
+        let (a, buf) = grid_cells(
+            &["a", "b", "c", "d"],
+            &[
+                &["日本語テキスト", "x", "cafe\u{301}", "👍👍"],
+                &["abc", "y", "e", "z"],
+            ],
+        );
+        // Widths 14, 1, 4, 4: separators after PAD + width + PAD.
+        for y in a.y..a.y + 3 {
+            for x in [16, 20, 27, 34] {
+                assert_eq!(buf[(a.x + x, y)].symbol(), "│", "x {x}, y {y}");
+            }
+        }
+        let row = a.y + 1;
+        assert_eq!(buf[(a.x + 1, row)].symbol(), "日");
+        assert_eq!(buf[(a.x + 13, row)].symbol(), "ト");
+        assert_eq!(buf[(a.x + 18, row)].symbol(), "x");
+        assert_eq!(buf[(a.x + 25, row)].symbol(), "e\u{301}"); // one cell
+        assert_eq!(buf[(a.x + 29, row)].symbol(), "👍");
+        assert_eq!(buf[(a.x + 31, row)].symbol(), "👍");
+    }
+
+    #[test]
+    fn grid_cuts_wide_chars_whole() {
+        let long = "日".repeat(50);
+        // Column 0 is 39 cells: column 1 starts at 42, its text at 43.
+        let (a, buf) = grid_cells(&["a", "b"], &[&[&"x".repeat(39), &long]]);
+        let row = a.y + 1;
+        assert_eq!(buf[(a.x + 41, row)].symbol(), "│");
+        // 68 cells wide: 12 glyphs fill 43..=66; the 13th would straddle the edge and is
+        // left out whole.
+        assert_eq!(a.width, 68);
+        assert_eq!(buf[(a.x + 65, row)].symbol(), "日");
+        assert_eq!(buf[(a.x + 67, row)].symbol(), " ");
+        // Cut by the 40-cell cap: 19 glyphs, `…`, a spare cell, then the separator.
+        let (a, buf) = grid_cells(&["a"], &[&[&long]]);
+        let row = a.y + 1;
+        assert_eq!(buf[(a.x + 37, row)].symbol(), "日");
+        assert_eq!(buf[(a.x + 39, row)].symbol(), "…");
+        assert_eq!(buf[(a.x + 40, row)].symbol(), " ");
+        assert_eq!(buf[(a.x + 42, row)].symbol(), "│");
+    }
+
+    #[test]
+    fn long_status_message_ends_with_f1_hint_and_opens_in_full() {
+        use crate::app::AppMsg;
+        use ratatui::crossterm::event::Event;
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        let long = format!("start {} end", "word ".repeat(60));
+        for status in [Status::Info(long.clone()), Status::Error(long.clone())] {
+            app.status = status;
+            let lines = screen(&mut app);
+            assert!(
+                lines[29].trim_end().ends_with("… F1: full message"),
+                "{}",
+                lines[29]
+            );
+            assert!(lines[29].starts_with(" start word"), "{}", lines[29]);
+            app.handle(AppMsg::Input(Event::Key(KeyCode::F(1).into())));
+            let p = app.cell_popup.as_ref().expect("F1 opens the message");
+            assert_eq!(p.raw, long);
+            let text = screen(&mut app).concat();
+            assert!(text.contains(" end"), "the whole text is shown");
+            assert!(text.contains("· j/k: scroll"));
+            // j scrolls, another key closes.
+            app.handle(AppMsg::Input(Event::Key(KeyCode::Char('j').into())));
+            assert_eq!(app.cell_popup.as_ref().unwrap().scroll, 1);
+            app.handle(AppMsg::Input(Event::Key(KeyCode::Esc.into())));
+            assert!(app.cell_popup.is_none());
+        }
+        // The error moved to the popup; the info message stays in the bar.
+        assert!(matches!(app.status, Status::None));
+        // A short message is not cut.
+        app.status = Status::Info("short".into());
+        let lines = screen(&mut app);
+        assert!(lines[29].starts_with(" short · "), "{}", lines[29]);
+        assert!(!lines[29].contains("F1"));
+        // Over a modal popup too: F1 opens it on top, Esc closes only it.
+        app.status = Status::Error(long.clone());
+        app.export = Some(crate::app::ExportPrompt {
+            path: crate::line_edit::LineEdit::new("x.csv"),
+            confirm: false,
+            error: None,
+        });
+        screen(&mut app);
+        app.handle(AppMsg::Input(Event::Key(KeyCode::F(1).into())));
+        assert!(screen(&mut app).concat().contains("Error · j/k: scroll"));
+        app.handle(AppMsg::Input(Event::Key(KeyCode::Esc.into())));
+        assert!(app.cell_popup.is_none() && app.export.is_some());
     }
 
     #[test]
@@ -847,7 +993,7 @@ mod tests {
         // The error box is centred; its title row must not be overwritten by the list.
         let title = lines
             .iter()
-            .position(|l| l.contains("Error · any key closes"))
+            .position(|l| l.contains("Error · F1: full text"))
             .unwrap();
         assert!(
             title as u16 >= r.y && (title as u16) < r.bottom(),
