@@ -159,3 +159,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   version. `-NoPath` became `-FilesOnly`. Run for real on the owner's machine: files, PATH
   (existing `%VAR%` entries kept) and the registry key verified. Not checked: the entry as shown
   in Windows Settings, and uninstalling from there.
+- 2026-11-30: Remote added (public `stho01/db-excutor`), `main` pushed. Updater:
+  `db-xctr --update` / `install.ps1 -Update` installs the latest GitHub release (SHA-256
+  checked against GitHub's digest; replaces the exe while it runs by renaming it first).
+  Checks run by orchestrator: fmt, clippy, 155 unit tests.

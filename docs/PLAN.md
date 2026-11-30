@@ -16,6 +16,7 @@ Goals are in [GOALS.md](GOALS.md). Status is in [PROGRESS.md](PROGRESS.md).
 | Passwords | OS keyring (`keyring` crate); prompt if absent | Never written to the config file |
 | Completion | Built-in schema-aware engine first, `sqls` LSP as optional second source | Built-in needs no install and reuses the loaded schema; LSP is used when `sqls` is on PATH |
 | Tests | Unit tests + integration tests against Postgres and MySQL in Docker | `docker compose up` gives both databases with seed data |
+| Distribution (2026-11-30) | GitHub releases at `stho01/db-excutor`; Windows install and update by `install.ps1` (PowerShell), `db-xctr --update` hands over to it | The owner chose GitHub releases. A script needs no new dependency: an in-process updater would need an HTTP and a zip crate |
 
 Not used: `sqlx` (dynamic result sets need a type-by-type decoder), an ORM, a plugin system.
 

@@ -47,9 +47,16 @@ user PATH and lists db-xctr under Installed apps, where it can also be uninstall
 one with cargo. Run it again to upgrade.
 
 ```
-.\install.ps1              # install or upgrade
+.\install.ps1              # install or upgrade from this folder
 .\install.ps1 -Uninstall   # remove; connections and saved passwords are kept
+db-xctr --update           # fetch and install the latest GitHub release
+db-xctr --version
 ```
+
+`db-xctr --update` (the same as `install.ps1 -Update`) asks GitHub for the latest release,
+downloads the Windows zip, checks its SHA-256 against the one GitHub reports and installs it.
+It works while db-xctr is running in another window; that window keeps the old version until
+it is restarted. Windows only; on Linux download the release archive.
 
 If PowerShell refuses to run the script: `powershell -ExecutionPolicy Bypass -File install.ps1`.
 
