@@ -42,8 +42,8 @@ The binary is `target/release/db-xctr` (`db-xctr.exe` on Windows). Copy it to a 
 your PATH, or run `cargo install --path .`.
 
 On Windows, `install.ps1` does this for you, for the current user and without administrator
-rights: it copies the binary to `%LOCALAPPDATA%\Programs\db-xctr` and adds that folder to the
-user PATH. It uses a `db-xctr.exe` next to the script (the release zip), otherwise it builds
+rights: it copies the binary to `%LOCALAPPDATA%\Programs\db-xctr`, adds that folder to the
+user PATH and lists db-xctr under Installed apps, where it can also be uninstalled. It uses a `db-xctr.exe` next to the script (the release zip), otherwise it builds
 one with cargo. Run it again to upgrade.
 
 ```

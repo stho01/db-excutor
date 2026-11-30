@@ -3,8 +3,8 @@
 .SYNOPSIS
     Installs db-xctr for the current user. No administrator rights needed.
 .DESCRIPTION
-    Copies db-xctr.exe to %LOCALAPPDATA%\Programs\db-xctr and adds that folder to the user
-    PATH. Uses a db-xctr.exe lying next to this script (a release zip); otherwise builds one
+    Copies db-xctr.exe to %LOCALAPPDATA%\Programs\db-xctr, adds that folder to the user
+    PATH and lists the program under Installed apps (uninstall works from there too). Uses a db-xctr.exe lying next to this script (a release zip); otherwise builds one
     with cargo. Connections (%APPDATA%\db-xctr) and saved passwords (Windows Credential
     Manager) are never touched, also not by -Uninstall.
 .EXAMPLE
@@ -15,10 +15,11 @@
 param(
     [switch]$Uninstall,
     [string]$Dir = (Join-Path $env:LOCALAPPDATA 'Programs\db-xctr'),
-    # Leave the PATH alone.
-    [switch]$NoPath
+    # Only copy or remove the files: leave the PATH and the Installed apps list alone.
+    [switch]$FilesOnly
 )
 $ErrorActionPreference = 'Stop'
+$apps = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\db-xctr'
 
 # Adds or removes $Dir in the user PATH. Goes through the registry so %VAR% entries already
 # in the PATH stay unexpanded.
@@ -36,7 +37,10 @@ function Update-UserPath([bool]$add) {
 
 if ($Uninstall) {
     if (Test-Path $Dir) { Remove-Item -Recurse -Force $Dir }
-    if (-not $NoPath) { Update-UserPath $false }
+    if (-not $FilesOnly) {
+        Update-UserPath $false
+        if (Test-Path $apps) { Remove-Item -Recurse -Force $apps }
+    }
     Write-Host "Removed $Dir. Connections and saved passwords were kept."
     return
 }
@@ -57,5 +61,22 @@ try {
 } catch {
     throw "Could not replace $Dir\db-xctr.exe. Close running db-xctr windows and try again. ($_)"
 }
-if (-not $NoPath) { Update-UserPath $true }
+# The script goes along so Installed apps can run the uninstall.
+$script = Join-Path $Dir 'install.ps1'
+if ($PSCommandPath -ne $script) { Copy-Item $PSCommandPath $script -Force }
+if (-not $FilesOnly) {
+    Update-UserPath $true
+    $exe = Join-Path $Dir 'db-xctr.exe'
+    $command = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$script`" -Uninstall -Dir `"$Dir`""
+    New-Item -Force $apps | Out-Null
+    Set-ItemProperty $apps -Name DisplayName -Value 'db-xctr'
+    Set-ItemProperty $apps -Name DisplayVersion -Value ((& $exe --version) -replace '^db-xctr ', '')
+    Set-ItemProperty $apps -Name Publisher -Value 'db-xctr'
+    Set-ItemProperty $apps -Name InstallLocation -Value $Dir
+    Set-ItemProperty $apps -Name DisplayIcon -Value $exe
+    Set-ItemProperty $apps -Name UninstallString -Value $command
+    Set-ItemProperty $apps -Name EstimatedSize -Type DWord -Value ([int]((Get-Item $exe).Length / 1KB))
+    Set-ItemProperty $apps -Name NoModify -Type DWord -Value 1
+    Set-ItemProperty $apps -Name NoRepair -Type DWord -Value 1
+}
 Write-Host "Installed to $Dir. Open a new terminal and run: db-xctr"

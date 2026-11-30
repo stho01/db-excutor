@@ -14,6 +14,10 @@ use std::io::stdout;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--version") {
+        println!("db-xctr {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     // ratatui::init installs a panic hook that leaves raw mode and the alternate screen;
     // wrap it so mouse capture, bracketed paste and the keyboard protocol are switched off too.
     let mut terminal = ratatui::init();

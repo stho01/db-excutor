@@ -154,3 +154,8 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   install, upgrade and uninstall into a scratch folder with `-NoPath`, in PowerShell 7 and 5.1.
   Not checked: the PATH change (it edits the owner's account; left for the owner to run). No
   MSI, no Start menu entry, no code signing, no Linux installer.
+- 2026-11-30: The installer now registers db-xctr under Installed apps (HKCU uninstall key,
+  uninstall runs the copied `install.ps1 -Uninstall`); new `db-xctr --version` supplies the
+  version. `-NoPath` became `-FilesOnly`. Run for real on the owner's machine: files, PATH
+  (existing `%VAR%` entries kept) and the registry key verified. Not checked: the entry as shown
+  in Windows Settings, and uninstalling from there.
