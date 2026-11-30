@@ -179,3 +179,6 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   PowerShell. Fixed by removing that variable for the child. Cause reproduced and the fix
   principle confirmed by orchestrator from a shell; my earlier scratch test missed it because
   it called the script directly, not through the exe.
+- 2026-11-30: Installer failed when an old copy renamed by an earlier install was still running
+  (`db-xctr.exe.old` could not be replaced). Old copies now get a unique name and are removed
+  when free. Tried by orchestrator in a scratch folder with two old copies running.

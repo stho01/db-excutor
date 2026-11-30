@@ -95,12 +95,10 @@ New-Item -ItemType Directory -Force $Dir | Out-Null
 try {
     # A running exe cannot be overwritten on Windows, but it can be renamed.
     $target = Join-Path $Dir 'db-xctr.exe'
-    if ((Test-Path $target) -and $source -ne $target) {
-        Remove-Item "$target.old" -Force -ErrorAction SilentlyContinue
-        Move-Item $target "$target.old" -Force
-    }
+    # Old copies still running from earlier updates cannot be deleted yet, hence the unique name.
+    if ((Test-Path $target) -and $source -ne $target) { Move-Item $target "$target.old-$PID" }
     Copy-Item $source $target -Force
-    Remove-Item "$target.old" -Force -ErrorAction SilentlyContinue
+    Remove-Item "$target.old*" -Force -ErrorAction SilentlyContinue
 } catch {
     throw "Could not replace $Dir\db-xctr.exe. Close running db-xctr windows and try again. ($_)"
 }
