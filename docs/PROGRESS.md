@@ -172,3 +172,5 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   Now `postgres` is used when none is given, in the driver and in the sqls config; the form
   hint says so. Checks run by orchestrator: fmt, clippy, 155 unit tests, 11 ignored/integration
   tests incl. a new one against the real Postgres. MySQL unchanged (no database is valid there).
+- 2026-11-30: Release `v0.1.1` (the Postgres default-database fix, LICENSE in the archives).
+  Updater tried by orchestrator from the published 0.1.0 zip to 0.1.1 in a scratch folder: works.
