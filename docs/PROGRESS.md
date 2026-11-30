@@ -246,3 +246,5 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   GitHub had a merged pull request (Shift-Alt-Up/Down resize the focused panel, from another
   session). Merged it into `main` (no conflicts; fmt, clippy, 200 unit tests green) and pushed.
   v0.4.0 was tagged before that merge, so the release does not contain the Shift-Alt keys.
+- 2026-11-30: Release `v0.4.1` (Shift-Alt-Up/Down resize the focused panel, from the merged
+  pull request). CI and release workflows green; the owner's installation updated 0.4.0 -> 0.4.1.
