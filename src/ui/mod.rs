@@ -25,7 +25,7 @@ fn status_hints(app: &App) -> &'static str {
             "F5/Ctrl-R: run · Ctrl-Space: complete · F2: history · Esc: leave editor · Ctrl-Q: quit"
         }
         Panel::Results => {
-            "Enter: view cell · y/Y: copy cell/row · e: export CSV · F2: history · ?: help"
+            "Enter: view cell · c: edit · y/Y: copy cell/row · e: export CSV · F2: history · ?: help"
         }
         Panel::Connections => {
             "Enter: connect/fold group · a/e/x: add/edit/delete · d: disconnect · F2: history · ?: help"
@@ -61,7 +61,6 @@ const HELP: &[&str] = &[
     "r            reload schema node",
     "s            SELECT * from table, run",
     "History: type to filter, Enter inserts",
-    "",
     "Editor: keys type text · Esc leaves",
     "F5 Ctrl-R    run selection/statement",
     "Ctrl-Enter   run, too (some terminals)",
@@ -87,6 +86,7 @@ const HELP: &[&str] = &[
     "g / G        first / last row",
     "Enter        show full cell value",
     "  f          JSON/XML: formatted / raw",
+    "c            edit cell · Ctrl-S saves",
     "y / Y        copy cell / row (OSC 52)",
     "e            export loaded rows as CSV",
     "Shift-wheel  scroll columns",
@@ -148,6 +148,8 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         Some(r)
     } else if let Some(x) = &app.export {
         Some(popups::export(frame, screen, x))
+    } else if let Some(p) = &app.edit_popup {
+        Some(popups::edit(frame, screen, p))
     } else {
         if let Some(p) = &app.cell_popup {
             draw_cell(frame, screen, p);
@@ -519,6 +521,7 @@ mod tests {
                 true,
             )),
             elapsed: std::time::Duration::from_millis(7),
+            source: Err(String::new()),
         });
         let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
         term.draw(|f| draw(f, &mut app)).unwrap();

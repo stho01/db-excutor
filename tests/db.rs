@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use db_xctr::config::{ConnectionConfig, DbKind, TlsMode};
 use db_xctr::db::mysql::MyDriver;
 use db_xctr::db::postgres::PgDriver;
-use db_xctr::db::{self, Driver, NodePath, QueryResult, SchemaNode};
+use db_xctr::db::{self, Driver, NodePath, QueryResult, SchemaNode, edit};
 
 const KINDS: [DbKind; 2] = [DbKind::Postgres, DbKind::Mysql];
 
@@ -340,4 +340,184 @@ async fn postgres_default_database() {
     let d = db::connect(&c, "test").await.unwrap();
     let (_, data, _) = rows(d.execute("SELECT current_database()", 10).await.unwrap());
     assert_eq!(data, vec![vec![s("postgres")]]);
+}
+
+/// Edits one cell the way the app does (parse, load the table in the same session, target,
+/// UPDATE) on the row whose first column is `id`; returns the rows the UPDATE matched.
+async fn edit_cell(
+    d: &dyn Driver,
+    kind: DbKind,
+    select: &str,
+    id: &str,
+    col: &str,
+    value: Option<&str>,
+) -> u64 {
+    let (columns, data, _) = rows(d.execute(select, 1000).await.unwrap());
+    let s = edit::parse_select(kind, select).unwrap();
+    let table = edit::load_table(d, &s).await.unwrap();
+    let t = edit::target(kind, &s, &table, &columns).unwrap();
+    let row = data.iter().find(|r| r[0].as_deref() == Some(id)).unwrap();
+    let c = columns.iter().position(|c| c == col).unwrap();
+    let sql = edit::update_sql(kind, &t, row, c, value).unwrap();
+    match d.execute(&sql, 10).await {
+        Ok(QueryResult::Affected(n)) => n,
+        other => panic!("{kind:?} {sql}: {other:?}"),
+    }
+}
+
+async fn value(d: &dyn Driver, sql: &str) -> Option<String> {
+    rows(d.execute(sql, 10).await.unwrap()).1[0][0].clone()
+}
+
+const NASTY: &[&str] = &[
+    "a'b",
+    r"a\b",
+    r"a\'b",
+    "'; drop table x; --",
+    "line 1\nline 2\r\n\tline 3",
+    "emoji 😀 ü ß 中",
+    r"\",
+    "''",
+    r"\\'\",
+    "50% _off_",
+    r"trailing \",
+    r#"{"a": [1, "x\"y"], "b": null}"#,
+];
+
+async fn edit_cells(kind: DbKind) {
+    let d = connect(kind, false).await;
+    let d = d.as_ref();
+    let orders = "SELECT * FROM shop.orders ORDER BY id";
+    let note = |id| format!("SELECT note FROM shop.orders WHERE id = {id}");
+    // Text.
+    let sql = "select id, name from shop.customers where id = 3";
+    assert_eq!(edit_cell(d, kind, sql, "3", "name", Some("Cyrus")).await, 1);
+    assert_eq!(
+        value(d, "SELECT name FROM shop.customers WHERE id = 3").await,
+        s("Cyrus")
+    );
+    // Numeric.
+    assert_eq!(
+        edit_cell(d, kind, orders, "3", "total", Some("8.5")).await,
+        1
+    );
+    assert_eq!(
+        value(d, "SELECT total FROM shop.orders WHERE id = 3").await,
+        s("8.50")
+    );
+    // Nullable: to a value, to NULL; the same value again still matches the row (MySQL
+    // reports matched rows, CLIENT_FOUND_ROWS).
+    assert_eq!(edit_cell(d, kind, orders, "3", "note", Some("x")).await, 1);
+    assert_eq!(edit_cell(d, kind, orders, "3", "note", Some("x")).await, 1);
+    assert_eq!(value(d, &note(3)).await, s("x"));
+    assert_eq!(edit_cell(d, kind, orders, "3", "note", None).await, 1);
+    assert_eq!(value(d, &note(3)).await, None);
+    // JSON-ish text.
+    let json = r#"{"k": [1, 2.5, "x"], "n": null}"#;
+    assert_eq!(edit_cell(d, kind, orders, "1", "note", Some(json)).await, 1);
+    assert_eq!(value(d, &note(1)).await, s(json));
+    // Nasty values, with backslash escapes in literals on and off.
+    let modes: [&str; 2] = match kind {
+        DbKind::Postgres => [
+            "SET standard_conforming_strings = off",
+            "SET standard_conforming_strings = on",
+        ],
+        DbKind::Mysql => [
+            "SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_BACKSLASH_ESCAPES')",
+            "SET SESSION sql_mode = REPLACE(@@sql_mode, 'NO_BACKSLASH_ESCAPES', '')",
+        ],
+    };
+    for mode in modes {
+        d.execute(mode, 10).await.unwrap();
+        for v in NASTY {
+            assert_eq!(
+                edit_cell(d, kind, orders, "2", "note", Some(v)).await,
+                1,
+                "{kind:?} {mode}: {v}"
+            );
+            assert_eq!(
+                value(d, &note(2)).await.as_deref(),
+                Some(*v),
+                "{kind:?} {mode}"
+            );
+        }
+    }
+    // Only the edited rows changed.
+    let (_, data, _) = rows(d.execute(orders, 10).await.unwrap());
+    assert_eq!(data.len(), 3);
+    assert_eq!(data[0][3].as_deref(), Some(json));
+    assert_eq!(data[2][2].as_deref(), Some("8.50"));
+    // A row that is gone matches nothing.
+    let (columns, _, _) = rows(d.execute(orders, 10).await.unwrap());
+    let s_ = edit::parse_select(kind, orders).unwrap();
+    let t = edit::target(
+        kind,
+        &s_,
+        &edit::load_table(d, &s_).await.unwrap(),
+        &columns,
+    )
+    .unwrap();
+    let gone = vec![s("999"), s("1"), s("1.00"), None];
+    let sql = edit::update_sql(kind, &t, &gone, 3, Some("y")).unwrap();
+    assert_eq!(d.execute(&sql, 10).await.unwrap(), QueryResult::Affected(0));
+    // Unqualified names resolve like the query did: by search_path / current database.
+    if kind == DbKind::Postgres {
+        let sql = "select * from customers";
+        d.execute(sql, 10).await.unwrap_err(); // shop is not on the search_path
+        let s_ = edit::parse_select(kind, sql).unwrap();
+        assert!(
+            edit::load_table(d, &s_)
+                .await
+                .unwrap_err()
+                .contains("not found")
+        );
+        d.execute("SET search_path = shop", 10).await.unwrap();
+    }
+    let sql = "select id, NAME from customers where id = 3";
+    assert_eq!(
+        edit_cell(
+            d,
+            kind,
+            sql,
+            "3",
+            if kind == DbKind::Mysql {
+                "NAME"
+            } else {
+                "name"
+            },
+            Some("Cy2")
+        )
+        .await,
+        1
+    );
+    // Views are not editable.
+    let s_ = edit::parse_select(kind, "select * from shop.customer_totals").unwrap();
+    let e = edit::load_table(d, &s_).await.unwrap_err();
+    assert!(e.contains("is a view"), "{kind:?}: {e}");
+}
+
+/// The seeded values of the rows `edit_cells` changes (docker/*/init.sql).
+async fn restore_seed(kind: DbKind) {
+    let d = connect(kind, false).await;
+    d.execute(
+        "UPDATE shop.customers SET name = 'Cy' WHERE id = 3; \
+         UPDATE shop.orders SET total = 7.25, note = NULL WHERE id = 3; \
+         UPDATE shop.orders SET note = NULL WHERE id = 1; \
+         UPDATE shop.orders SET note = 'gift' WHERE id = 2",
+        10,
+    )
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+#[ignore]
+async fn edit_cells_round_trip_and_restore() {
+    for kind in KINDS {
+        let r = tokio::spawn(edit_cells(kind)).await;
+        restore_seed(kind).await;
+        if let Err(e) = r {
+            std::panic::resume_unwind(e.into_panic());
+        }
+    }
 }

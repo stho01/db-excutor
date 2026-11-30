@@ -45,17 +45,20 @@ pub fn fit(s: &str, width: usize) -> String {
     }
 }
 
+/// Column `c` fitted to header and values, capped at `MAX_WIDTH`.
+fn width(columns: &[String], rows: &[Row], c: usize) -> usize {
+    rows.iter()
+        .map(|r| r.get(c).map_or(0, |v| cell_text(v).chars().count()))
+        .chain([columns[c].chars().count(), 1])
+        .max()
+        .unwrap()
+        .min(MAX_WIDTH)
+}
+
 impl Grid {
     pub fn new(columns: Vec<String>, rows: Vec<Row>, truncated: bool) -> Grid {
         let widths = (0..columns.len())
-            .map(|c| {
-                rows.iter()
-                    .map(|r| r.get(c).map_or(0, |v| cell_text(v).chars().count()))
-                    .chain([columns[c].chars().count(), 1])
-                    .max()
-                    .unwrap()
-                    .min(MAX_WIDTH)
-            })
+            .map(|c| width(&columns, &rows, c))
             .collect();
         Grid {
             columns,
@@ -73,6 +76,15 @@ impl Grid {
 
     pub fn cell(&self) -> Option<&Option<String>> {
         self.rows.get(self.row)?.get(self.col)
+    }
+
+    /// Replaces one value and refits its column; selection and scrolling stay.
+    pub fn set(&mut self, row: usize, col: usize, value: Option<String>) {
+        let Some(v) = self.rows.get_mut(row).and_then(|r| r.get_mut(col)) else {
+            return;
+        };
+        *v = value;
+        self.widths[col] = width(&self.columns, &self.rows, col);
     }
 
     /// Moves the selection, clamped to the grid, and scrolls it into view.
@@ -277,6 +289,14 @@ pub mod tests {
         assert_eq!(g.row_tsv(), "x\t");
         g.move_by(0, 1);
         assert_eq!(g.cell(), Some(&None));
+        g.set(0, 1, Some("a longer value".into()));
+        assert_eq!(
+            (g.cell(), g.widths[1]),
+            (Some(&Some("a longer value".into())), 14)
+        );
+        g.set(0, 1, None);
+        assert_eq!(g.widths[1], 4);
+        g.set(5, 5, None); // out of range: nothing
     }
 
     #[test]

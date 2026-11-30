@@ -7,8 +7,8 @@ use tokio_postgres::config::SslMode;
 use tokio_postgres::{CancelToken, Client, NoTls, SimpleQueryMessage};
 use tokio_postgres_rustls::MakeRustlsConnect;
 
-use super::{BoxFuture, Driver, NodePath, QueryResult, Row, SchemaNode, readonly};
-use crate::config::{ConnectionConfig, TlsMode};
+use super::{BoxFuture, Driver, NodePath, QueryResult, Row, SchemaNode, TableRef, readonly};
+use crate::config::{ConnectionConfig, DbKind, TlsMode};
 
 pub struct PgDriver {
     client: Client,
@@ -277,6 +277,36 @@ impl Driver for PgDriver {
                 lit(schema)
             );
             Ok(super::group_columns(self.rows(&sql).await?))
+        })
+    }
+
+    fn resolve_table<'a>(
+        &'a self,
+        schema: Option<&'a str>,
+        table: &'a str,
+    ) -> BoxFuture<'a, Option<TableRef>> {
+        Box::pin(async move {
+            let q = |n: &str| super::quote_ident(DbKind::Postgres, n);
+            let name = match schema {
+                Some(s) => format!("{}.{}", q(s), q(table)),
+                None => q(table),
+            };
+            let name =
+                super::edit::literal(DbKind::Postgres, Some(&name)).map_err(anyhow::Error::msg)?;
+            let rows = self
+                .rows(&format!(
+                    "SELECT n.nspname, c.relname, c.relkind IN ('r', 'p'), \
+                     c.relkind = 'r' AND c.relhassubclass \
+                     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace \
+                     WHERE c.oid = to_regclass({name})"
+                ))
+                .await?;
+            Ok(rows.first().map(|r| TableRef {
+                schema: super::text(&r[0]),
+                name: super::text(&r[1]),
+                base: super::truthy(&r[2]),
+                inherited: super::truthy(&r[3]),
+            }))
         })
     }
 }

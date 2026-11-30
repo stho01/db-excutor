@@ -149,6 +149,48 @@ wait_for 'after_unsafe │'
 read -r x y < <(pos 'after_unsafe │' 36)
 screen | sed -n "$((y + 2))p" | grep -qE '│ 0 +│' || { echo 'notes not empty' >&2; exit 1; }
 
+# 22 cell edit: c on the note of order 2, a new value, Ctrl-S. The grid changes in place
+# and a fresh SELECT shows the stored value; then the seeded 'gift' is put back the same way.
+clear_editor
+paste 'select * from shop.orders order by id;'
+keys F5
+wait_for ' 3 rows · [0-9]+ ms '
+leave_editor
+keys Down End c
+wait_for 'Edit shop.orders.note'
+wait_for 'Ctrl-S/Ctrl-Enter/F5: save'
+typ ' wrapped'
+wait_for 'gift wrapped'
+shot 22-edit-cell
+keys C-s
+wait_for 'saved shop.orders.note · 1 row updated'
+gone 'Edit shop.orders.note'
+wait_for '│ gift wrapped'
+keys 3
+clear_editor
+paste "select note as stored_note from shop.orders where id = 2;"
+keys F5
+wait_for 'stored_note'
+wait_for '│ gift wrapped'
+clear_editor
+paste 'select * from shop.orders order by id;'
+keys F5
+wait_for ' 3 rows · [0-9]+ ms '
+leave_editor
+keys Down End c
+wait_for 'Edit shop.orders.note'
+keys -N 8 BSpace
+gone 'gift wrapped'
+keys C-s
+wait_for 'saved shop.orders.note · 1 row updated'
+keys 3
+clear_editor
+paste "select count(*) as gift_back from shop.orders where id = 2 and note = 'gift';"
+keys F5
+wait_for 'gift_back │'
+read -r x y < <(pos 'gift_back │' 36)
+screen | sed -n "$((y + 2))p" | grep -qE '│ 1 +│' || { echo 'edit not restored' >&2; exit 1; }
+
 # 11 query error
 clear_editor
 paste 'select * from shop.no_such_table;'

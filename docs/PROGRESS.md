@@ -204,3 +204,16 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   content is shown raw. No new dependency. Checks run by orchestrator: fmt, clippy, 173 unit
   tests; formatter code read. Real run (Postgres json and xml values in tmux) and the 21 scenes
   by the subagent only. Not tried: MySQL JSON columns, very large values.
+- 2026-11-30: Cell editing (`src/db/edit.rs`). `c` on a result cell opens an edit box; Ctrl-S /
+  F5 saves one UPDATE keyed by the primary key, Ctrl-N saves NULL; the cell changes in place.
+  Goes through the editor pipeline (read-only check, production confirmation, history). New
+  `Driver::resolve_table`. Refused: joins, aliases, expressions, CTEs, views, tables without a
+  primary key or with inheritance children, results from another database, and statements our
+  tokenizer and the server may read differently. Checks run by orchestrator: fmt, clippy, 183
+  unit tests, 14 ignored/integration tests (edits and a nasty-string round trip on both real
+  databases, seed data restored and checked); quoting and UPDATE builder read; screenshot 22
+  viewed. Real tmux run and the 22 scenes by the subagent only. Limits: no undo; a primary key
+  altered after the query, or UPDATE rules/triggers, can still redirect a write; table metadata
+  costs a few extra round trips after each qualifying SELECT on writable connections; MySQL
+  affected-row counts for UPDATEs from the editor are now matched rows; Ctrl-Enter and a real
+  Windows terminal not tried; MySQL not tried in tmux.

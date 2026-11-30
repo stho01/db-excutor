@@ -603,7 +603,7 @@
 <text x="354" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">3</text>
 <text x="372" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">rows</text>
 <text x="417" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">·</text>
-<text x="435" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">2</text>
+<text x="435" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">1</text>
 <text x="453" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">ms</text>
 <path d="M480 629.5H484.5M484.5 629.5H489" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M489 629.5H493.5M493.5 629.5H498" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -680,17 +680,20 @@
 <text x="336" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">view</text>
 <text x="381" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">cell</text>
 <text x="426" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="444" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">y/Y:</text>
-<text x="489" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">copy</text>
-<text x="534" y="653" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">cell/row</text>
-<text x="615" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="633" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">e:</text>
-<text x="660" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">export</text>
-<text x="723" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">CSV</text>
-<text x="759" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="777" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">F2:</text>
-<text x="813" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">history</text>
-<text x="885" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="903" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">?:</text>
-<text x="930" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">help</text>
+<text x="444" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">c:</text>
+<text x="471" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">edit</text>
+<text x="516" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="534" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">y/Y:</text>
+<text x="579" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">copy</text>
+<text x="624" y="653" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">cell/row</text>
+<text x="705" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="723" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">e:</text>
+<text x="750" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">export</text>
+<text x="813" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">CSV</text>
+<text x="849" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="867" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">F2:</text>
+<text x="903" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">history</text>
+<text x="975" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="993" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">?:</text>
+<text x="1020" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">help</text>
 </g></svg>

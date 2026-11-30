@@ -7,8 +7,8 @@ use mysql_async::prelude::Queryable;
 use mysql_async::{Conn, Opts, OptsBuilder, SslOpts, Value};
 use tokio::sync::Mutex;
 
-use super::{BoxFuture, Driver, NodePath, QueryResult, Row, SchemaNode, readonly};
-use crate::config::{ConnectionConfig, TlsMode};
+use super::{BoxFuture, Driver, NodePath, QueryResult, Row, SchemaNode, TableRef, readonly};
+use crate::config::{ConnectionConfig, DbKind, TlsMode};
 
 pub struct MyDriver {
     conn: Mutex<Conn>,
@@ -25,7 +25,10 @@ impl MyDriver {
             .tcp_port(config.port)
             .user(Some(config.user.clone()))
             .pass(Some(password))
-            .db_name(config.database.clone());
+            .db_name(config.database.clone())
+            // Affected rows of an UPDATE are the rows it matched (as Postgres and JDBC
+            // report), not only those whose value changed.
+            .client_found_rows(true);
         // Prefer and Require: encrypted, certificate not checked (libpq semantics).
         let unverified = SslOpts::default()
             .with_danger_accept_invalid_certs(true)
@@ -201,6 +204,37 @@ impl Driver for MyDriver {
                 lit(schema)
             );
             Ok(super::group_columns(self.rows(&sql).await?))
+        })
+    }
+
+    fn resolve_table<'a>(
+        &'a self,
+        schema: Option<&'a str>,
+        table: &'a str,
+    ) -> BoxFuture<'a, Option<TableRef>> {
+        Box::pin(async move {
+            // `lit` above is wrong under NO_BACKSLASH_ESCAPES; this one is not.
+            let lit = |v: Option<&str>| super::edit::literal(DbKind::Mysql, v);
+            let schema = match schema {
+                Some(s) => lit(Some(s)),
+                None => Ok("DATABASE()".into()),
+            };
+            let sql = format!(
+                "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE = 'BASE TABLE', 0 \
+                 FROM information_schema.TABLES WHERE TABLE_SCHEMA = {} AND TABLE_NAME = {}",
+                schema.map_err(anyhow::Error::msg)?,
+                lit(Some(table)).map_err(anyhow::Error::msg)?
+            );
+            let rows = self.rows(&sql).await?;
+            if rows.len() > 1 {
+                anyhow::bail!("table name {table} is ambiguous");
+            }
+            Ok(rows.first().map(|r| TableRef {
+                schema: super::text(&r[0]),
+                name: super::text(&r[1]),
+                base: super::truthy(&r[2]),
+                inherited: false,
+            }))
         })
     }
 }

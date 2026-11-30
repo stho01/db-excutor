@@ -24,7 +24,7 @@ and a status bar with key hints at the bottom.
   foreign keys. A Postgres connection without a database lists every database it can connect to.
 - Multi-line SQL editor with syntax colouring. Runs the selection, or the statement under the cursor.
 - Scrollable result grid, cell viewer (JSON and XML values pretty-printed), copy of a cell or
-  row, CSV export.
+  row, CSV export, editing a cell of a single-table result (see Editing cells).
 - Running queries can be cancelled. Results are capped at 1000 rows.
 - Schema-aware autocompletion, plus suggestions from the `sqls` language server if installed.
 - Searchable query history.
@@ -262,6 +262,7 @@ as themselves.
 | Home / End | First / last column |
 | `g` / `G` | First / last row |
 | Enter | Show the full cell value (Up/Down/PgUp/PgDn scroll it, `y` copies what is shown, any other key closes). JSON and XML values are shown indented; `f` toggles formatted / raw |
+| `c` | Edit the cell (see Editing cells): Ctrl-S, Ctrl-Enter or F5 saves, Ctrl-N saves NULL, Enter is a new line, Esc cancels |
 | `y` / `Y` | Copy the cell / the row (tab-separated) |
 | `e` | Export the loaded rows as CSV |
 | Esc | Cancel the running query |
@@ -281,7 +282,7 @@ as themselves.
 | Shift-wheel, horizontal wheel | Scroll result columns |
 | Drag the bottom border of Connections or Editor, or the right border of the left column | Resize the panels. Each panel keeps at least 3 rows; the left column at least 16 columns, the right side 20. Proportions are kept when the terminal is resized; sizes reset at every start |
 | Click a popup button | Press it. In the history list, a click selects a row and a click on the selected row inserts it |
-| Click outside a popup | Closes the password prompt, delete and run confirmations, export prompt and history. The connection form ignores outside clicks so it does not lose input |
+| Click outside a popup | Closes the password prompt, delete and run confirmations, export prompt and history. The connection form and the cell edit popup ignore outside clicks so they do not lose input |
 
 ## Autocompletion
 
@@ -318,6 +319,40 @@ In the Results panel, `e` writes the loaded rows to a CSV file (UTF-8, RFC 4180,
 ends, NULL as an empty field). The prompt suggests `./result-<timestamp>.csv`. An existing file
 is only overwritten after a second Enter. If the result was cut at 1000 rows, only the loaded
 rows are exported.
+
+## Editing cells
+
+In the Results panel, `c` opens the selected cell's value (raw, never the formatted JSON/XML
+view) in an edit popup. Ctrl-S, Ctrl-Enter or F5 saves, Ctrl-N saves NULL, Esc cancels. A value
+that did not change saves nothing; a NULL cell opens empty, and saving it empty keeps it NULL.
+
+Saving runs exactly one statement,
+`UPDATE schema.table SET column = 'value' WHERE key1 = 'old value' [AND key2 = ...]`, through
+the same checks as a statement from the editor: the read-only check, the production
+confirmation (which shows the UPDATE), history. It must report exactly one row: then the cell
+changes in place and the grid keeps its selection. With 0 rows ("row not found") or an error
+the grid stays as it was; rerun the query. The grid shows the value as typed, not as the server
+stored it (e.g. `8.5` in a `numeric(10,2)` column is stored as `8.50`).
+
+A result is editable only when all of these hold, otherwise `c` says why:
+
+- the connection is not read-only and no query is running;
+- it came from one statement `SELECT <list> FROM [schema.]table [alias] [WHERE ...]
+  [ORDER BY ...] [LIMIT ...] [OFFSET ...]`: no JOIN, no second table, subquery, UNION,
+  GROUP BY, DISTINCT, window or CTE;
+- `<list>` is `*`, `alias.*` or plain column names (optionally `table.` or `alias.`), no
+  expressions, no `AS`, no column twice;
+- the table (not a view) has a primary key and all of its columns are in the result, and the
+  row's key has no NULL. Postgres tables with inheritance children are not editable;
+- the result is from the current database of the connection (switch back to edit it).
+
+Values are written as SQL string literals and the server converts them to the column type, so
+a value the column type does not accept is an error from the server. A value cannot contain a
+NUL character. On MySQL, cells and keys holding binary (non-UTF-8) data are not editable.
+
+MySQL connections ask the server for matched rows (`CLIENT_FOUND_ROWS`), so an UPDATE that
+sets a value it already had still counts its row, as on Postgres. This applies to UPDATEs run
+from the editor too.
 
 ## Terminal notes
 

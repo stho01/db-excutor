@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use db_xctr::completion::lsp::{self, Sqls};
 use db_xctr::completion::{self, CompletionItem, SchemaCache, TableInfo, builtin};
 use db_xctr::config::{self, ConnectionConfig, DbKind};
-use db_xctr::db::{self, Driver, NodePath, QueryResult, SchemaNode, readonly};
+use db_xctr::db::{self, Driver, NodePath, QueryResult, SchemaNode, edit, readonly};
 use db_xctr::secrets::{self, OsKeyring, Secrets};
 use db_xctr::{export, format, history};
 use ratatui::{
@@ -59,6 +59,10 @@ pub enum AppMsg {
         connection: String,
         result: Result<QueryResult, String>,
         elapsed: Duration,
+        /// `Active::database` when it ran.
+        database: Option<String>,
+        /// The table behind the rows, for editing; Err: why they cannot be edited.
+        source: Result<edit::Target, String>,
     },
     /// Password from the keyring for connection `name`; `Ok(None)`: none saved.
     KeyringLookup {
@@ -112,6 +116,37 @@ pub enum Outcome {
 pub struct Results {
     pub outcome: Outcome,
     pub elapsed: Duration,
+    /// Where the rows came from, for `c`; Err: why its cells cannot be edited.
+    pub source: Result<RowSource, String>,
+}
+
+/// The table and session a result was read from.
+pub struct RowSource {
+    pub generation: u64,
+    pub database: Option<String>,
+    pub target: edit::Target,
+}
+
+/// `c` in Results: the new value of one cell.
+pub struct EditPopup {
+    pub text: TextArea<'static>,
+    /// `schema.table.column`
+    pub title: String,
+    pub original: Option<String>,
+    pub row: usize,
+    pub col: usize,
+}
+
+pub const EDIT_HINT: &str =
+    "Ctrl-S/Ctrl-Enter/F5: save · Ctrl-N: save NULL · Enter: new line · Esc: cancel";
+
+/// A cell edit sent through `run_sql`; its `AppMsg::Query` updates the cell in place.
+struct PendingEdit {
+    sql: String,
+    row: usize,
+    col: usize,
+    value: Option<String>,
+    title: String,
 }
 
 /// An adjustable panel border, an index into `App::splits`.
@@ -331,6 +366,8 @@ pub struct App {
     pub results: Option<Results>,
     /// Full value of a result cell in a popup.
     pub cell_popup: Option<CellPopup>,
+    pub edit_popup: Option<EditPopup>,
+    pending_edit: Option<PendingEdit>,
     /// Text for the clipboard; the event loop sends it as OSC 52 and clears it.
     pub copy: Option<String>,
     /// Schema names and loaded tables for completion; refreshed with the tree root.
@@ -473,6 +510,8 @@ impl App {
             running: None,
             results: None,
             cell_popup: None,
+            edit_popup: None,
+            pending_edit: None,
             copy: None,
             cache: SchemaCache::default(),
             cache_loading: BTreeSet::new(),
@@ -509,6 +548,7 @@ impl App {
             || self.confirm_run.is_some()
             || self.history_popup.is_some()
             || self.export.is_some()
+            || self.edit_popup.is_some()
     }
 
     /// Runs a keyring call off the UI thread (it may block on D-Bus or an unlock prompt).
@@ -917,6 +957,11 @@ impl App {
             self.status = Status::Info("nothing to run".into());
             return;
         };
+        self.run_sql(sql);
+    }
+
+    /// The decision point for every statement the user runs, from the editor or a cell edit.
+    fn run_sql(&mut self, sql: String) {
         let writable = self
             .active
             .as_ref()
@@ -949,6 +994,7 @@ impl App {
         if run {
             self.execute(c.sql);
         } else {
+            self.pending_edit = None;
             self.status = Status::Info(format!("{}: statement not run", c.why));
         }
     }
@@ -964,7 +1010,16 @@ impl App {
             return;
         }
         let driver = active.driver.clone();
-        let connection = self.connections[active.index].name.clone();
+        let c = &self.connections[active.index];
+        let connection = c.name.clone();
+        let database = active.database.clone();
+        // Read-only: never editable, so no metadata queries.
+        let select = if c.read_only {
+            Err("read-only connection".to_string())
+        } else {
+            edit::parse_select(c.kind, &sql)
+        };
+        let kind = c.kind;
         let generation = self.generation;
         let tx = self.tx.clone();
         let start = Instant::now();
@@ -982,12 +1037,27 @@ impl App {
                     }
                 }
             };
+            let elapsed = start.elapsed();
+            // In the same task, so nothing (a SET search_path, a USE) runs in between and
+            // an unqualified table name resolves as it did for the query.
+            let source = match (&result, select) {
+                (Ok(QueryResult::Rows { columns, .. }), Ok(s)) => {
+                    match edit::load_table(driver.as_ref(), &s).await {
+                        Ok(table) => edit::target(kind, &s, &table, columns),
+                        Err(e) => Err(e),
+                    }
+                }
+                (_, Err(e)) => Err(e),
+                _ => Err("no result rows".into()),
+            };
             AppMsg::Query {
                 generation,
                 sql,
                 connection,
                 result: result.map_err(|e| format!("{e:#}")),
-                elapsed: start.elapsed(),
+                elapsed,
+                database,
+                source,
             }
         });
     }
@@ -1441,11 +1511,22 @@ impl App {
             }
             AppMsg::Query {
                 generation,
+                sql,
                 result,
                 elapsed,
+                database,
+                source,
                 ..
             } if generation == self.generation => {
                 self.running = None;
+                if let Some(p) = self.pending_edit.take().filter(|p| p.sql == sql) {
+                    return self.edit_done(p, result);
+                }
+                let source = source.map(|target| RowSource {
+                    generation,
+                    database,
+                    target,
+                });
                 let outcome = match result {
                     Ok(QueryResult::Rows {
                         columns,
@@ -1458,7 +1539,11 @@ impl App {
                         Outcome::Error(e)
                     }
                 };
-                self.results = Some(Results { outcome, elapsed });
+                self.results = Some(Results {
+                    outcome,
+                    elapsed,
+                    source,
+                });
             }
             AppMsg::SchemaTables {
                 generation,
@@ -1554,6 +1639,9 @@ impl App {
                     x.confirm = false;
                 } else if let Some(ConfirmRun { typed: Some(t), .. }) = &mut self.confirm_run {
                     t.extend(line());
+                } else if let Some(p) = &mut self.edit_popup {
+                    p.text
+                        .insert_str(s.replace("\r\n", "\n").replace('\r', "\n"));
                 }
             }
             Event::Paste(s) if self.focus == Panel::Editor => {
@@ -1683,6 +1771,10 @@ impl App {
         }
         if self.cell_popup.is_some() {
             self.popup_key(key.code);
+            return;
+        }
+        if self.edit_popup.is_some() {
+            self.edit_key(key);
             return;
         }
         // F6/F7: focused panel shorter/taller; with Shift (F18/F19 on some terminals): the
@@ -2076,6 +2168,7 @@ impl App {
             || self.history_popup.take().is_some()
             || self.export.take().is_some()
             || self.cell_popup.take().is_some()
+            || self.edit_popup.take().is_some()
         {
             return true;
         }
@@ -2133,6 +2226,9 @@ impl App {
             self.cancel_query();
             return;
         }
+        if code == KeyCode::Char('c') {
+            return self.start_edit();
+        }
         let Some(g) = self.grid() else { return };
         let page = g.height.max(1) as isize;
         match code {
@@ -2165,6 +2261,158 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// What an edit of the shown result needs, checked again on every use: a writable
+    /// connection with nothing running, and rows from a table of this connection and database.
+    fn edit_context(&self) -> Result<(DbKind, &edit::Target, &Grid), String> {
+        let active = self.active.as_ref().ok_or("not connected")?;
+        let conn = &self.connections[active.index];
+        if conn.read_only {
+            return Err("read-only connection".into());
+        }
+        if self.running.is_some() {
+            return Err("a query is running".into());
+        }
+        let Some(Results {
+            outcome: Outcome::Rows(g),
+            source,
+            ..
+        }) = &self.results
+        else {
+            return Err("no result rows".into());
+        };
+        let s = source.as_ref().map_err(Clone::clone)?;
+        if s.generation != self.generation {
+            return Err("the result is from an earlier connection; rerun the query".into());
+        }
+        if s.database != active.database {
+            let db = s.database.as_deref().unwrap_or("?");
+            return Err(format!(
+                "the result is from database {db}; make it current first"
+            ));
+        }
+        Ok((conn.kind, &s.target, g))
+    }
+
+    /// `c` in Results: the edit popup for the selected cell, or why it cannot be edited.
+    fn start_edit(&mut self) {
+        let popup = self.edit_context().and_then(|(kind, t, g)| {
+            let row = g.rows.get(g.row).ok_or("no row selected")?;
+            // A dry run: the row's key must pin it down exactly before anything is typed.
+            edit::update_sql(kind, t, row, g.col, row[g.col].as_deref())?;
+            let original = row[g.col].clone();
+            let lines = original.as_deref().unwrap_or("").split('\n');
+            let mut text = TextArea::new(lines.map(String::from).collect());
+            text.set_cursor_line_style(ratatui::style::Style::new());
+            text.move_cursor(CursorMove::Bottom);
+            text.move_cursor(CursorMove::End);
+            Ok(EditPopup {
+                text,
+                title: format!("{}.{}.{}", t.schema, t.table, t.columns[g.col].name),
+                original,
+                row: g.row,
+                col: g.col,
+            })
+        });
+        match popup {
+            Ok(p) => {
+                self.show_help = false;
+                self.edit_popup = Some(p);
+            }
+            Err(e) => self.status = Status::Info(format!("cannot edit this cell: {e}")),
+        }
+    }
+
+    /// Keys of the edit popup; text keys as in the editor.
+    fn edit_key(&mut self, key: KeyEvent) {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        match key.code {
+            KeyCode::Esc => {
+                self.edit_popup = None;
+                self.status = Status::Info("edit cancelled".into());
+            }
+            KeyCode::F(5) => self.save_edit(false),
+            KeyCode::Char('s' | 'S') | KeyCode::Enter if ctrl => self.save_edit(false),
+            KeyCode::Char('n' | 'N') if ctrl => self.save_edit(true),
+            _ => {
+                // The editor's key map works on `self.editor`: lend it the popup's text.
+                let Some(p) = &mut self.edit_popup else {
+                    return;
+                };
+                std::mem::swap(&mut self.editor, &mut p.text);
+                self.editor_key(key);
+                let p = self.edit_popup.as_mut().unwrap();
+                std::mem::swap(&mut self.editor, &mut p.text);
+            }
+        }
+    }
+
+    /// Sends the UPDATE for the edit popup through `run_sql`, like a statement from the
+    /// editor. An unchanged value sends nothing.
+    fn save_edit(&mut self, null: bool) {
+        let Some(p) = self.edit_popup.take() else {
+            return;
+        };
+        let value = (!null).then(|| p.text.lines().join("\n"));
+        // A NULL cell opens empty: empty is unchanged too.
+        let unchanged = match (&p.original, &value) {
+            (None, Some(v)) => v.is_empty(),
+            (o, v) => o == v,
+        };
+        if unchanged {
+            self.status = Status::Info("unchanged · nothing saved".into());
+            return;
+        }
+        let sql = self.edit_context().and_then(|(kind, t, g)| {
+            let row = g.rows.get(p.row).ok_or("the row is gone")?;
+            edit::update_sql(kind, t, row, p.col, value.as_deref())
+        });
+        let sql = match sql {
+            Ok(sql) => sql,
+            Err(e) => {
+                // Keeps the popup and what was typed.
+                self.status = Status::Error(format!("cannot save: {e}"));
+                self.edit_popup = Some(p);
+                return;
+            }
+        };
+        self.pending_edit = Some(PendingEdit {
+            sql: sql.clone(),
+            row: p.row,
+            col: p.col,
+            value,
+            title: p.title,
+        });
+        self.run_sql(sql);
+        if self.running.is_none() && self.confirm_run.is_none() {
+            self.pending_edit = None;
+        }
+    }
+
+    /// The result of a cell edit: exactly one row changes the cell in place; anything else
+    /// leaves the grid as it is.
+    fn edit_done(&mut self, p: PendingEdit, result: Result<QueryResult, String>) {
+        self.status = match result {
+            Ok(QueryResult::Affected(1)) => match self.grid() {
+                Some(g) => {
+                    g.set(p.row, p.col, p.value);
+                    Status::Info(format!("saved {} · 1 row updated", p.title))
+                }
+                None => Status::Info(format!("saved {} · 1 row updated", p.title)),
+            },
+            Ok(QueryResult::Affected(0)) => {
+                Status::Error("row not found — it changed or was deleted; rerun the query".into())
+            }
+            Ok(QueryResult::Affected(n)) => Status::Error(format!(
+                "{n} rows were updated, not 1 · the grid is unchanged; rerun the query and check {}",
+                p.title
+            )),
+            Ok(QueryResult::Rows { .. }) => {
+                Status::Error("the UPDATE returned rows · the grid is unchanged".into())
+            }
+            Err(e) => Status::Error(format!("not saved: {e}")),
+        };
     }
 
     /// Clears an error. True when it was shown as a popup: then the input only closes it.
@@ -2543,6 +2791,7 @@ impl App {
         }
         self.cancel_query();
         self.generation += 1;
+        self.pending_edit = None;
         // Dropping `Active` closes every connection of it, browsing ones included.
         self.active = None;
         self.password.clear();
@@ -2602,6 +2851,10 @@ impl App {
         let inside = inner.contains(Position { x, y });
         let (dx, dy) = (x.saturating_sub(inner.x), y.saturating_sub(inner.y));
         let click = matches!(kind, MouseEventKind::Down(MouseButton::Left));
+        // The edit popup ignores the mouse: an outside click would lose the typed value.
+        if self.edit_popup.is_some() {
+            return;
+        }
         if self.history_popup.is_some() {
             match kind {
                 MouseEventKind::ScrollUp => self.history_move(-3, false),
@@ -3019,10 +3272,17 @@ pub mod tests {
     /// anything else returns one row [sql, NULL] in columns [sql, n].
     /// Databases: postgres, test. `db`: the database it stands for; another than the
     /// default adds a schema `<db>_only` to the root.
+    /// Cell edits: `rows` answers every "select…" when set, "UPDATE…" is logged and answers
+    /// `updated` (default 1 row). `resolve_table`: schema "shop"; "missing" is not found,
+    /// "totals" is a view, "kids" has child tables. Table "kv" has the key (k1, k2), "nopk"
+    /// none.
     #[derive(Default)]
     pub struct FakeDriver {
         cancelled: tokio::sync::Notify,
         db: Option<String>,
+        rows: std::sync::Mutex<Option<(Vec<String>, Vec<db::Row>)>>,
+        updated: std::sync::Mutex<Option<Result<u64, String>>>,
+        log: std::sync::Mutex<Vec<String>>,
     }
 
     impl FakeDriver {
@@ -3044,6 +3304,22 @@ pub mod tests {
                     }
                     "fail" => anyhow::bail!("syntax error at or near \"fail\""),
                     s if s.starts_with("update") => Ok(QueryResult::Affected(2)),
+                    s if s.starts_with("UPDATE") => {
+                        self.log.lock().unwrap().push(s.into());
+                        match self.updated.lock().unwrap().clone() {
+                            None => Ok(QueryResult::Affected(1)),
+                            Some(Ok(n)) => Ok(QueryResult::Affected(n)),
+                            Some(Err(e)) => anyhow::bail!(e),
+                        }
+                    }
+                    s if s.starts_with("select") && self.rows.lock().unwrap().is_some() => {
+                        let (columns, rows) = self.rows.lock().unwrap().clone().unwrap();
+                        Ok(QueryResult::Rows {
+                            columns,
+                            rows,
+                            truncated: false,
+                        })
+                    }
                     s => Ok(QueryResult::Rows {
                         columns: vec!["sql".into(), "n".into()],
                         rows: vec![vec![Some(s.into()), None]],
@@ -3064,6 +3340,12 @@ pub mod tests {
                         .chain(self.db.iter().map(|d| schema(&format!("{d}_only"))))
                         .collect(),
                     NodePath::Schema(_) => vec![table("customers", false), table("totals", true)],
+                    NodePath::Table { table, .. } if table == "kv" => {
+                        vec![column("k1", true), column("k2", true), column("v", false)]
+                    }
+                    NodePath::Table { table, .. } if table == "nopk" => {
+                        vec![column("id", false), column("name", false)]
+                    }
                     NodePath::Table { .. } => vec![column("id", true), column("name", false)],
                 })
             })
@@ -3085,6 +3367,20 @@ pub mod tests {
                     ]),
                     _ => BTreeMap::new(),
                 })
+            })
+        }
+        fn resolve_table<'a>(
+            &'a self,
+            schema: Option<&'a str>,
+            table: &'a str,
+        ) -> BoxFuture<'a, Option<db::TableRef>> {
+            Box::pin(async move {
+                Ok((table != "missing").then(|| db::TableRef {
+                    schema: schema.unwrap_or("shop").into(),
+                    name: table.into(),
+                    base: table != "totals",
+                    inherited: table == "kids",
+                }))
             })
         }
     }
@@ -3987,6 +4283,8 @@ pub mod tests {
             connection: "a".into(),
             result: Ok(QueryResult::Affected(1)),
             elapsed: Duration::ZERO,
+            database: None,
+            source: Err(String::new()),
         });
         assert!(app.results.is_none());
     }
@@ -4033,6 +4331,8 @@ pub mod tests {
                 truncated: false,
             }),
             elapsed: Duration::from_millis(1),
+            database: None,
+            source: Err(String::new()),
         });
         app.focus = Panel::Results;
         draw(&mut app);
@@ -4078,6 +4378,8 @@ pub mod tests {
                 truncated: true,
             }),
             elapsed: Duration::from_millis(12),
+            database: None,
+            source: Err(String::new()),
         });
         app.focus = Panel::Results;
         draw(&mut app);
@@ -4130,6 +4432,315 @@ pub mod tests {
         })));
         assert_eq!(grid(&app).col_offset, 1);
         assert_eq!(grid(&app).row, offset + 2);
+    }
+
+    fn rows_of(rows: &[&[Option<&str>]]) -> Vec<db::Row> {
+        rows.iter()
+            .map(|r| r.iter().map(|v| v.map(String::from)).collect())
+            .collect()
+    }
+
+    /// A writable connection whose driver answers every "select…" with `columns`/`rows`;
+    /// `sql` has run, Results has focus. The fake is returned for its UPDATE log.
+    async fn edit_app(
+        sql: &str,
+        columns: &[&str],
+        rows: Vec<db::Row>,
+    ) -> (App, mpsc::UnboundedReceiver<AppMsg>, Arc<FakeDriver>) {
+        let (mut app, mut rx) = connected_app().await;
+        app.connections[0].read_only = false;
+        let fake = Arc::new(FakeDriver::default());
+        *fake.rows.lock().unwrap() = Some((columns.iter().map(|c| c.to_string()).collect(), rows));
+        app.active.as_mut().unwrap().driver = fake.clone() as Arc<dyn Driver>;
+        app.editor.insert_str(sql);
+        app.editor.select_all(); // all of it, also with two statements
+        app.handle(key(KeyCode::F(5)));
+        app.handle(next(&mut rx).await);
+        app.focus = Panel::Results;
+        draw(&mut app);
+        (app, rx, fake)
+    }
+
+    fn log(fake: &FakeDriver) -> Vec<String> {
+        fake.log.lock().unwrap().clone()
+    }
+
+    fn popup_text(app: &App) -> String {
+        app.edit_popup
+            .as_ref()
+            .expect("edit popup")
+            .text
+            .lines()
+            .join("\n")
+    }
+
+    fn info(app: &App) -> String {
+        match &app.status {
+            Status::Info(s) | Status::Error(s) => s.clone(),
+            Status::None => String::new(),
+        }
+    }
+
+    #[tokio::test]
+    async fn edit_cell_sends_one_update_and_changes_the_cell_in_place() {
+        let rows: Vec<db::Row> = (1..=40)
+            .map(|i| vec![Some(i.to_string()), Some(format!("n{i}"))])
+            .collect();
+        let (mut app, mut rx, fake) =
+            edit_app("select * from customers", &["id", "name"], rows.clone()).await;
+        for _ in 0..30 {
+            app.handle(key(KeyCode::Char('j')));
+        }
+        app.handle(key(KeyCode::Char('l')));
+        let offset = grid(&app).row_offset;
+        assert!(offset > 0);
+        app.show_help = true;
+        app.handle(key(KeyCode::Char('c')));
+        assert!(!app.show_help, "no other popup next to the edit popup");
+        assert_eq!(popup_text(&app), "n31");
+        let screen = screen_text(&mut app);
+        assert!(screen.contains("Edit shop.customers.name"), "{screen}");
+        assert!(screen.contains("Ctrl-S/Ctrl-Enter/F5: save"), "{screen}");
+        // Typing, Enter is a newline, paste, and keys that are no-ops here.
+        text(&mut app, "!");
+        app.handle(key(KeyCode::Enter));
+        app.handle(AppMsg::Input(Event::Paste("x\r\ny".into())));
+        app.handle(key(KeyCode::F(2)));
+        app.handle(click(0, 0));
+        assert!(app.history_popup.is_none() && app.edit_popup.is_some());
+        assert_eq!(popup_text(&app), "n31!\nx\ny");
+        app.handle(ctrl('s'));
+        assert!(app.edit_popup.is_none() && app.running.is_some());
+        app.handle(next(&mut rx).await);
+        let update =
+            "UPDATE \"shop\".\"customers\" SET \"name\" = 'n31!\nx\ny' WHERE \"id\" = '31'";
+        assert_eq!(log(&fake), [update]);
+        // In place: same result, selection and scroll; only that cell changed.
+        let g = grid(&app);
+        assert_eq!((g.row, g.col, g.row_offset), (30, 1, offset));
+        assert_eq!(g.rows[30][1].as_deref(), Some("n31!\nx\ny"));
+        assert_eq!(g.rows.len(), 40);
+        assert_eq!(&g.rows[..30], &rows[..30]);
+        assert_eq!(info(&app), "saved shop.customers.name · 1 row updated");
+        assert_eq!(app.history.last().unwrap().sql, update);
+
+        // Ctrl-N saves NULL; then the NULL cell opened and saved empty is unchanged.
+        app.handle(key(KeyCode::Char('c')));
+        app.handle(ctrl('n'));
+        app.handle(next(&mut rx).await);
+        assert_eq!(
+            log(&fake)[1],
+            "UPDATE \"shop\".\"customers\" SET \"name\" = NULL WHERE \"id\" = '31'"
+        );
+        assert_eq!(grid(&app).rows[30][1], None);
+        for save in [ctrl('s'), ctrl('n'), key(KeyCode::F(5))] {
+            app.handle(key(KeyCode::Char('c')));
+            assert_eq!(popup_text(&app), "");
+            app.handle(save);
+            assert!(app.edit_popup.is_none() && app.running.is_none());
+            assert_eq!(info(&app), "unchanged · nothing saved");
+        }
+        // Esc and Ctrl-C cancel.
+        app.handle(key(KeyCode::Char('h')));
+        for cancel in [key(KeyCode::Esc), ctrl('c')] {
+            app.handle(key(KeyCode::Char('c')));
+            text(&mut app, "9");
+            app.handle(cancel);
+            assert!(app.edit_popup.is_none() && app.running.is_none() && !app.quit);
+        }
+        assert_eq!(log(&fake).len(), 2);
+
+        // The key column itself: the WHERE has the old value, the next edit the new one.
+        app.handle(key(KeyCode::Char('c')));
+        app.handle(key(KeyCode::Backspace));
+        app.handle(key(KeyCode::Backspace));
+        text(&mut app, "99");
+        app.handle(key(KeyCode::F(5)));
+        app.handle(next(&mut rx).await);
+        assert_eq!(
+            log(&fake)[2],
+            "UPDATE \"shop\".\"customers\" SET \"id\" = '99' WHERE \"id\" = '31'"
+        );
+        app.handle(key(KeyCode::Char('l')));
+        app.handle(key(KeyCode::Char('c')));
+        text(&mut app, "z");
+        app.handle(AppMsg::Input(Event::Key(KeyEvent::new(
+            KeyCode::Enter,
+            KeyModifiers::CONTROL,
+        ))));
+        app.handle(next(&mut rx).await);
+        assert_eq!(
+            log(&fake)[3],
+            "UPDATE \"shop\".\"customers\" SET \"name\" = 'z' WHERE \"id\" = '99'"
+        );
+    }
+
+    #[tokio::test]
+    async fn edit_cell_failures_leave_the_grid_alone() {
+        let rows = rows_of(&[&[Some("1"), Some("Ada")], &[Some("2"), None]]);
+        let (mut app, mut rx, fake) = edit_app(
+            "select id, name from shop.customers",
+            &["id", "name"],
+            rows.clone(),
+        )
+        .await;
+        app.handle(key(KeyCode::Char('l')));
+        for (answer, want) in [
+            (
+                Ok(0),
+                "row not found — it changed or was deleted; rerun the query",
+            ),
+            (Ok(3), "3 rows were updated, not 1"),
+            (
+                Err("value too long".to_string()),
+                "not saved: value too long",
+            ),
+        ] {
+            *fake.updated.lock().unwrap() = Some(answer);
+            app.status = Status::None;
+            app.handle(key(KeyCode::Char('c')));
+            text(&mut app, "!");
+            app.handle(ctrl('s'));
+            app.handle(next(&mut rx).await);
+            assert!(
+                matches!(&app.status, Status::Error(e) if e.starts_with(want)),
+                "{}",
+                info(&app)
+            );
+            assert_eq!(grid(&app).rows, rows, "grid untouched");
+            assert_eq!((grid(&app).row, grid(&app).col), (0, 1));
+        }
+        assert_eq!(log(&fake).len(), 3);
+        // A NUL cannot be saved: the popup stays with the text.
+        app.status = Status::None;
+        app.handle(key(KeyCode::Char('c')));
+        app.handle(AppMsg::Input(Event::Paste("a\0b".into())));
+        app.handle(ctrl('s'));
+        assert!(matches!(&app.status, Status::Error(e) if e.contains("NUL")));
+        assert_eq!(popup_text(&app), "Adaa\0b");
+        assert_eq!(log(&fake).len(), 3);
+    }
+
+    #[tokio::test]
+    async fn edit_cell_composite_key() {
+        let rows = rows_of(&[&[Some("a"), Some("b'c"), Some("x")]]);
+        let (mut app, mut rx, fake) = edit_app("select * from kv", &["k1", "k2", "v"], rows).await;
+        app.handle(key(KeyCode::End));
+        app.handle(key(KeyCode::Char('c')));
+        text(&mut app, "y");
+        app.handle(ctrl('s'));
+        app.handle(next(&mut rx).await);
+        assert_eq!(
+            log(&fake),
+            ["UPDATE \"shop\".\"kv\" SET \"v\" = 'xy' WHERE \"k1\" = 'a' AND \"k2\" = 'b''c'"]
+        );
+        assert_eq!(grid(&app).rows[0][2].as_deref(), Some("xy"));
+    }
+
+    #[tokio::test]
+    async fn edit_cell_on_production_asks_with_the_update() {
+        let rows = rows_of(&[&[Some("1"), Some("Ada")]]);
+        let (mut app, mut rx, fake) =
+            edit_app("select * from customers", &["id", "name"], rows).await;
+        app.connections[0].group = Some("prod".into());
+        app.handle(key(KeyCode::Char('l')));
+        let update = "UPDATE \"shop\".\"customers\" SET \"name\" = 'Ada2' WHERE \"id\" = '1'";
+        for (answer, runs) in [('n', false), ('y', true)] {
+            app.handle(key(KeyCode::Char('c')));
+            text(&mut app, "2");
+            app.handle(ctrl('s'));
+            let c = app.confirm_run.as_ref().expect("confirmation");
+            assert_eq!((c.sql.as_str(), c.why), (update, PROD_WRITE));
+            let screen = screen_text(&mut app);
+            assert!(screen.contains("Write on production"), "{screen}");
+            assert!(screen.contains(update), "{screen}");
+            app.handle(key(KeyCode::Char(answer)));
+            assert_eq!(app.running.is_some(), runs);
+            if runs {
+                app.handle(next(&mut rx).await);
+                assert_eq!(log(&fake), [update]);
+                assert_eq!(grid(&app).rows[0][1].as_deref(), Some("Ada2"));
+            } else {
+                assert!(log(&fake).is_empty() && app.pending_edit.is_none());
+                assert!(info(&app).contains("not run"));
+                assert_eq!(grid(&app).rows[0][1].as_deref(), Some("Ada"));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn edit_cell_refusals() {
+        let rows = rows_of(&[&[Some("1"), Some("Ada")], &[None, Some("x")]]);
+        let refused = |app: &App, why: &str| {
+            assert!(app.edit_popup.is_none());
+            let s = info(app);
+            assert!(
+                s.starts_with("cannot edit this cell: ") && s.contains(why),
+                "{s}, want {why}"
+            );
+        };
+        for (sql, why) in [
+            (
+                "select * from customers c join orders o on o.c = c.id",
+                "a JOIN",
+            ),
+            (
+                "select name as id, id as name from customers",
+                "expression or alias",
+            ),
+            ("select * from totals", "shop.totals is a view"),
+            ("select * from nopk", "shop.nopk has no primary key"),
+            ("select * from kids", "child tables"),
+            ("select * from missing", "table missing not found"),
+            ("select name from customers", "do not match"),
+            (
+                "select * from customers; select * from customers",
+                "more than one statement",
+            ),
+        ] {
+            let (mut app, _rx, _) = edit_app(sql, &["id", "name"], rows.clone()).await;
+            app.handle(key(KeyCode::Char('c')));
+            refused(&app, why);
+        }
+        let (mut app, mut rx, fake) =
+            edit_app("select * from customers", &["id", "name"], rows.clone()).await;
+        // NULL key.
+        app.handle(key(KeyCode::Char('j')));
+        app.handle(key(KeyCode::Char('c')));
+        refused(&app, "primary key id is NULL");
+        // Another database made current after the query.
+        app.handle(key(KeyCode::Char('k')));
+        app.active.as_mut().unwrap().database = Some("test".into());
+        app.handle(key(KeyCode::Char('c')));
+        refused(&app, "from database postgres");
+        app.active.as_mut().unwrap().database = Some("postgres".into());
+        // Read-only connection.
+        app.connections[0].read_only = true;
+        app.handle(key(KeyCode::Char('c')));
+        refused(&app, "read-only connection");
+        app.connections[0].read_only = false;
+        // A query running.
+        app.editor = TextArea::from(["sleep"]);
+        app.handle(key(KeyCode::F(5)));
+        app.handle(key(KeyCode::Char('c')));
+        refused(&app, "a query is running");
+        app.handle(ctrl('c'));
+        app.handle(next(&mut rx).await);
+        assert!(log(&fake).is_empty());
+        // A result from a read-only run stays not editable after the connection is writable.
+        let (mut app, mut rx) = connected_app().await;
+        let fake = Arc::new(FakeDriver::default());
+        *fake.rows.lock().unwrap() = Some((vec!["id".into(), "name".into()], rows));
+        app.active.as_mut().unwrap().driver = fake.clone() as Arc<dyn Driver>;
+        app.editor.insert_str("select * from customers");
+        app.handle(key(KeyCode::F(5)));
+        app.handle(next(&mut rx).await);
+        app.focus = Panel::Results;
+        app.handle(key(KeyCode::Char('c')));
+        refused(&app, "read-only connection");
+        app.connections[0].read_only = false;
+        app.handle(key(KeyCode::Char('c')));
+        refused(&app, "read-only connection");
     }
 
     #[test]
@@ -4541,6 +5152,8 @@ pub mod tests {
                 truncated: true,
             }),
             elapsed: Duration::ZERO,
+            database: None,
+            source: Err(String::new()),
         });
         app.handle(key(KeyCode::Char('e')));
         let default = app.export.as_ref().unwrap().path.clone();
@@ -6172,6 +6785,7 @@ pub mod tests {
         app.results = Some(Results {
             outcome: Outcome::Rows(crate::ui::grid::tests::sample(30, 4)),
             elapsed: Duration::ZERO,
+            source: Err(String::new()),
         });
         app.editor.insert_str("select 1\nselect 22");
         app.splits = [Some(0.5), Some(0.2), Some(0.7)];

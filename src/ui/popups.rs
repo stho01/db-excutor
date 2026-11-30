@@ -1,5 +1,5 @@
 //! Modal popups: connection form, password prompt, delete and run confirmations, history,
-//! CSV export.
+//! CSV export, cell edit.
 //! Each returns its rectangle for mouse hit-testing (`App::modal_area`).
 
 use ratatui::{
@@ -12,8 +12,8 @@ use ratatui::{
 
 use super::{buttons, popup};
 use crate::app::{
-    App, CONFIRM_BUTTONS, ConfirmRun, EXPORT_BUTTONS, ExportPrompt, HistoryPopup, PROD_WRITE,
-    PROMPT_BUTTONS, PasswordPrompt, password_env,
+    App, CONFIRM_BUTTONS, ConfirmRun, EDIT_HINT, EXPORT_BUTTONS, EditPopup, ExportPrompt,
+    HistoryPopup, PROD_WRITE, PROMPT_BUTTONS, PasswordPrompt, password_env,
 };
 use crate::form::{self, Field, Form};
 
@@ -175,6 +175,28 @@ pub fn export(frame: &mut Frame, area: Rect, x: &ExportPrompt) -> Rect {
         Paragraph::new(lines).block(Block::bordered().title("Export result as CSV")),
         r,
     );
+    r
+}
+
+/// The new value of one cell: a text area, the column in the title, the keys at the bottom.
+pub fn edit(frame: &mut Frame, area: Rect, p: &EditPopup) -> Rect {
+    let r = popup(
+        frame,
+        area,
+        area.width.saturating_sub(4).min(100),
+        area.height.saturating_sub(4).min(14),
+    );
+    let was = if p.original.is_none() {
+        " · currently NULL"
+    } else {
+        ""
+    };
+    let block = Block::bordered()
+        .title(format!("Edit {}{was}", p.title))
+        .title_bottom(Line::from(EDIT_HINT).dark_gray());
+    let inner = block.inner(r);
+    frame.render_widget(block, r);
+    frame.render_widget(&p.text, inner);
     r
 }
 

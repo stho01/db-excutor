@@ -1,5 +1,6 @@
 //! Database layer. The UI talks to databases only through [`Driver`].
 
+pub mod edit;
 pub mod mysql;
 pub mod postgres;
 pub mod readonly;
@@ -72,6 +73,17 @@ pub enum SchemaNode {
     },
 }
 
+/// A table name as the session resolves it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableRef {
+    pub schema: String,
+    pub name: String,
+    /// A plain (or partitioned) table, not a view or other relation.
+    pub base: bool,
+    /// Postgres: has inheritance children, whose rows a query on it returns too.
+    pub inherited: bool,
+}
+
 pub trait Driver: Send + Sync {
     /// Runs `sql` and keeps at most `limit` rows. With several statements, the result of
     /// the last one is returned. Read-only connections check the statement first.
@@ -89,6 +101,14 @@ pub trait Driver: Send + Sync {
         &'a self,
         schema: &'a str,
     ) -> BoxFuture<'a, BTreeMap<String, Vec<String>>>;
+    /// The relation `[schema.]table` names in this session right now (Postgres: by
+    /// search_path, MySQL: the current database), `None` if there is none. Names are as the
+    /// server sees them (unquoted, case already folded).
+    fn resolve_table<'a>(
+        &'a self,
+        schema: Option<&'a str>,
+        table: &'a str,
+    ) -> BoxFuture<'a, Option<TableRef>>;
 }
 
 /// Connects with the driver for `config.kind`. Read-only is applied on the server session
