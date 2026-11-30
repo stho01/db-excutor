@@ -196,3 +196,5 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   connects to `postgres` first, so a user who may not connect there cannot connect at all;
   sqls restart on switch tested with a fake only; with the extra level column types are cut
   earlier in the default panel width.
+- 2026-11-30: Release `v0.2.0` (database level). CI and release workflows green; the owner's
+  installation updated 0.1.2 -> 0.2.0 with `db-xctr --update`.
