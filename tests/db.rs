@@ -313,3 +313,14 @@ async fn cancel_running_query() {
         assert!(d.execute("SELECT 1", 10).await.is_ok(), "{kind:?}");
     }
 }
+
+/// Without a database name Postgres would use one named like the user; we ask for `postgres`.
+#[tokio::test]
+#[ignore]
+async fn postgres_default_database() {
+    let mut c = config(DbKind::Postgres, false);
+    c.database = None;
+    let d = db::connect(&c, "test").await.unwrap();
+    let (_, data, _) = rows(d.execute("SELECT current_database()", 10).await.unwrap());
+    assert_eq!(data, vec![vec![s("postgres")]]);
+}

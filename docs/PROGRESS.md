@@ -167,3 +167,8 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   release in a scratch folder: fresh download (Windows PowerShell 5.1), "is the latest"
   (PowerShell 7 and via `db-xctr --update`), replacing an exe while it runs. Not tried: an
   update from an older to a newer version (only one release exists); the Linux archive.
+- 2026-11-30: Bug reported by the owner: a Postgres connection without a database failed with
+  `database "<user>" does not exist` (the server default is a database named like the user).
+  Now `postgres` is used when none is given, in the driver and in the sqls config; the form
+  hint says so. Checks run by orchestrator: fmt, clippy, 155 unit tests, 11 ignored/integration
+  tests incl. a new one against the real Postgres. MySQL unchanged (no database is valid there).

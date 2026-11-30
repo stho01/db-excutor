@@ -322,19 +322,16 @@ pub fn connection_config(c: &ConnectionConfig, password: &str) -> Value {
         DbKind::Postgres => {
             // pgx follows libpq: prefer/require skip certificate checks, verify-full checks.
             let sslmode = c.tls.name();
-            let mut v = json!({
+            json!({
                 "driver": "postgresql",
                 "proto": "tcp",
                 "host": c.host,
                 "port": c.port,
                 "user": c.user,
                 "passwd": password,
+                "dbName": c.database.as_deref().unwrap_or(crate::db::postgres::DEFAULT_DATABASE),
                 "params": { "sslmode": sslmode },
-            });
-            if let Some(db) = &c.database {
-                v["dbName"] = db.as_str().into();
-            }
-            v
+            })
         }
         DbKind::Mysql => {
             // go-sql-driver: preferred = skip-verify with plaintext fallback, true = verified.

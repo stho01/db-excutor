@@ -17,16 +17,18 @@ pub struct PgDriver {
     read_only: bool,
 }
 
+/// Used when the connection names no database. The server's own default is a database
+/// named like the user, which usually does not exist.
+pub const DEFAULT_DATABASE: &str = "postgres";
+
 impl PgDriver {
     pub async fn connect(config: &ConnectionConfig, password: &str) -> Result<Self> {
         let mut pg = tokio_postgres::Config::new();
         pg.host(&config.host)
             .port(config.port)
             .user(&config.user)
-            .password(password);
-        if let Some(db) = &config.database {
-            pg.dbname(db);
-        }
+            .password(password)
+            .dbname(config.database.as_deref().unwrap_or(DEFAULT_DATABASE));
         let (client, tls) = if config.tls == TlsMode::Disable {
             let (client, conn) = pg.ssl_mode(SslMode::Disable).connect(NoTls).await?;
             tokio::spawn(conn);
