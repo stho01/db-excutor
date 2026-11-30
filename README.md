@@ -23,7 +23,8 @@ and a status bar with key hints at the bottom.
 - Schema tree loaded lazily: databases (Postgres), schemas, tables and views, columns, indexes,
   foreign keys. A Postgres connection without a database lists every database it can connect to.
 - Multi-line SQL editor with syntax colouring. Runs the selection, or the statement under the cursor.
-- Scrollable result grid, cell viewer, copy of a cell or row, CSV export.
+- Scrollable result grid, cell viewer (JSON and XML values pretty-printed), copy of a cell or
+  row, CSV export.
 - Running queries can be cancelled. Results are capped at 1000 rows.
 - Schema-aware autocompletion, plus suggestions from the `sqls` language server if installed.
 - Searchable query history.
@@ -260,7 +261,7 @@ as themselves.
 | PgUp / PgDn | Page up / down |
 | Home / End | First / last column |
 | `g` / `G` | First / last row |
-| Enter | Show the full cell value (Up/Down/PgUp/PgDn scroll it, `y` copies, any other key closes) |
+| Enter | Show the full cell value (Up/Down/PgUp/PgDn scroll it, `y` copies what is shown, any other key closes). JSON and XML values are shown indented; `f` toggles formatted / raw |
 | `y` / `Y` | Copy the cell / the row (tab-separated) |
 | `e` | Export the loaded rows as CSV |
 | Esc | Cancel the running query |

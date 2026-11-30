@@ -439,15 +439,11 @@
 <text x="444" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
 <text x="462" y="368" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc</text>
 <text x="498" y="368" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">close</text>
-<text x="552" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">y</text>
-<text x="570" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
-<text x="588" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Y</text>
-<text x="669" y="368" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">copy</text>
-<text x="714" y="368" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cell</text>
-<text x="759" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
-<text x="777" y="368" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row</text>
-<text x="813" y="368" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(OSC</text>
-<text x="858" y="368" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">52)</text>
+<text x="570" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">f</text>
+<text x="669" y="368" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">JSON/XML:</text>
+<text x="759" y="368" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">formatted</text>
+<text x="849" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="867" y="368" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">raw</text>
 <path d="M907.5 354V363.5M907.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 354V363.5M1087.5 363.5V373" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 373V382.5M16.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -458,12 +454,15 @@
 <text x="363" y="387" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">save</text>
 <text x="408" y="387" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">in</text>
 <text x="435" y="387" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">keyring</text>
-<text x="552" y="387" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">e</text>
-<text x="669" y="387" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">export</text>
-<text x="732" y="387" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">loaded</text>
-<text x="795" y="387" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">rows</text>
-<text x="840" y="387" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">as</text>
-<text x="867" y="387" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">CSV</text>
+<text x="552" y="387" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">y</text>
+<text x="570" y="387" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="588" y="387" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Y</text>
+<text x="669" y="387" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">copy</text>
+<text x="714" y="387" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cell</text>
+<text x="759" y="387" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">/</text>
+<text x="777" y="387" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row</text>
+<text x="813" y="387" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(OSC</text>
+<text x="858" y="387" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">52)</text>
 <path d="M907.5 373V382.5M907.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 373V382.5M1087.5 382.5V392" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 392V401.5M16.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -472,9 +471,12 @@
 <text x="273" y="406" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Enter</text>
 <text x="327" y="406" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Right/Left</text>
 <text x="426" y="406" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">open/close</text>
-<text x="552" y="406" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Shift-wheel</text>
-<text x="669" y="406" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">scroll</text>
-<text x="732" y="406" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">columns</text>
+<text x="552" y="406" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">e</text>
+<text x="669" y="406" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">export</text>
+<text x="732" y="406" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">loaded</text>
+<text x="795" y="406" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">rows</text>
+<text x="840" y="406" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">as</text>
+<text x="867" y="406" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">CSV</text>
 <path d="M907.5 392V401.5M907.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 392V401.5M1087.5 401.5V411" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 411V420.5M16.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -486,11 +488,9 @@
 <text x="354" y="425" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">it</text>
 <text x="381" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">for</text>
 <text x="417" y="425" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">queries</text>
-<text x="552" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc</text>
-<text x="588" y="425" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-C</text>
-<text x="669" y="425" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cancel</text>
-<text x="732" y="425" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">running</text>
-<text x="804" y="425" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">query</text>
+<text x="552" y="425" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Shift-wheel</text>
+<text x="669" y="425" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">scroll</text>
+<text x="732" y="425" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">columns</text>
 <path d="M907.5 411V420.5M907.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 411V420.5M1087.5 420.5V430" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 430V439.5M16.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -499,6 +499,11 @@
 <text x="318" y="444" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">reload</text>
 <text x="381" y="444" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">schema</text>
 <text x="444" y="444" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">node</text>
+<text x="552" y="444" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Esc</text>
+<text x="588" y="444" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Ctrl-C</text>
+<text x="669" y="444" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">cancel</text>
+<text x="732" y="444" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">running</text>
+<text x="804" y="444" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">query</text>
 <path d="M907.5 430V439.5M907.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 430V439.5M1087.5 439.5V449" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 449V458.5M16.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>

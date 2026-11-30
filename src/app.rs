@@ -9,7 +9,7 @@ use db_xctr::completion::{self, CompletionItem, SchemaCache, TableInfo, builtin}
 use db_xctr::config::{self, ConnectionConfig, DbKind};
 use db_xctr::db::{self, Driver, NodePath, QueryResult, SchemaNode, readonly};
 use db_xctr::secrets::{self, OsKeyring, Secrets};
-use db_xctr::{export, history};
+use db_xctr::{export, format, history};
 use ratatui::{
     DefaultTerminal,
     crossterm::event::{
@@ -234,6 +234,25 @@ pub struct HistoryPopup {
     pub rows: usize,
 }
 
+/// Enter in Results: the whole cell value; JSON and XML also pretty-printed, `f` toggles.
+pub struct CellPopup {
+    pub raw: String,
+    /// "json" or "xml" and the formatted text.
+    pub formatted: Option<(&'static str, String)>,
+    pub show_raw: bool,
+    pub scroll: u16,
+}
+
+impl CellPopup {
+    /// What is on screen: "json", "xml" or "raw", and the text.
+    pub fn shown(&self) -> (&'static str, &str) {
+        match &self.formatted {
+            Some((kind, text)) if !self.show_raw => (kind, text),
+            _ => ("raw", &self.raw),
+        }
+    }
+}
+
 /// `e` in Results: where to write the CSV.
 pub struct ExportPrompt {
     pub path: String,
@@ -310,8 +329,8 @@ pub struct App {
     pub running: Option<Instant>,
     /// Last query result, kept while the next one runs.
     pub results: Option<Results>,
-    /// Full value of a result cell in a popup, with its scroll offset.
-    pub cell_popup: Option<(String, u16)>,
+    /// Full value of a result cell in a popup.
+    pub cell_popup: Option<CellPopup>,
     /// Text for the clipboard; the event loop sends it as OSC 52 and clears it.
     pub copy: Option<String>,
     /// Schema names and loaded tables for completion; refreshed with the tree root.
@@ -2064,15 +2083,26 @@ impl App {
     }
 
     fn popup_key(&mut self, code: KeyCode) {
-        let Some((_, scroll)) = &mut self.cell_popup else {
+        let Some(p) = &mut self.cell_popup else {
             return;
         };
+        let scroll = &mut p.scroll;
         match code {
             KeyCode::Up | KeyCode::Char('k') => *scroll = scroll.saturating_sub(1),
             KeyCode::Down | KeyCode::Char('j') => *scroll = scroll.saturating_add(1),
             KeyCode::PageUp => *scroll = scroll.saturating_sub(10),
             KeyCode::PageDown => *scroll = scroll.saturating_add(10),
-            KeyCode::Char('y') => self.copy_cell(),
+            KeyCode::Char('f') if p.formatted.is_some() => {
+                p.show_raw = !p.show_raw;
+                p.scroll = 0;
+            }
+            KeyCode::Char('y') => match p.shown() {
+                ("raw", _) => self.copy_cell(),
+                (_, text) => {
+                    let text = text.to_string();
+                    self.set_copy(text);
+                }
+            },
             _ => self.cell_popup = None,
         }
     }
@@ -2118,7 +2148,12 @@ impl App {
             KeyCode::Char('G') => g.select(usize::MAX, g.col),
             KeyCode::Enter => {
                 if let Some(v) = g.cell() {
-                    self.cell_popup = Some((v.clone().unwrap_or_else(|| "NULL".into()), 0));
+                    self.cell_popup = Some(CellPopup {
+                        formatted: v.as_deref().and_then(format::pretty),
+                        raw: v.clone().unwrap_or_else(|| "NULL".into()),
+                        show_raw: false,
+                        scroll: 0,
+                    });
                 }
             }
             KeyCode::Char('y') => self.copy_cell(),
@@ -3228,7 +3263,12 @@ pub mod tests {
         app.handle(ctrl('c'));
         assert!(app.history_popup.is_none() && !app.quit);
         app.show_help = true;
-        app.cell_popup = Some(("v".into(), 0));
+        app.cell_popup = Some(CellPopup {
+            raw: "v".into(),
+            formatted: None,
+            show_raw: false,
+            scroll: 0,
+        });
         app.handle(ctrl('c'));
         assert!(app.cell_popup.is_none() && app.show_help && !app.quit);
         app.handle(ctrl('c'));
@@ -3979,6 +4019,51 @@ pub mod tests {
     }
 
     #[tokio::test]
+    async fn cell_popup_formats_json_and_xml() {
+        let (mut app, _rx) = connected_app().await;
+        let json = r#"{"a":[1,2,{"b":null}]}"#;
+        let xml = r#"<r><a x="1">t</a><b/></r>"#;
+        app.handle(AppMsg::Query {
+            generation: app.generation,
+            sql: "select".into(),
+            connection: "a".into(),
+            result: Ok(QueryResult::Rows {
+                columns: vec!["j".into(), "x".into()],
+                rows: vec![vec![Some(json.into()), Some(xml.into())]],
+                truncated: false,
+            }),
+            elapsed: Duration::from_millis(1),
+        });
+        app.focus = Panel::Results;
+        draw(&mut app);
+        app.handle(key(KeyCode::Enter));
+        let screen = screen_text(&mut app);
+        assert!(screen.contains("Cell · json · f: raw"), "{screen}");
+        assert!(screen.contains("│    1,"), "{screen}");
+        assert!(screen.contains("│      \"b\": null"), "{screen}");
+        app.handle(key(KeyCode::Char('y')));
+        let pretty = app.copy.take().unwrap();
+        assert!(pretty.starts_with("{\n  \"a\": [\n    1,"), "{pretty}");
+
+        app.handle(key(KeyCode::Char('f')));
+        let screen = screen_text(&mut app);
+        assert!(screen.contains("Cell · raw · f: json"), "{screen}");
+        assert!(screen.contains(json), "{screen}");
+        app.handle(key(KeyCode::Char('y')));
+        assert_eq!(app.copy.take().as_deref(), Some(json));
+        app.handle(key(KeyCode::Char('f')));
+        assert_eq!(app.cell_popup.as_ref().unwrap().shown().0, "json");
+        app.handle(key(KeyCode::Esc));
+
+        app.handle(key(KeyCode::Char('l')));
+        app.handle(key(KeyCode::Enter));
+        let screen = screen_text(&mut app);
+        assert!(screen.contains("Cell · xml · f: raw"), "{screen}");
+        assert!(screen.contains("│  <a x=\"1\">t</a>"), "{screen}");
+        assert!(screen.contains("│  <b/>"), "{screen}");
+    }
+
+    #[tokio::test]
     async fn results_keys_mouse_and_copy() {
         let (mut app, _rx) = connected_app().await;
         app.handle(AppMsg::Query {
@@ -4019,11 +4104,16 @@ pub mod tests {
                 .starts_with(&format!("r{h}c0\tr{h}c1\t"))
         );
         app.handle(key(KeyCode::Enter));
-        assert_eq!(app.cell_popup, Some((format!("r{h}c0"), 0)));
+        let p = app.cell_popup.as_ref().unwrap();
+        assert_eq!(p.shown(), ("raw", format!("r{h}c0").as_str()));
+        assert_eq!(p.scroll, 0);
         app.handle(key(KeyCode::Char('j')));
-        assert_eq!(app.cell_popup, Some((format!("r{h}c0"), 1)));
-        app.handle(key(KeyCode::Esc));
-        assert!(app.cell_popup.is_none());
+        assert_eq!(app.cell_popup.as_ref().unwrap().scroll, 1);
+        app.handle(key(KeyCode::Char('f')));
+        assert!(
+            app.cell_popup.is_none(),
+            "f on a plain value closes like any key"
+        );
 
         // Inside the border: header on the first line, then data.
         let offset = grid(&app).row_offset;

@@ -198,3 +198,9 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   earlier in the default panel width.
 - 2026-11-30: Release `v0.2.0` (database level). CI and release workflows green; the owner's
   installation updated 0.1.2 -> 0.2.0 with `db-xctr --update`.
+- 2026-11-30: JSON and XML values are pretty-printed in the cell popup (`src/format.rs`),
+  detected by content; `f` toggles raw, `y` copies what is shown. Text-level formatting: only
+  whitespace is added, numbers and key order untouched; XML that does not balance or has mixed
+  content is shown raw. No new dependency. Checks run by orchestrator: fmt, clippy, 173 unit
+  tests; formatter code read. Real run (Postgres json and xml values in tmux) and the 21 scenes
+  by the subagent only. Not tried: MySQL JSON columns, very large values.

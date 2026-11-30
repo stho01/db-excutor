@@ -14,7 +14,7 @@ use ratatui::{
     widgets::{Block, Clear, Paragraph, Wrap},
 };
 
-use crate::app::{App, COMPLETION_ROWS, Panel, Split, Status};
+use crate::app::{App, COMPLETION_ROWS, CellPopup, Panel, Split, Status};
 
 fn status_hints(app: &App) -> &'static str {
     match app.focus {
@@ -86,6 +86,7 @@ const HELP: &[&str] = &[
     "arrows hjkl  move · PgUp/PgDn Home/End",
     "g / G        first / last row",
     "Enter        show full cell value",
+    "  f          JSON/XML: formatted / raw",
     "y / Y        copy cell / row (OSC 52)",
     "e            export loaded rows as CSV",
     "Shift-wheel  scroll columns",
@@ -148,8 +149,8 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     } else if let Some(x) = &app.export {
         Some(popups::export(frame, screen, x))
     } else {
-        if let Some((text, scroll)) = &app.cell_popup {
-            draw_cell(frame, screen, text, *scroll);
+        if let Some(p) = &app.cell_popup {
+            draw_cell(frame, screen, p);
         } else if app.show_help {
             draw_help(frame, screen);
         }
@@ -306,18 +307,26 @@ pub fn completion_rect(screen: Rect, x: u16, y: u16, width: u16, height: u16) ->
     Rect::new(x, top, width, height)
 }
 
-fn draw_cell(frame: &mut Frame, area: Rect, text: &str, scroll: u16) {
+fn draw_cell(frame: &mut Frame, area: Rect, p: &CellPopup) {
     let r = popup(
         frame,
         area,
         area.width.saturating_sub(4).min(100),
         area.height.saturating_sub(4),
     );
+    let (kind, text) = p.shown();
+    let title = match &p.formatted {
+        None => "Cell · j/k: scroll · y: copy · any key closes".to_string(),
+        Some((fmt, _)) => {
+            let other = if p.show_raw { fmt } else { "raw" };
+            format!("Cell · {kind} · f: {other} · j/k: scroll · y: copy · any key closes")
+        }
+    };
     frame.render_widget(
         Paragraph::new(text)
             .wrap(Wrap { trim: false })
-            .scroll((scroll, 0))
-            .block(Block::bordered().title("Cell · j/k: scroll · y: copy · any key closes")),
+            .scroll((p.scroll, 0))
+            .block(Block::bordered().title(title)),
         r,
     );
 }
