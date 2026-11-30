@@ -70,6 +70,9 @@ fn update() -> anyhow::Result<()> {
         exe.display()
     );
     let status = std::process::Command::new("powershell.exe")
+        // Started from PowerShell 7 we inherit its module path, and Windows PowerShell then
+        // loads the wrong modules (Get-FileHash goes missing). Let it build its own.
+        .env_remove("PSModulePath")
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&script)
         .arg("-Update")

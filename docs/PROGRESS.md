@@ -174,3 +174,8 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   tests incl. a new one against the real Postgres. MySQL unchanged (no database is valid there).
 - 2026-11-30: Release `v0.1.1` (the Postgres default-database fix, LICENSE in the archives).
   Updater tried by orchestrator from the published 0.1.0 zip to 0.1.1 in a scratch folder: works.
+- 2026-11-30: `db-xctr --update` failed on the owner's machine ("Get-FileHash is not
+  recognized"): started from PowerShell 7, the exe passed PS 7's `PSModulePath` on to Windows
+  PowerShell. Fixed by removing that variable for the child. Cause reproduced and the fix
+  principle confirmed by orchestrator from a shell; my earlier scratch test missed it because
+  it called the script directly, not through the exe.
