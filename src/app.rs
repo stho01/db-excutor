@@ -1777,8 +1777,9 @@ impl App {
             self.edit_key(key);
             return;
         }
-        // F6/F7 or Shift-Alt-Up/Down: focused panel shorter/taller; F6/F7 with Shift (F18/F19
-        // on some terminals): the left column narrower/wider.
+        // F6/F7: focused panel shorter/taller; with Shift (F18/F19 on some terminals): the
+        // left column narrower/wider. Shift-Alt-Up/Down: the border between the focused
+        // panel and the other one of its column moves the way the arrow points.
         let shift = key.modifiers.contains(KeyModifiers::SHIFT);
         let shift_alt = shift && key.modifiers.contains(KeyModifiers::ALT);
         let nudge = match key.code {
@@ -1786,14 +1787,15 @@ impl App {
             KeyCode::F(7) if shift => Some((Split::Width, 2)),
             KeyCode::F(18) => Some((Split::Width, -2)),
             KeyCode::F(19) => Some((Split::Width, 2)),
-            code @ (KeyCode::F(6 | 7) | KeyCode::Up | KeyCode::Down)
-                if shift_alt || matches!(code, KeyCode::F(_)) =>
-            {
-                let taller = if matches!(code, KeyCode::F(7) | KeyCode::Down) {
-                    1
-                } else {
-                    -1
-                };
+            code @ (KeyCode::Up | KeyCode::Down) if shift_alt => {
+                let down = if code == KeyCode::Down { 1 } else { -1 };
+                Some(match self.focus {
+                    Panel::Connections | Panel::Schema => (Split::Left, down),
+                    Panel::Editor | Panel::Results => (Split::Right, down),
+                })
+            }
+            KeyCode::F(n @ (6 | 7)) => {
+                let taller = if n == 7 { 1 } else { -1 };
                 Some(match self.focus {
                     Panel::Connections => (Split::Left, taller),
                     Panel::Schema => (Split::Left, -taller),
@@ -6834,11 +6836,22 @@ pub mod tests {
             app.handle(key(KeyCode::F(6)));
             draw(&mut app);
             assert_eq!(rects(&app)[i].height, h + d, "{focus:?} shorter");
-            // Shift-Alt-Down/Up do the same.
-            app.handle(km(KeyCode::Down, S | A));
+            // Shift-Alt-Down/Up move the border down/up: the top panel grows on Down, the
+            // bottom one on Up.
+            let grow = if i % 2 == 0 {
+                KeyCode::Down
+            } else {
+                KeyCode::Up
+            };
+            let shrink = if i % 2 == 0 {
+                KeyCode::Up
+            } else {
+                KeyCode::Down
+            };
+            app.handle(km(grow, S | A));
             draw(&mut app);
             assert_eq!(rects(&app)[i].height, h + 2 * d, "{focus:?} taller");
-            app.handle(km(KeyCode::Up, S | A));
+            app.handle(km(shrink, S | A));
             draw(&mut app);
             assert_eq!(rects(&app)[i].height, h + d, "{focus:?} shorter");
             assert_eq!(app.focus, focus);

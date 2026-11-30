@@ -179,7 +179,8 @@ The status bar shows the keys for the focused panel. `?` opens the full list.
 | Tab / Shift-Tab | Next / previous panel (not in the editor) |
 | F2 | Query history (any panel) |
 | F8 | Toggle safe / unsafe mode (any panel, not while a popup is open). Unsafe mode runs destructive statements without asking and shows a red `UNSAFE` in the status bar; not on production connections, which always ask. It lasts only until the app exits: every start is in safe mode. Read-only connections still reject writes in both modes |
-| F6 / F7, or Shift-Alt-Up / Shift-Alt-Down | Make the focused panel one row shorter / taller (moves the border between it and the other panel of its column; any panel, not while a popup is open) |
+| F6 / F7 | Make the focused panel one row shorter / taller (moves the border between it and the other panel of its column; any panel, not while a popup is open) |
+| Shift-Alt-Up / Shift-Alt-Down | Move that same border one row up / down: Down makes a top panel taller, Up makes a bottom panel taller |
 | Shift-F6 / Shift-F7 | Make the left column two columns narrower / wider (F18 / F19, which some terminals send for these, too) |
 | `?` | Toggle help (not in the editor); Esc closes it |
 | `q` | Quit (not in the editor) |
