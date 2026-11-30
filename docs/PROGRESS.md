@@ -241,3 +241,8 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   only. Limits: on read-only connections a statement with a backslash-quote in a string is now
   rejected; a MySQL query with its own LIMIT above 1000 is not stopped; a Postgres SELECT that
   calls a writing function is rolled back when stopped; cancel over TLS verify-full not tried.
+- 2026-11-30: Release `v0.4.0` (known limitations, rounds A and B). CI and release workflows
+  green; the owner's installation updated 0.3.0 -> 0.4.0. The push of `main` was rejected:
+  GitHub had a merged pull request (Shift-Alt-Up/Down resize the focused panel, from another
+  session). Merged it into `main` (no conflicts; fmt, clippy, 200 unit tests green) and pushed.
+  v0.4.0 was tagged before that merge, so the release does not contain the Shift-Alt keys.
