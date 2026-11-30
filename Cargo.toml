@@ -2,6 +2,7 @@
 name = "db-xctr"
 version = "0.1.0"
 repository = "https://github.com/stho01/db-excutor"
+license = "MIT"
 edition = "2024"
 description = "Terminal database client for PostgreSQL and MySQL, inspired by DataGrip"
 readme = "README.md"

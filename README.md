@@ -355,3 +355,7 @@ directory has the goals, plan and progress notes.
 - Manual transactions (every statement auto-commits)
 - Multiple editor tabs
 - SQLite and other databases (the `Driver` trait is meant to make them addable)
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -35,7 +35,7 @@ jobs:
         run: |
           name="db-xctr-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir "$name"
-          cp "target/${{ matrix.target }}/release/db-xctr" README.md "$name/"
+          cp "target/${{ matrix.target }}/release/db-xctr" README.md LICENSE "$name/"
           tar czf "$name.tar.gz" "$name"
           echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"
       - name: Package (Windows)
@@ -44,7 +44,7 @@ jobs:
         run: |
           $name = "db-xctr-$env:GITHUB_REF_NAME-${{ matrix.target }}"
           New-Item -ItemType Directory $name | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/db-xctr.exe", README.md, install.ps1 $name
+          Copy-Item "target/${{ matrix.target }}/release/db-xctr.exe", README.md, LICENSE, install.ps1 $name
           Compress-Archive -Path $name -DestinationPath "$name.zip"
           "ASSET=$name.zip" >> $env:GITHUB_ENV
       - uses: actions/upload-artifact@v4

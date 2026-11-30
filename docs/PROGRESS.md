@@ -12,7 +12,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | 5a | Built-in completion | done | 2026-11-25 | phase 5a | No CTE/subquery aliases, no column types in popup |
 | 5b | LSP (`sqls`) completion | done | 2026-11-25 | phase 5b | Works against real sqls v0.2.48 on Postgres (in Docker); MySQL only probed outside the app |
 | 6 | Connection form, keyring, history, CSV | done | 2026-11-25 | phase 6 | TLS now libpq semantics + `verify-full`; history key is F2 |
-| 7 | CI, release binaries, README | done | 2026-11-25 | phase 7 | Workflows ran green 2026-11-30; no LICENSE chosen |
+| 7 | CI, release binaries, README | done | 2026-11-25 | phase 7 | Workflows ran green 2026-11-30; MIT license added 2026-11-30 |
 
 ## Goal status
 
@@ -65,7 +65,6 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   automated tests and a look at the rendered screen so far.
 - Try `sqls` on your own machine and against MySQL (verified in Docker against Postgres only).
 - Add a git remote and see the CI and release workflows run.
-- Pick a license (no LICENSE file, no `license` field in Cargo.toml).
 - Linux: try with a real Secret Service keyring.
 
 ## After phase 7
