@@ -12,7 +12,7 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 | 5a | Built-in completion | done | 2026-11-25 | phase 5a | No CTE/subquery aliases, no column types in popup |
 | 5b | LSP (`sqls`) completion | done | 2026-11-25 | phase 5b | Works against real sqls v0.2.48 on Postgres (in Docker); MySQL only probed outside the app |
 | 6 | Connection form, keyring, history, CSV | done | 2026-11-25 | phase 6 | TLS now libpq semantics + `verify-full`; history key is F2 |
-| 7 | CI, release binaries, README | done | 2026-11-25 | phase 7 | Workflows never run (no remote); no LICENSE chosen |
+| 7 | CI, release binaries, README | done | 2026-11-25 | phase 7 | Workflows ran green 2026-11-30; no LICENSE chosen |
 
 ## Goal status
 
@@ -163,3 +163,8 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   `db-xctr --update` / `install.ps1 -Update` installs the latest GitHub release (SHA-256
   checked against GitHub's digest; replaces the exe while it runs by renaming it first).
   Checks run by orchestrator: fmt, clippy, 155 unit tests.
+- 2026-11-30: First release `v0.1.0` published; CI and the release workflow ran for the first
+  time, both green (Linux, Windows, integration). Updater tried by orchestrator against the real
+  release in a scratch folder: fresh download (Windows PowerShell 5.1), "is the latest"
+  (PowerShell 7 and via `db-xctr --update`), replacing an exe while it runs. Not tried: an
+  update from an older to a newer version (only one release exists); the Linux archive.
