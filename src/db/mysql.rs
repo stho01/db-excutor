@@ -11,7 +11,8 @@ use super::{BoxFuture, Driver, NodePath, QueryResult, Row, SchemaNode, TableRef,
 use crate::config::{ConnectionConfig, DbKind, TlsMode};
 
 pub struct MyDriver {
-    conn: Mutex<Conn>,
+    /// The session and its `sql_select_limit` (`usize::MAX`: DEFAULT, None: not set yet).
+    conn: Mutex<(Conn, Option<usize>)>,
     /// Server thread id of `conn`, for `KILL QUERY`.
     id: u32,
     opts: Opts,
@@ -51,15 +52,40 @@ impl MyDriver {
         }
         Ok(Self {
             id: conn.id(),
-            conn: Mutex::new(conn),
+            conn: Mutex::new((conn, None)),
             opts: opts.into(),
             read_only: config.read_only,
         })
     }
 
-    /// Runs `sql` without the read-only statement check.
+    /// Runs `sql` without the read-only statement check. For a single read-only statement
+    /// (`readonly::stoppable`) the session's `sql_select_limit` is `limit + 1`: the server
+    /// stops after one row more than is kept, unless the statement has a larger LIMIT of
+    /// its own. Anything else runs with the server default (`SELECT ... INTO OUTFILE` would
+    /// be cut too) and rows past `limit` are read and dropped.
     pub async fn query(&self, sql: &str, limit: usize) -> Result<QueryResult> {
-        let mut conn = self.conn.lock().await;
+        let reads = readonly::stoppable(sql, DbKind::Mysql);
+        let want = match limit.checked_add(1) {
+            Some(n) if reads => n,
+            _ => usize::MAX,
+        };
+        let mut guard = self.conn.lock().await;
+        let (conn, select_limit) = &mut *guard;
+        if *select_limit != Some(want) {
+            *select_limit = None; // unknown until the SET succeeds
+            let n = if want == usize::MAX {
+                "DEFAULT".into()
+            } else {
+                want.to_string()
+            };
+            conn.query_drop(format!("SET SESSION sql_select_limit = {n}"))
+                .await?;
+            *select_limit = Some(want);
+        }
+        if !reads {
+            // It may be a `SET sql_select_limit` of the user's own.
+            *select_limit = None;
+        }
         let mut res = conn.query_iter(sql).await?;
         let mut result;
         // One pass per result set; rows past the limit are read and dropped.
@@ -160,7 +186,7 @@ impl Driver for MyDriver {
     fn execute<'a>(&'a self, sql: &'a str, limit: usize) -> BoxFuture<'a, QueryResult> {
         Box::pin(async move {
             if self.read_only {
-                readonly::check(sql)?;
+                readonly::check(sql, DbKind::Mysql)?;
             }
             self.query(sql, limit).await
         })

@@ -97,48 +97,31 @@ impl Tok {
 fn statement(kind: DbKind, sql: &str) -> Result<Vec<Tok>, String> {
     let b: Vec<char> = sql.chars().collect();
     let mut stmts = vec![Vec::new()];
-    let mut prev_end = usize::MAX;
-    for t in tokens(sql) {
+    for t in tokens(sql, kind) {
         let text: String = b[t.start..t.end].iter().collect();
         if !t.closed {
             return Err("unclosed quote or comment".into());
         }
-        let after = std::mem::replace(&mut prev_end, t.end) == t.start;
-        // The tokenizer splits `"a""b"` in two; the server reads one name with a quote in it.
-        if t.kind == TokenKind::Quoted
-            && after
-            && let Some(Tok::Quoted(q, s)) = stmts.last_mut().unwrap().last_mut()
-            && *q == b[t.start]
-        {
-            s.push(*q);
-            s.extend(&b[t.start + 1..t.end - 1]);
-            continue;
-        }
         let tok = match t.kind {
-            TokenKind::BlockComment => {
-                // Postgres nests block comments, MySQL runs `/*! ... */`; the tokenizer
-                // does neither.
-                let inner = &text[2..text.len() - 2];
-                if inner.contains("/*") || text.starts_with("/*!") || text.starts_with("/*M!") {
-                    return Err("a comment the editor cannot read safely".into());
-                }
-                continue;
+            // Postgres nests block comments, MySQL runs `/*! ... */` (the tokenizer reads
+            // its opener as a symbol); the tokenizer does not nest.
+            TokenKind::BlockComment if text[2..text.len() - 2].contains("/*") => {
+                return Err("a comment the editor cannot read safely".into());
             }
-            TokenKind::LineComment => {
-                // MySQL: `--` starts a comment only before whitespace.
-                if kind == DbKind::Mysql && text.chars().nth(2).is_some_and(|c| !c.is_whitespace())
-                {
-                    return Err("`--` without a space after it".into());
-                }
-                continue;
+            TokenKind::Other if text.starts_with("/*") => {
+                return Err("a comment the editor cannot read safely".into());
             }
+            TokenKind::BlockComment | TokenKind::LineComment => continue,
             TokenKind::Semicolon => {
                 stmts.push(Vec::new());
                 continue;
             }
             TokenKind::Word => Tok::Word(text),
             TokenKind::Quoted => {
-                Tok::Quoted(b[t.start], b[t.start + 1..t.end - 1].iter().collect())
+                // `"a""b"` is one name with a quote in it.
+                let q = b[t.start];
+                let inner: String = b[t.start + 1..t.end - 1].iter().collect();
+                Tok::Quoted(q, inner.replace(&format!("{q}{q}"), &q.to_string()))
             }
             TokenKind::Str => Tok::Str,
             TokenKind::Other => Tok::Sym(b[t.start]),
@@ -600,7 +583,8 @@ mod tests {
         for (sql, why) in [
             ("select \"id\" from t", "expression or alias"),
             ("select * /*! , 1 as id */ from t", "comment"),
-            ("select name--1 as id\nfrom t", "`--`"),
+            // `--1` is minus minus one in MySQL.
+            ("select name--1 as id\nfrom t", "expression or alias"),
             ("select * from t where a = 1 into @x", "INTO"),
             ("select * from t into @x", "INTO"),
         ] {
@@ -610,8 +594,13 @@ mod tests {
                 "{sql}: {r:?}, want {why}"
             );
         }
-        // MySQL comment with a space is a comment.
+        // MySQL comment with a space is a comment; `\'` does not end a MySQL string.
         assert!(parse_select(Mysql, "select * from t -- x").is_ok());
+        assert!(parse_select(Mysql, r"select * from t where a = '\'; delete'").is_ok());
+        assert!(
+            parse_select(Mysql, "select `a``b` from t # x")
+                .is_ok_and(|s| s.columns == Some(vec!["a`b".to_string()]))
+        );
     }
 
     fn col(name: &str, data_type: &str, pk: bool) -> Column {
@@ -719,14 +708,17 @@ mod tests {
             literal(Mysql, Some("\\'é")).unwrap(),
             "_utf8mb4 X'5C27C3A9'"
         );
-        // The read-only tokenizer (no backslash escapes) sees one string region, so the
-        // statement checks read an UPDATE with such a literal correctly.
-        let sql = format!(
-            "update t set a = {} where id = 1",
-            literal(Postgres, Some("x\\'; delete from t; --")).unwrap()
-        );
-        assert_eq!(crate::db::readonly::destructive(&sql), None);
-        assert!(crate::db::readonly::statement_at(&sql, 0).is_some_and(|s| s == sql));
+        // The tokenizer sees one string, so the statement checks read an UPDATE with such a
+        // literal correctly.
+        for kind in [Postgres, Mysql] {
+            let sql = format!(
+                "update t set a = {} where id = 1",
+                literal(kind, Some("x\\'; delete from t; --")).unwrap()
+            );
+            assert_eq!(crate::db::readonly::destructive(&sql, kind), None);
+            assert!(crate::db::readonly::statement_at(&sql, 0, kind).is_some_and(|s| s == sql));
+            assert!(crate::db::readonly::check(&sql, kind).is_err());
+        }
     }
 
     #[test]

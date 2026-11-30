@@ -74,9 +74,11 @@ pub fn form(frame: &mut Frame, area: Rect, f: &Form) -> Rect {
             Line::from(spans)
         })
         .collect();
+    // A message too long for its line is cut and ends in `F1: full message`.
+    let message = |m: &str| super::status_text(m, r.width.saturating_sub(1)).0[1..].to_string();
     lines.push(match &f.message {
-        Some((true, m)) => Line::from(m.replace('\n', " ")).red(),
-        Some((false, m)) => Line::from(m.clone()).green(),
+        Some((true, m)) => Line::from(message(m)).red(),
+        Some((false, m)) => Line::from(message(m)).green(),
         None => Line::default(),
     });
     lines.push(buttons(&form::BUTTONS.map(|b| b.0)));

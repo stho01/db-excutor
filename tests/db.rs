@@ -100,6 +100,147 @@ async fn row_limit() {
     }
 }
 
+/// 10^`k` rows on MySQL, produced as they are sent (no recursion depth limit).
+fn mysql_rows(k: usize) -> String {
+    let d = "(SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL \
+             SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL \
+             SELECT 8 UNION ALL SELECT 9)";
+    let from: Vec<String> = (0..k).map(|i| format!("{d} t{i}")).collect();
+    format!("SELECT t0.n FROM {}", from.join(", "))
+}
+
+#[tokio::test]
+#[ignore]
+async fn row_limit_stops_the_server() {
+    for kind in KINDS {
+        for read_only in [false, true] {
+            let cfg = config(kind, read_only);
+            let big = match kind {
+                DbKind::Postgres => "SELECT * FROM generate_series(1, 5000000)".to_string(),
+                DbKind::Mysql => mysql_rows(7),
+            };
+            // Concrete drivers: the session state is asked without the client check.
+            let (pg, my) = match kind {
+                DbKind::Postgres => (Some(PgDriver::connect(&cfg, "test").await.unwrap()), None),
+                DbKind::Mysql => (None, Some(MyDriver::connect(&cfg, "test").await.unwrap())),
+            };
+            let d: &dyn Driver = match (&pg, &my) {
+                (Some(p), _) => p,
+                (_, Some(m)) => m,
+                _ => unreachable!(),
+            };
+            let raw = async |sql: &str| match (&pg, &my) {
+                (Some(p), _) => p.query(sql, 10).await.unwrap(),
+                (_, Some(m)) => m.query(sql, 10).await.unwrap(),
+                _ => unreachable!(),
+            };
+            let sent = async || match kind {
+                DbKind::Postgres => 0,
+                DbKind::Mysql => rows(raw("SHOW SESSION STATUS LIKE 'Bytes_sent'").await).1[0][1]
+                    .as_deref()
+                    .unwrap()
+                    .parse::<u64>()
+                    .unwrap(),
+            };
+            let before = sent().await;
+            let start = Instant::now();
+            let (_, data, truncated) = rows(d.execute(&big, 1000).await.unwrap());
+            let took = start.elapsed();
+            let bytes = sent().await - before;
+            eprintln!("{kind:?} read_only={read_only}: {took:?}, MySQL bytes sent: {bytes}");
+            assert_eq!(data.len(), 1000, "{kind:?}");
+            assert!(truncated, "{kind:?}");
+            assert!(took < Duration::from_secs(5), "{kind:?}: {took:?}");
+            // The server is idle again: no statement of this session still runs.
+            let active = match kind {
+                DbKind::Postgres => {
+                    "SELECT count(*) FROM pg_stat_activity WHERE query LIKE '%generate_series(1, 5000000)%' \
+                     AND state = 'active' AND pid <> pg_backend_pid()"
+                }
+                DbKind::Mysql => {
+                    "SELECT count(*) FROM information_schema.PROCESSLIST \
+                     WHERE INFO LIKE '%UNION ALL SELECT 9%' AND ID <> CONNECTION_ID()"
+                }
+            };
+            let (_, n, _) = rows(raw(active).await);
+            assert_eq!(n, vec![vec![s("0")]], "{kind:?}");
+            if kind == DbKind::Mysql {
+                assert!(bytes < 1_000_000, "{kind:?}: {bytes} bytes");
+            }
+            // The session is fine and still read-only on the server.
+            let ro = match kind {
+                DbKind::Postgres => "SHOW transaction_read_only",
+                DbKind::Mysql => "SELECT @@transaction_read_only",
+            };
+            let want = if read_only { ["on", "1"] } else { ["off", "0"] };
+            let got = rows(raw(ro).await).1[0][0].clone().unwrap();
+            assert!(want.contains(&got.as_str()), "{kind:?}: {got}");
+            let (_, data, truncated) = rows(d.execute("SELECT 1", 10).await.unwrap());
+            assert_eq!((data, truncated), (vec![vec![s("1")]], false), "{kind:?}");
+
+            // Results just over the limit end before the cancel lands: it must not hit the
+            // next query.
+            for extra in 1..30 {
+                let sql = match kind {
+                    DbKind::Postgres => format!("SELECT * FROM generate_series(1, {})", 10 + extra),
+                    DbKind::Mysql => {
+                        format!("SELECT * FROM shop.customers LIMIT {}", 2 + extra % 2)
+                    }
+                };
+                let limit = if kind == DbKind::Postgres { 10 } else { 1 };
+                let (_, data, truncated) = rows(d.execute(&sql, limit).await.unwrap());
+                assert_eq!(data.len(), limit);
+                assert!(truncated, "{kind:?} {sql}");
+                let (_, data, _) = rows(d.execute("SELECT 2", 10).await.unwrap());
+                assert_eq!(data, vec![vec![s("2")]], "{kind:?} after {sql}");
+            }
+        }
+        // A write that returns many rows is never cut: all of it happens.
+        let d = connect(kind, false).await;
+        let (create, write, count) = match kind {
+            DbKind::Postgres => (
+                "CREATE TEMP TABLE many (n int)",
+                "INSERT INTO many SELECT generate_series(1, 10000) RETURNING n".to_string(),
+                "SELECT count(*) FROM many",
+            ),
+            DbKind::Mysql => (
+                "CREATE TEMPORARY TABLE many (n int)",
+                format!("INSERT INTO many {}", mysql_rows(4)),
+                "SELECT count(*) FROM many",
+            ),
+        };
+        d.execute(create, 10).await.unwrap();
+        let r = d.execute(&write, 1000).await.unwrap();
+        if kind == DbKind::Postgres {
+            let (_, data, truncated) = rows(r);
+            assert_eq!(data.len(), 1000);
+            assert!(truncated);
+        }
+        let (_, data, _) = rows(d.execute(count, 10).await.unwrap());
+        assert_eq!(data, vec![vec![s("10000")]], "{kind:?}");
+        let (_, data, truncated) = rows(d.execute("SELECT n FROM many", 1000).await.unwrap());
+        assert_eq!((data.len(), truncated), (1000, true), "{kind:?}");
+    }
+}
+
+/// MySQL reads `\'` inside a string as a quote: the editor runs the whole statement.
+#[tokio::test]
+#[ignore]
+async fn mysql_backslash_escape_runs_as_one_statement() {
+    let d = connect(DbKind::Mysql, false).await;
+    let text = r"SELECT 'a\'b; c' AS v, 'd\\' AS w; SELECT 2";
+    let sql = db::readonly::statement_at(text, 0, DbKind::Mysql).unwrap();
+    assert_eq!(sql, r"SELECT 'a\'b; c' AS v, 'd\\' AS w");
+    let (_, data, _) = rows(d.execute(&sql, 10).await.unwrap());
+    assert_eq!(data, vec![vec![s("a'b; c"), s("d\\")]]);
+    // Postgres E'...' strings use the same escapes.
+    let d = connect(DbKind::Postgres, false).await;
+    let text = r"SELECT E'a\'b; c' AS v; SELECT 2";
+    let sql = db::readonly::statement_at(text, 0, DbKind::Postgres).unwrap();
+    let (_, data, _) = rows(d.execute(&sql, 10).await.unwrap());
+    assert_eq!(data, vec![vec![s("a'b; c")]]);
+}
+
 #[tokio::test]
 #[ignore]
 async fn schema_tree() {

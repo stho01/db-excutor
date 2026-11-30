@@ -2,12 +2,14 @@
 # docker compose databases, then SVG -> PNG with headless Edge or Chrome on the host.
 # -Video: records lsp-completion.mp4 and .gif instead (lsp-video.sh, frames in video-frames/,
 # needs ffmpeg on PATH); the still screenshots are not touched.
+# -LspMysql: only checks the real sqls against the compose MySQL (lsp-mysql.sh), no images.
 # Needs: `docker compose up -d --wait` in the repo root first.
-param([string]$Network = "db-xctr_default", [switch]$Video)
+param([string]$Network = "db-xctr_default", [switch]$Video, [switch]$LspMysql)
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
 $repo = (Resolve-Path "$here\..\..").Path
-$script, $dir = if ($Video) { "lsp-video.sh", "$here\video-frames" } else { "scenes.sh", $here }
+$script, $dir = if ($Video) { "lsp-video.sh", "$here\video-frames" }
+    elseif ($LspMysql) { "lsp-mysql.sh", $null } else { "scenes.sh", $here }
 
 docker build -q -t db-xctr-screenshots $here
 if ($LASTEXITCODE) { throw "docker build failed" }
@@ -17,6 +19,7 @@ docker run --rm --network $Network `
     -v db-xctr-screenshots-cargo:/usr/local/cargo/registry `
     db-xctr-screenshots bash /src/docs/screenshots/$script
 if ($LASTEXITCODE) { throw "$script failed" }
+if ($LspMysql) { return }
 
 $browser = @(
     "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",

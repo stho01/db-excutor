@@ -216,7 +216,7 @@ fn draw_editor(frame: &mut Frame, area: Rect, app: &mut App) {
     };
     app.editor.set_cursor_style(cursor);
     frame.render_widget(&app.editor, area);
-    highlight::highlight(frame.buffer_mut(), area, &app.editor);
+    highlight::highlight(frame.buffer_mut(), area, &app.editor, app.db_kind());
 }
 
 /// Completion list under the start of the typed word, above it if there is no room below.
@@ -247,13 +247,13 @@ fn draw_completion(frame: &mut Frame, editor: Rect, app: &mut App) {
     let label_w = p
         .items
         .iter()
-        .map(|i| i.label.chars().count())
+        .map(|i| grid::text_width(&i.label))
         .max()
         .unwrap_or(0);
     let detail_w = p
         .items
         .iter()
-        .filter_map(|i| i.detail.as_ref().map(|d| d.chars().count() + 1))
+        .filter_map(|i| i.detail.as_ref().map(|d| grid::text_width(d) + 1))
         .max()
         .unwrap_or(0);
     let width = (label_w + detail_w + 4).clamp(16, 60) as u16;
@@ -279,7 +279,7 @@ fn draw_completion(frame: &mut Frame, editor: Rect, app: &mut App) {
                     format!("{} ", it.kind.marker()),
                     Style::new().fg(Color::DarkGray),
                 ),
-                Span::raw(format!("{:label_w$}", it.label)),
+                Span::raw(grid::fit_pad(&it.label, label_w)),
                 Span::styled(
                     format!(" {}", it.detail.as_deref().unwrap_or("")),
                     Style::new().fg(Color::DarkGray),
@@ -999,6 +999,70 @@ mod tests {
             title as u16 >= r.y && (title as u16) < r.bottom(),
             "test needs overlap"
         );
+    }
+
+    #[test]
+    fn long_form_message_is_cut_and_f1_shows_it() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        let long = format!("connection refused {} the end", "detail ".repeat(20));
+        let mut form = crate::form::Form::new();
+        form.message = Some((true, long.clone()));
+        app.form = Some(form);
+        let text = screen(&mut app).concat();
+        assert!(text.contains("… F1: full message"), "{text}");
+        app.handle(crate::app::AppMsg::Input(
+            ratatui::crossterm::event::Event::Key(KeyCode::F(1).into()),
+        ));
+        assert_eq!(app.cell_popup.as_ref().expect("F1 opens it").raw, long);
+        assert_eq!(app.cell_popup.as_ref().unwrap().title, "Error");
+        assert!(screen(&mut app).concat().contains("the end"));
+        app.handle(crate::app::AppMsg::Input(
+            ratatui::crossterm::event::Event::Key(KeyCode::Esc.into()),
+        ));
+        assert!(app.cell_popup.is_none());
+        // The form and its message stay.
+        assert!(app.form.as_ref().is_some_and(|f| f.message.is_some()));
+        // A short message is shown as it is.
+        app.form.as_mut().unwrap().message = Some((false, "connected".into()));
+        let text = screen(&mut app).concat();
+        assert!(text.contains("connected") && !text.contains("F1: full"));
+    }
+
+    #[test]
+    fn completion_columns_line_up_with_wide_labels() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(tx);
+        app.focus = Panel::Editor;
+        let it = |label: &str| db_xctr::completion::CompletionItem {
+            label: label.into(),
+            kind: db_xctr::completion::ItemKind::Column,
+            detail: Some("tbl".into()),
+            insert_text: label.into(),
+            group: 0,
+        };
+        app.completion = Some(crate::app::CompletionPopup {
+            start: 0,
+            items: vec![it("日本語"), it("abcdef"), it("ab")],
+            selected: 0,
+            offset: 0,
+            area: None,
+            rows: 0,
+            asked: false,
+        });
+        let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        term.draw(|f| draw(f, &mut app)).unwrap();
+        let buf = term.backend().buffer();
+        let r = app.completion.as_ref().unwrap().area.unwrap();
+        let detail_x: Vec<u16> = (r.y + 1..r.bottom() - 1)
+            .map(|y| {
+                (r.x..r.right())
+                    .find(|&x| buf[(x, y)].symbol() == "t" && buf[(x + 1, y)].symbol() == "b")
+                    .unwrap()
+            })
+            .collect();
+        assert_eq!(detail_x.len(), 3);
+        assert!(detail_x.iter().all(|&x| x == detail_x[0]), "{detail_x:?}");
     }
 
     #[test]

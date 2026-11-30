@@ -1,9 +1,16 @@
 //! Postgres over the simple-query protocol: every value arrives as text, no type decoding.
 
 use std::collections::BTreeMap;
+use std::io;
+use std::pin::Pin;
+use std::task::{Context, Poll, ready};
 
 use anyhow::Result;
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+use tokio::net::TcpStream;
 use tokio_postgres::config::SslMode;
+use tokio_postgres::error::SqlState;
+use tokio_postgres::tls::MakeTlsConnect;
 use tokio_postgres::{CancelToken, Client, NoTls, SimpleQueryMessage};
 use tokio_postgres_rustls::MakeRustlsConnect;
 
@@ -15,6 +22,8 @@ pub struct PgDriver {
     cancel: CancelToken,
     tls: Option<MakeRustlsConnect>,
     read_only: bool,
+    host: String,
+    port: u16,
 }
 
 /// Used when the connection names no database. The server's own default is a database
@@ -53,19 +62,30 @@ impl PgDriver {
             client,
             tls,
             read_only: config.read_only,
+            host: config.host.clone(),
+            port: config.port,
         })
     }
 
-    /// Runs `sql` without the read-only statement check.
+    /// Runs `sql` without the read-only statement check. A single read-only statement
+    /// (`readonly::stoppable`) is cancelled on the server once a row past `limit` arrives;
+    /// anything else runs to the end and rows past `limit` are dropped.
     pub async fn query(&self, sql: &str, limit: usize) -> Result<QueryResult> {
         use futures_util::StreamExt;
+        let stoppable = limit < usize::MAX && readonly::stoppable(sql, DbKind::Postgres);
         let stream = self.client.simple_query_raw(sql).await?;
         let mut stream = std::pin::pin!(stream);
         let mut result = QueryResult::Affected(0);
         // True between a RowDescription and its CommandComplete.
         let mut in_rows = false;
+        let mut cancelled = false;
         while let Some(msg) = stream.next().await {
-            match msg? {
+            let msg = match msg {
+                // Our cancel landed: the statement was a read and the rows we keep are in.
+                Err(e) if cancelled && e.code() == Some(&SqlState::QUERY_CANCELED) => break,
+                m => m?,
+            };
+            match msg {
                 SimpleQueryMessage::RowDescription(cols) => {
                     in_rows = true;
                     result = QueryResult::Rows {
@@ -87,6 +107,14 @@ impl PgDriver {
                             );
                         } else {
                             *truncated = true;
+                            if stoppable && !cancelled {
+                                // Returns once the server has signalled the backend; a
+                                // cancel that arrives after the statement ended is ignored
+                                // by an idle backend, so it cannot hit the next query. If
+                                // it fails, the rest is read and dropped as before.
+                                cancelled = true;
+                                let _ = self.cancel().await;
+                            }
                         }
                     }
                 }
@@ -104,6 +132,48 @@ impl PgDriver {
 
     async fn rows(&self, sql: &str) -> Result<Vec<Row>> {
         Ok(super::rows_of(self.query(sql, usize::MAX).await?))
+    }
+}
+
+/// The socket of a cancel request. Its shutdown also waits until the server closes the
+/// connection, which it does once it has signalled the backend: when the cancel returns,
+/// the signal has been sent, so a backend that went idle before it arrived ignores it and
+/// it cannot hit the next statement. (tokio-postgres alone returns right after sending.)
+struct UntilClosed(TcpStream);
+
+impl AsyncRead for UntilClosed {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.0).poll_read(cx, buf)
+    }
+}
+
+impl AsyncWrite for UntilClosed {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.0).poll_write(cx, buf)
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.0).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        // Read to the end; an error (a reset on Windows) means closed as well.
+        let mut b = [0u8; 256];
+        loop {
+            let mut buf = ReadBuf::new(&mut b);
+            match ready!(Pin::new(&mut self.0).poll_read(cx, &mut buf)) {
+                Ok(()) if !buf.filled().is_empty() => continue,
+                _ => return Poll::Ready(Ok(())),
+            }
+        }
     }
 }
 
@@ -225,7 +295,7 @@ impl Driver for PgDriver {
     fn execute<'a>(&'a self, sql: &'a str, limit: usize) -> BoxFuture<'a, QueryResult> {
         Box::pin(async move {
             if self.read_only {
-                readonly::check(sql)?;
+                readonly::check(sql, DbKind::Postgres)?;
             }
             self.query(sql, limit).await
         })
@@ -233,9 +303,16 @@ impl Driver for PgDriver {
 
     fn cancel(&self) -> BoxFuture<'_, ()> {
         Box::pin(async move {
+            let socket = UntilClosed(TcpStream::connect((self.host.as_str(), self.port)).await?);
             match &self.tls {
-                None => self.cancel.cancel_query(NoTls).await?,
-                Some(tls) => self.cancel.cancel_query(tls.clone()).await?,
+                None => self.cancel.cancel_query_raw(socket, NoTls).await?,
+                Some(tls) => {
+                    let tls = MakeTlsConnect::<UntilClosed>::make_tls_connect(
+                        &mut tls.clone(),
+                        &self.host,
+                    )?;
+                    self.cancel.cancel_query_raw(socket, tls).await?
+                }
             }
             Ok(())
         })

@@ -9,18 +9,19 @@ use ratatui::{
 use ratatui_textarea::TextArea;
 
 use db_xctr::completion::builtin::is_keyword;
+use db_xctr::config::DbKind;
 use db_xctr::db::readonly::{TokenKind, tokens};
 
 /// Colours the SQL of `editor`, which was just rendered into `area` (no wrap, no gutter).
 /// Cells with a background (the selection) are left alone so they stay readable.
 // shortcut: tokenises the whole text every frame; fine for hand-written SQL (tens of KB),
 // cache per text change if huge pasted scripts get slow.
-pub fn highlight(buf: &mut Buffer, area: Rect, editor: &TextArea) {
+pub fn highlight(buf: &mut Buffer, area: Rect, editor: &TextArea, kind: DbKind) {
     let lines = editor.lines();
     let text = lines.join("\n");
     let chars: Vec<char> = text.chars().collect();
     let mut styles: Vec<Option<Style>> = vec![None; chars.len()];
-    for t in tokens(&text) {
+    for t in tokens(&text, kind) {
         let fg = match t.kind {
             TokenKind::Word if chars[t.start].is_ascii_digit() => Style::new().fg(Color::Magenta),
             TokenKind::Word if is_keyword(&chars[t.start..t.end].iter().collect::<String>()) => {

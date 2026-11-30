@@ -73,6 +73,17 @@ pwsh docs/screenshots/make.ps1 -Video
 
 Needs ffmpeg on PATH as well as Edge or Chrome. It does not touch the still screenshots.
 
+## sqls against MySQL
+
+`lsp-mysql.sh` runs the same sqls against the compose MySQL through the read-only
+`docker-mysql-ro` connection, without images: it waits for `connected to docker-mysql-ro ·
+sqls`, then for the sqls-only items `information_schema` (detail `schema`), `TABLES` (`table`)
+and `TABLE_SCHEMA` (`column from "TABLES"`), printing the screen at each step.
+
+```
+pwsh docs/screenshots/make.ps1 -LspMysql
+```
+
 ## Regenerate
 
 On Windows, from the repo root, with the databases running:

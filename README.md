@@ -25,7 +25,8 @@ and a status bar with key hints at the bottom.
 - Multi-line SQL editor with syntax colouring. Runs the selection, or the statement under the cursor.
 - Scrollable result grid, cell viewer (JSON and XML values pretty-printed), copy of a cell or
   row, CSV export, editing a cell of a single-table result (see Editing cells).
-- Running queries can be cancelled. Results are capped at 1000 rows.
+- Running queries can be cancelled. Results are capped at 1000 rows; for a single read-only
+  query the server stops producing rows once the cap is passed.
 - Schema-aware autocompletion, plus suggestions from the `sqls` language server if installed.
 - Searchable query history.
 - Mouse support: click to focus, select, open and place the cursor; the wheel scrolls.
@@ -138,7 +139,12 @@ boundary. It has two layers:
 2. Client statement check: every statement must start with an allow-listed keyword (`SELECT`,
    `SHOW`, `EXPLAIN`, `DESCRIBE`, `DESC`, `WITH`, `VALUES`, `TABLE`). This stops a user from
    switching layer 1 off with a `SET`. `EXPLAIN ANALYZE` is only allowed for statements that
-   are themselves allowed.
+   are themselves allowed. The check reads the input once for each way the server may lex it
+   (backslash escapes on or off: MySQL `NO_BACKSLASH_ESCAPES`, Postgres
+   `standard_conforming_strings` and `E'...'`; MySQL `#`, `--` and `/*! */` comments) and
+   rejects it if any reading sees a statement that is not allowed. So a `;` after an escaped
+   quote, as in `select 'it\'s; ok'`, is rejected on a read-only connection even where the
+   server would read one string.
 
 Neither layer replaces permissions. For real protection, connect with a database user that has
 no write privileges.
@@ -293,8 +299,12 @@ as themselves.
 ## Autocompletion
 
 The built-in completion knows SQL keywords and the tables, views and columns of the connected
-database. It understands table aliases. It does not see CTE or subquery aliases and does not
-show column types.
+database. It understands table aliases, CTEs (`WITH t AS (...)`, also nested, and with a
+column list `WITH t(a, b)`) and subqueries in FROM (`(SELECT ...) s`): their output columns are
+offered after `t.` / `s.` and in column positions, and a CTE name is offered as a table. Output
+columns come from the select list: plain columns and aliases; an expression without an alias
+is left out, and `*` / `x.*` is expanded from the tables it reads when they are loaded (if one
+is not, that CTE or subquery offers nothing). It does not show column types.
 
 While the list is open, the rest of the selected suggestion is shown dimmed after the cursor
 (ghost text) when nothing follows the cursor on the line; Enter or Tab inserts it.
@@ -310,9 +320,10 @@ are added after the built-in ones. It is found through the `DBXCTR_SQLS` environ
 the app says so and keeps using the built-in completion. The database password is passed to
 `sqls` over its stdin only.
 
-The `sqls` integration has only been tested against a fake server written for the tests, not
-against the real `sqls` binary. Whether the real `sqls` accepts the configuration the app sends
-is unverified.
+The integration was checked with the real `sqls` (v0.2.48, built from source) against the
+Postgres and MySQL test databases in the screenshot container (`docs/screenshots/`: the
+`lsp-completion` video for Postgres, `make.ps1 -LspMysql` for MySQL), and its protocol handling
+against a fake server in the unit tests.
 
 ## History and export
 
@@ -337,8 +348,10 @@ Saving runs exactly one statement,
 the same checks as a statement from the editor: the read-only check, the production
 confirmation (which shows the UPDATE), history. It must report exactly one row: then the cell
 changes in place and the grid keeps its selection. With 0 rows ("row not found") or an error
-the grid stays as it was; rerun the query. The grid shows the value as typed, not as the server
-stored it (e.g. `8.5` in a `numeric(10,2)` column is stored as `8.50`).
+the grid stays as it was; rerun the query. When the server refuses the UPDATE with an error,
+the edit popup opens again with what you typed, so you can correct it. The grid shows the value
+as typed, not as the server stored it (e.g. `8.5` in a `numeric(10,2)` column is stored as
+`8.50`).
 
 A result is editable only when all of these hold, otherwise `c` says why:
 
@@ -385,13 +398,19 @@ directory has the goals, plan and progress notes.
 
 ## Known limitations
 
-- Splitting the editor text into statements mishandles MySQL backslash escapes in strings.
-- The server still sends all rows of a large result; the app keeps the first 1000 and discards
-  the rest.
-- Completion does not see CTE or subquery aliases.
-- The `sqls` integration is untested against the real `sqls` (see above).
-- Keyboard and mouse handling is covered by tests and has had little use in real terminals.
-  The Linux build was checked in a container only.
+- The row cap stops the server only for a single `SELECT` / `WITH` / `VALUES` / `TABLE`
+  statement with no INSERT, UPDATE, DELETE, MERGE, INTO, CALL, COPY, LOCK or DO in it. For
+  anything else (several statements, `UPDATE ... RETURNING`, a data-modifying CTE) the
+  statement runs to the end and the rows past 1000 are read and dropped, so a write is never
+  cut short. On MySQL a query with its own LIMIT above 1000 is not stopped either. On Postgres
+  the stop is a cancel request: a SELECT that calls a function that writes is rolled back when
+  it is stopped.
+- The editor splits statements the way the server does by default (MySQL with backslash
+  escapes, Postgres `standard_conforming_strings` on); a session that changed `sql_mode` or
+  `standard_conforming_strings` can split differently.
+- CI builds and tests on Linux and Windows on every push, and the integration tests run against
+  the databases on Linux. Keyboard and mouse handling is covered by tests and by the scripted
+  tmux runs in `docs/screenshots/`, but has had little use in real terminals.
 
 ## Not supported yet
 

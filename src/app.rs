@@ -144,10 +144,9 @@ pub const EDIT_HINT: &str =
 /// A cell edit sent through `run_sql`; its `AppMsg::Query` updates the cell in place.
 struct PendingEdit {
     sql: String,
-    row: usize,
-    col: usize,
     value: Option<String>,
-    title: String,
+    /// Comes back when the database refuses the UPDATE, with what was typed.
+    popup: EditPopup,
 }
 
 /// An adjustable panel border, an index into `App::splits`.
@@ -579,7 +578,7 @@ impl App {
         }
     }
 
-    fn db_kind(&self) -> DbKind {
+    pub fn db_kind(&self) -> DbKind {
         self.active
             .as_ref()
             .map_or(DbKind::Postgres, |a| self.connections[a.index].kind)
@@ -947,6 +946,7 @@ impl App {
         readonly::statement_at(
             &self.editor_text(),
             self.editor_offset((cursor.0, cursor.1)),
+            self.db_kind(),
         )
     }
 
@@ -974,10 +974,10 @@ impl App {
             return self.execute(sql);
         };
         let prod = c.is_production();
-        let (why, typed) = match readonly::destructive(&sql) {
+        let (why, typed) = match readonly::destructive(&sql, c.kind) {
             Some(why) if prod => (why, Some(LineEdit::default())),
             Some(why) if !self.unsafe_mode => (why, None),
-            None if prod && readonly::check(&sql).is_err() => (PROD_WRITE, None),
+            None if prod && readonly::check(&sql, c.kind).is_err() => (PROD_WRITE, None),
             _ => return self.execute(sql),
         };
         self.confirm_run = Some(ConfirmRun {
@@ -2383,10 +2383,8 @@ impl App {
         };
         self.pending_edit = Some(PendingEdit {
             sql: sql.clone(),
-            row: p.row,
-            col: p.col,
             value,
-            title: p.title,
+            popup: p,
         });
         self.run_sql(sql);
         if self.running.is_none() && self.confirm_run.is_none() {
@@ -2395,34 +2393,45 @@ impl App {
     }
 
     /// The result of a cell edit: exactly one row changes the cell in place; anything else
-    /// leaves the grid as it is.
+    /// leaves the grid as it is. A database error reopens the edit popup with the typed text.
     fn edit_done(&mut self, p: PendingEdit, result: Result<QueryResult, String>) {
+        let title = &p.popup.title;
         self.status = match result {
             Ok(QueryResult::Affected(1)) => match self.grid() {
                 Some(g) => {
-                    g.set(p.row, p.col, p.value);
-                    Status::Info(format!("saved {} · 1 row updated", p.title))
+                    g.set(p.popup.row, p.popup.col, p.value);
+                    Status::Info(format!("saved {title} · 1 row updated"))
                 }
-                None => Status::Info(format!("saved {} · 1 row updated", p.title)),
+                None => Status::Info(format!("saved {title} · 1 row updated")),
             },
             Ok(QueryResult::Affected(0)) => {
                 Status::Error("row not found — it changed or was deleted; rerun the query".into())
             }
             Ok(QueryResult::Affected(n)) => Status::Error(format!(
-                "{n} rows were updated, not 1 · the grid is unchanged; rerun the query and check {}",
-                p.title
+                "{n} rows were updated, not 1 · the grid is unchanged; rerun the query and check {title}"
             )),
             Ok(QueryResult::Rows { .. }) => {
                 Status::Error("the UPDATE returned rows · the grid is unchanged".into())
             }
-            Err(e) => Status::Error(format!("not saved: {e}")),
+            Err(e) => {
+                self.status = Status::Error(format!("not saved: {e}"));
+                self.edit_popup = Some(p.popup);
+                return;
+            }
         };
     }
 
     /// F1: the status message in full, wrapped and scrollable in the cell popup. An error
-    /// moves there (any key clears it anyway). False when there is no message.
+    /// moves there (any key clears it anyway). In the connection form, its own message
+    /// instead, which stays. False when there is no message.
     fn show_message(&mut self) -> bool {
+        let form = self.form.as_ref().and_then(|f| f.message.clone());
         let (title, raw) = match std::mem::take(&mut self.status) {
+            s if form.is_some() => {
+                self.status = s;
+                let (error, m) = form.unwrap();
+                (if error { "Error" } else { "Message" }, m)
+            }
             Status::Error(e) => ("Error", e),
             Status::Info(s) => {
                 self.status = Status::Info(s.clone());
@@ -4643,6 +4652,16 @@ pub mod tests {
             );
             assert_eq!(grid(&app).rows, rows, "grid untouched");
             assert_eq!((grid(&app).row, grid(&app).col), (0, 1));
+            // A database error brings the popup back with what was typed; "row not found"
+            // and the others leave it closed.
+            if want.starts_with("not saved") {
+                assert_eq!(popup_text(&app), "Ada!");
+                draw(&mut app);
+                text(&mut app, "?");
+                assert_eq!(popup_text(&app), "Ada!?", "the error does not eat the key");
+                app.handle(key(KeyCode::Esc));
+            }
+            assert!(app.edit_popup.is_none(), "{want}");
         }
         assert_eq!(log(&fake).len(), 3);
         // A NUL cannot be saved: the popup stays with the text.

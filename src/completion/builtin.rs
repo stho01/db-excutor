@@ -235,12 +235,37 @@ impl Name {
             self.text.eq_ignore_ascii_case(s)
         }
     }
+
+    /// Same name: exact if either side is quoted, else case-insensitive.
+    fn same(&self, other: &Name) -> bool {
+        if self.quoted || other.quoted {
+            self.text == other.text
+        } else {
+            self.text.eq_ignore_ascii_case(&other.text)
+        }
+    }
 }
 
-struct TableRef {
+struct TableRef<'t> {
     schema: Option<Name>,
     table: Name,
     alias: Option<Name>,
+    /// A subquery in FROM (`table` is then its alias): its tokens and the alias's column
+    /// list, if it has one.
+    body: Option<&'t [&'t Token]>,
+    columns: Option<Vec<Name>>,
+    /// Parentheses around it, and its index in the tokens scanned.
+    depth: usize,
+    pos: usize,
+}
+
+/// `WITH name [(columns)] AS (body)`.
+struct Cte<'t> {
+    name: Name,
+    columns: Option<Vec<Name>>,
+    body: &'t [&'t Token],
+    /// Where `body` is in the tokens scanned.
+    span: std::ops::Range<usize>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -291,52 +316,79 @@ impl<'a> Scan<'a> {
         }
     }
 
-    /// FROM / JOIN / UPDATE / INTO / TABLE references: `[schema.]table [[AS] alias]`,
-    /// comma lists after FROM. Subqueries are skipped.
-    fn table_refs(&self, stmt: &[&Token]) -> Vec<TableRef> {
+    /// FROM / JOIN / UPDATE / INTO / TABLE references: `[schema.]table [[AS] alias]` or
+    /// `(subquery) [AS] alias [(columns)]`, comma lists after FROM. Also those inside
+    /// subqueries, with their depth.
+    fn table_refs<'t>(&self, stmt: &'t [&'t Token]) -> Vec<TableRef<'t>> {
+        let depths = self.depths(stmt);
         let mut refs = Vec::new();
-        let mut i = 0;
-        while i < stmt.len() {
-            let kw = self.word(stmt[i]);
-            i += 1;
-            let list = match kw.as_deref() {
+        for (k, t) in stmt.iter().enumerate() {
+            let list = match self.word(t).as_deref() {
                 Some("FROM" | "UPDATE") => true,
                 Some("JOIN" | "INTO" | "TABLE") => false,
                 _ => continue,
             };
+            let mut i = k + 1;
             loop {
-                if stmt
-                    .get(i)
-                    .and_then(|t| self.word(t))
+                if self
+                    .word_at(stmt, i)
                     .is_some_and(|w| w == "ONLY" || w == "LATERAL")
                 {
                     i += 1;
                 }
-                let Some(first) = stmt.get(i).and_then(|t| self.name(t)) else {
-                    break;
-                };
-                i += 1;
-                let (schema, table) = match (stmt.get(i), stmt.get(i + 1)) {
-                    (Some(d), Some(t)) if self.is(d, '.') && self.name(t).is_some() => {
-                        i += 2;
-                        (Some(first), self.name(t).unwrap())
+                let (depth, pos) = (depths.get(i).copied().unwrap_or(0), i);
+                let (schema, table, alias, body) = if stmt.get(i).is_some_and(|t| self.is(t, '(')) {
+                    let Some(end) = self.close(stmt, i) else {
+                        break;
+                    };
+                    let body = &stmt[i + 1..end];
+                    i = end + 1;
+                    if self.word_at(stmt, i).as_deref() == Some("AS") {
+                        i += 1;
                     }
-                    _ => (None, first),
+                    // A subquery needs an alias to be referred to.
+                    let Some(alias) = self.alias_at(stmt, i) else {
+                        break;
+                    };
+                    i += 1;
+                    (None, alias.clone(), Some(alias), Some(body))
+                } else {
+                    let Some(first) = stmt.get(i).and_then(|t| self.name(t)) else {
+                        break;
+                    };
+                    i += 1;
+                    let (schema, table) = match (stmt.get(i), stmt.get(i + 1)) {
+                        (Some(d), Some(t)) if self.is(d, '.') && self.name(t).is_some() => {
+                            i += 2;
+                            (Some(first), self.name(t).unwrap())
+                        }
+                        _ => (None, first),
+                    };
+                    if self.word_at(stmt, i).as_deref() == Some("AS") {
+                        i += 1;
+                    }
+                    let alias = self.alias_at(stmt, i);
+                    if alias.is_some() {
+                        i += 1;
+                    }
+                    (schema, table, alias, None)
                 };
-                if stmt.get(i).and_then(|t| self.word(t)).as_deref() == Some("AS") {
-                    i += 1;
-                }
-                let alias = stmt
-                    .get(i)
-                    .and_then(|t| self.name(t))
-                    .filter(|n| n.quoted || !reserved(&n.text));
-                if alias.is_some() {
-                    i += 1;
+                let mut columns = None;
+                if body.is_some() && stmt.get(i).is_some_and(|t| self.is(t, '(')) {
+                    let Some((names, next)) = self.name_list(stmt, i) else {
+                        break;
+                    };
+                    columns = Some(names);
+                    i = next;
                 }
                 refs.push(TableRef {
                     schema,
                     table,
                     alias,
+                    body,
+                    columns,
+                    depth,
+                    pos,
                 });
                 match stmt.get(i) {
                     Some(t) if list && self.is(t, ',') => i += 1,
@@ -345,6 +397,273 @@ impl<'a> Scan<'a> {
             }
         }
         refs
+    }
+
+    fn word_at(&self, toks: &[&Token], i: usize) -> Option<String> {
+        toks.get(i).and_then(|t| self.word(t))
+    }
+
+    fn alias_at(&self, toks: &[&Token], i: usize) -> Option<Name> {
+        toks.get(i)
+            .and_then(|t| self.name(t))
+            .filter(|n| n.quoted || !reserved(&n.text))
+    }
+
+    /// Open parentheses before each token.
+    fn depths(&self, toks: &[&Token]) -> Vec<usize> {
+        let mut d = 0usize;
+        toks.iter()
+            .map(|t| {
+                if self.is(t, ')') {
+                    d = d.saturating_sub(1);
+                }
+                let here = d;
+                if self.is(t, '(') {
+                    d += 1;
+                }
+                here
+            })
+            .collect()
+    }
+
+    /// Index of the `)` that closes the `(` at `open`.
+    fn close(&self, toks: &[&Token], open: usize) -> Option<usize> {
+        let mut d = 0;
+        for (k, t) in toks.iter().enumerate().skip(open) {
+            if self.is(t, '(') {
+                d += 1;
+            } else if self.is(t, ')') {
+                d -= 1;
+                if d == 0 {
+                    return Some(k);
+                }
+            }
+        }
+        None
+    }
+
+    /// `(a, b, ...)` at `open`: the names and the index after the `)`.
+    fn name_list(&self, toks: &[&Token], open: usize) -> Option<(Vec<Name>, usize)> {
+        let end = self.close(toks, open)?;
+        let names = toks[open + 1..end]
+            .split(|t| self.is(t, ','))
+            .map(|n| match n {
+                [t] => self.name(t),
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some((names, end + 1))
+    }
+
+    /// Every `WITH` list in the statement, nested ones too. Unclosed bodies are left out.
+    fn ctes<'t>(&self, toks: &'t [&'t Token]) -> Vec<Cte<'t>> {
+        let mut out = Vec::new();
+        for (k, t) in toks.iter().enumerate() {
+            if self.word(t).as_deref() != Some("WITH") {
+                continue;
+            }
+            let mut i = k + 1;
+            if self.word_at(toks, i).as_deref() == Some("RECURSIVE") {
+                i += 1;
+            }
+            while let Some(name) = toks.get(i).and_then(|t| self.name(t)) {
+                i += 1;
+                let mut columns = None;
+                if toks.get(i).is_some_and(|t| self.is(t, '(')) {
+                    let Some((names, next)) = self.name_list(toks, i) else {
+                        break;
+                    };
+                    columns = Some(names);
+                    i = next;
+                }
+                if self.word_at(toks, i).as_deref() != Some("AS") {
+                    break;
+                }
+                i += 1;
+                for w in ["NOT", "MATERIALIZED"] {
+                    if self.word_at(toks, i).as_deref() == Some(w) {
+                        i += 1;
+                    }
+                }
+                let end = match toks.get(i) {
+                    Some(t) if self.is(t, '(') => self.close(toks, i),
+                    _ => None,
+                };
+                let Some(end) = end else { break };
+                out.push(Cte {
+                    name,
+                    columns,
+                    body: &toks[i + 1..end],
+                    span: i + 1..end,
+                });
+                i = end + 1;
+                if !toks.get(i).is_some_and(|t| self.is(t, ',')) {
+                    break;
+                }
+                i += 1;
+            }
+        }
+        out
+    }
+
+    /// A column name as the server reports it: Postgres folds bare names to lower case.
+    fn out_name(&self, n: &Name) -> String {
+        if n.quoted || self.req.kind == DbKind::Mysql {
+            n.text.clone()
+        } else {
+            n.text.to_lowercase()
+        }
+    }
+
+    /// Columns of a table reference: (name shown as detail, columns). A subquery or CTE by
+    /// its select list; `None` when that cannot be told.
+    fn ref_columns(
+        &mut self,
+        r: &TableRef,
+        ctes: &[Cte],
+        depth: usize,
+    ) -> Option<(String, Vec<String>)> {
+        if let Some(body) = r.body {
+            let cols = match &r.columns {
+                Some(c) => c.iter().map(|n| self.out_name(n)).collect(),
+                None => self.select_columns(body, ctes, depth)?,
+            };
+            return Some((r.table.text.clone(), cols));
+        }
+        if r.schema.is_none()
+            && let Some(c) = ctes.iter().find(|c| c.name.same(&r.table))
+        {
+            return self.cte_columns(c, ctes, depth);
+        }
+        self.columns(r.schema.as_ref(), &r.table)
+    }
+
+    fn cte_columns(
+        &mut self,
+        c: &Cte,
+        ctes: &[Cte],
+        depth: usize,
+    ) -> Option<(String, Vec<String>)> {
+        let cols = match &c.columns {
+            Some(names) => names.iter().map(|n| self.out_name(n)).collect(),
+            None => self.select_columns(c.body, ctes, depth)?,
+        };
+        Some((c.name.text.clone(), cols))
+    }
+
+    /// Output columns of a query body: its (first) select list. An expression without an
+    /// alias is skipped; `*` and `x.*` expand from the tables the query reads, and give
+    /// `None` when one of them is not known.
+    fn select_columns(
+        &mut self,
+        body: &[&Token],
+        ctes: &[Cte],
+        depth: usize,
+    ) -> Option<Vec<String>> {
+        if depth > 8 {
+            return None; // a recursive CTE without a column list
+        }
+        let depths = self.depths(body);
+        let top = |k: usize, words: &[&str]| {
+            depths[k] == 0
+                && self
+                    .word(body[k])
+                    .is_some_and(|w| words.contains(&w.as_str()))
+        };
+        let end = (0..body.len())
+            .find(|&k| top(k, &["UNION", "INTERSECT", "EXCEPT"]))
+            .unwrap_or(body.len());
+        let body = &body[..end];
+        let mut start = (0..body.len()).find(|&k| top(k, &["SELECT"]))? + 1;
+        match self.word_at(body, start).as_deref() {
+            Some("ALL") => start += 1,
+            Some("DISTINCT") => {
+                start += 1;
+                if self.word_at(body, start).as_deref() == Some("ON") {
+                    start = self.close(body, start + 1)? + 1;
+                }
+            }
+            _ => {}
+        }
+        let clauses = [
+            "FROM", "INTO", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "WINDOW",
+        ];
+        let stop = (start..body.len())
+            .find(|&k| top(k, &clauses))
+            .unwrap_or(body.len());
+        let refs: Vec<TableRef> = self
+            .table_refs(body)
+            .into_iter()
+            .filter(|r| r.depth == 0)
+            .collect();
+        let mut out: Vec<String> = Vec::new();
+        let list = &body[start..stop];
+        let list_depths = &depths[start..stop];
+        let mut items = Vec::new();
+        let mut from = 0;
+        for (k, t) in list.iter().enumerate() {
+            if list_depths[k] == 0 && self.is(t, ',') {
+                items.push(&list[from..k]);
+                from = k + 1;
+            }
+        }
+        items.push(&list[from..]);
+        for it in items {
+            let cols = match it {
+                [t] if self.is(t, '*') => {
+                    if refs.is_empty() {
+                        return None;
+                    }
+                    let mut cols = Vec::new();
+                    for r in &refs {
+                        cols.extend(self.ref_columns(r, ctes, depth + 1)?.1);
+                    }
+                    cols
+                }
+                [q, dot, star] if self.is(dot, '.') && self.is(star, '*') => {
+                    let q = self.name(q)?;
+                    let r = refs.iter().find(|r| match &r.alias {
+                        Some(a) => a.same(&q),
+                        None => r.table.same(&q),
+                    })?;
+                    self.ref_columns(r, ctes, depth + 1)?.1
+                }
+                _ => self.item_name(it).into_iter().collect(),
+            };
+            for c in cols {
+                if !out.contains(&c) {
+                    out.push(c);
+                }
+            }
+        }
+        Some(out)
+    }
+
+    /// The output name of a select-list item: a plain (qualified) column or an alias.
+    fn item_name(&self, item: &[&Token]) -> Option<String> {
+        let (last, rest) = item.split_last()?;
+        let name = self.name(last).filter(|n| {
+            n.quoted || !reserved(&n.text) && !n.text.starts_with(|c: char| c.is_ascii_digit())
+        })?;
+        let path = item.iter().enumerate().all(|(k, t)| {
+            if k % 2 == 1 {
+                self.is(t, '.')
+            } else {
+                self.name(t).is_some()
+            }
+        });
+        let alias = match rest.last() {
+            None => true,
+            Some(p) if self.is(p, '.') => path,
+            Some(p) if self.word(p).as_deref() == Some("AS") => true,
+            // `expr alias` after a value, not after an operator: `a + b` names nothing.
+            Some(p) => match p.kind {
+                TokenKind::Word => !reserved(&self.text(p)),
+                TokenKind::Quoted | TokenKind::Str => true,
+                _ => self.is(p, ')') || self.is(p, ']'),
+            },
+        };
+        alias.then(|| self.out_name(&name))
     }
 
     /// Tables of a loaded schema. An unknown schema is noted in `missing` for loading.
@@ -424,7 +743,7 @@ pub fn complete(req: &Request, cache: &SchemaCache) -> Completion {
     // An unclosed quoted identifier being typed would swallow the rest of the text: close
     // it at the cursor.
     let mut text = req.text.to_string();
-    if let Some(t) = tokens(&text)
+    if let Some(t) = tokens(&text, req.kind)
         .iter()
         .find(|t| t.kind == TokenKind::Quoted && !t.closed && t.start < cursor)
     {
@@ -441,7 +760,7 @@ pub fn complete(req: &Request, cache: &SchemaCache) -> Completion {
         cache,
         missing: None,
     };
-    let toks = tokens(&text);
+    let toks = tokens(&text, req.kind);
 
     // The word (or quoted identifier) being typed starts at `start`.
     let mut start = cursor;
@@ -485,6 +804,7 @@ pub fn complete(req: &Request, cache: &SchemaCache) -> Completion {
         .collect();
     let before: Vec<&Token> = stmt.iter().copied().filter(|t| t.end <= start).collect();
     let refs = s.table_refs(&stmt);
+    let ctes = s.ctes(&stmt);
 
     let mut items = Vec::new();
     let column_items_in = |s: &Scan, (table, cols): (String, Vec<String>), group: u8| {
@@ -510,13 +830,16 @@ pub fn complete(req: &Request, cache: &SchemaCache) -> Completion {
         // Alias or table of the statement first, then a schema, then any cached table.
         let cols = match &outer {
             Some(schema) => s.columns(Some(schema), &q),
-            None => refs
-                .iter()
-                .find(|r| match &r.alias {
-                    Some(a) => a.matches(&q.text),
-                    None => q.matches(&r.table.text),
-                })
-                .and_then(|r| s.columns(r.schema.as_ref(), &r.table)),
+            None => match refs.iter().find(|r| match &r.alias {
+                Some(a) => a.matches(&q.text),
+                None => q.matches(&r.table.text),
+            }) {
+                Some(r) => s.ref_columns(r, &ctes, 0),
+                None => ctes
+                    .iter()
+                    .find(|c| c.name.same(&q))
+                    .and_then(|c| s.cte_columns(c, &ctes, 0)),
+            },
         };
         if let Some(c) = cols {
             items = column_items(&s, c);
@@ -579,6 +902,11 @@ pub fn complete(req: &Request, cache: &SchemaCache) -> Completion {
         Context::General => (Some(0), Some(1), Some(2), Some(3)),
     };
     if let Some(g) = table_group {
+        for c in &ctes {
+            let name = s.out_name(&c.name);
+            let insert = s.ident(&name, quoted);
+            items.push(item(&name, ItemKind::Table, Some("WITH"), insert, g));
+        }
         for d in &cache.defaults {
             for (t, info) in cache.tables.get(d).into_iter().flatten() {
                 items.push(table_item(&s, t, info, d, quoted, g));
@@ -597,8 +925,16 @@ pub fn complete(req: &Request, cache: &SchemaCache) -> Completion {
                 ));
             }
         }
-        for r in &refs {
-            if let Some(c) = s.columns(r.schema.as_ref(), &r.table) {
+        // A CTE's tables are in scope only inside it, the main query's only outside them.
+        let innermost = |at: usize| {
+            ctes.iter()
+                .filter(|c| (c.span.start..=c.span.end).contains(&at))
+                .min_by_key(|c| c.span.len())
+                .map(|c| c.span.clone())
+        };
+        let here = innermost(before.len());
+        for r in refs.iter().filter(|r| innermost(r.pos) == here) {
+            if let Some(c) = s.ref_columns(r, &ctes, 0) {
                 items.extend(column_items_in(&s, c, g));
             }
         }
@@ -967,5 +1303,97 @@ mod tests {
         assert_eq!(c.items[0].insert_text, "\"email\"");
         let c = run("select * from `Or|", DbKind::Mysql, &cache());
         assert_eq!(c.items[0].insert_text, "`Order Items`");
+    }
+
+    #[test]
+    fn cte_and_subquery_columns() {
+        let l = |sql| labels(&pg(sql));
+        assert_eq!(
+            l("with t as (select id, name from users) select t.| from t"),
+            ["id", "name"]
+        );
+        assert_eq!(
+            l("select s.| from (select id, total as sum from orders) s"),
+            ["id", "sum"]
+        );
+        assert_eq!(
+            l("select s.| from (select id, total from orders) as s(a, b)"),
+            ["a", "b"]
+        );
+        // An explicit column list wins.
+        assert_eq!(
+            l("with t(a, b) as (select id, email from users) select t.| from t"),
+            ["a", "b"]
+        );
+        // `*` and `x.*` from cached tables.
+        assert_eq!(
+            l("with t as (select * from users) select x.| from t x"),
+            ["email", "id", "Name"]
+        );
+        assert_eq!(
+            l(
+                "with t as (select o.*, u.email from orders o join users u on u.id = o.user_id) \
+               select t.| from t"
+            ),
+            ["email", "id", "total", "user_id"]
+        );
+        // Expressions without an alias are skipped; aliases with or without AS count.
+        assert_eq!(
+            l(
+                "with t as (select user_id, count(*), max(total) m, sum(total) as \"S\", \
+               total + 1, total::text from orders group by user_id) select t.| from t"
+            ),
+            ["m", "S", "user_id"]
+        );
+        // Several and nested CTEs; a later one reads an earlier one.
+        assert_eq!(
+            l(
+                "with a as (select id from users), b as (select a.id as aid, 1 as one from a) \
+               select b.| from b"
+            ),
+            ["aid", "one"]
+        );
+        assert_eq!(
+            l("with o as (with i as (select id from users) select * from i) select o.| from o"),
+            ["id"]
+        );
+        assert_eq!(
+            l("with recursive r(n) as (select 1 union all select n + 1 from r) select r.| from r"),
+            ["n"]
+        );
+        // UNION: the first select names the columns.
+        assert_eq!(
+            l(
+                "with t as (select id from users union select user_id from orders) select t.| from t"
+            ),
+            ["id"]
+        );
+        // Without FROM yet, a CTE is still found by name.
+        assert_eq!(l("with t as (select id as k from users) select t.|"), ["k"]);
+        // Unknown: offer nothing rather than something wrong.
+        assert!(l("select s.| from (select * from nope) s").is_empty());
+        assert!(l("with t as (select * from users, nope) select t.| from t").is_empty());
+        assert!(l("with recursive r as (select * from r) select r.| from r").is_empty());
+        // Column context lists them with the statement's other columns.
+        let c = pg("with t as (select id as tid from users) select | from t");
+        assert_eq!(first(&c), ("tid", ItemKind::Column, "tid"));
+        assert_eq!(c.items[0].detail.as_deref(), Some("t"));
+        assert!(!labels(&c).contains(&"email".to_string()));
+        // Inside the CTE its own tables count.
+        let c = pg("with t as (select e| from users) select * from t");
+        assert_eq!(first(&c), ("email", ItemKind::Column, "email"));
+        // A CTE name is a table after FROM / JOIN.
+        let c = pg("with recent as (select 1 as x) select * from users join re|");
+        assert_eq!(first(&c), ("recent", ItemKind::Table, "recent"));
+        assert!(l("WITH Big AS (select 1 as x) select * from |").contains(&"big".to_string()));
+        // MySQL keeps the case of bare names.
+        assert_eq!(
+            labels(&run(
+                "with T as (select Name, id AS Id from users) select t.| from T",
+                DbKind::Mysql,
+                &cache()
+            )),
+            ["Id", "Name"]
+        );
     }
 }

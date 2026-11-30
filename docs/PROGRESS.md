@@ -228,3 +228,16 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
   Real tmux runs and the 22 scenes by the subagent only. Left: the completion list still sizes
   by characters; the connection form's own message line can clip; a failed cell save drops the
   typed value.
+- 2026-11-30: Known limitations, round B. Dialect-aware tokenizer (MySQL backslash escapes,
+  Postgres E-strings); the read-only check runs under every reading and rejects if any does,
+  which also closed seven ways to get a write past the client check (the server-side read-only
+  session blocked them already). Row limit stops the server (subagent measured Postgres 5M rows
+  ~4 s -> ~250 ms, MySQL 10M rows ~15 s -> ~8 ms); a cancel race that hit the next query was
+  found and fixed. Completion sees CTE and subquery columns. Real sqls 0.2.48 verified against
+  MySQL in the app (`make.ps1 -LspMysql`), no code change needed. Leftovers from round A fixed
+  (completion list width, form message via F1, failed cell save keeps the typed text). Checks
+  run by orchestrator: fmt, clippy, 200 unit tests, 16 ignored/integration tests; `check` and
+  `stoppable` read; seed data checked. Timings, the sqls run and the 22 scenes by the subagent
+  only. Limits: on read-only connections a statement with a backslash-quote in a string is now
+  rejected; a MySQL query with its own LIMIT above 1000 is not stopped; a Postgres SELECT that
+  calls a writing function is rolled back when stopped; cancel over TLS verify-full not tried.

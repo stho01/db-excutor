@@ -3,6 +3,8 @@
 
 use anyhow::{Result, bail};
 
+use crate::config::DbKind;
+
 const ALLOWED: &[&str] = &[
     "SELECT", "SHOW", "EXPLAIN", "DESCRIBE", "DESC", "WITH", "VALUES", "TABLE",
 ];
@@ -44,8 +46,16 @@ const FORBIDDEN: &[&str] = &["SET_CONFIG", "TRANSACTION_READ_ONLY"];
 
 /// Rejects input unless every statement starts with an allowed keyword.
 /// `EXPLAIN ANALYZE` runs its statement, so that statement must be allowed too.
-pub fn check(sql: &str) -> Result<()> {
-    let (stmts, idents, _) = statements(sql);
+/// The input is read once per way a session of `kind` might lex it (backslash escapes on
+/// or off, see [`Reading::all`]) and is rejected if any one reading rejects it.
+pub fn check(sql: &str, kind: DbKind) -> Result<()> {
+    Reading::all(kind)
+        .into_iter()
+        .try_for_each(|r| check_reading(sql, r))
+}
+
+fn check_reading(sql: &str, reading: Reading) -> Result<()> {
+    let (stmts, idents, _) = statements(sql, reading);
     let words = stmts.iter().flatten().flatten().chain(&idents);
     if let Some(w) = words
         .into_iter()
@@ -86,8 +96,9 @@ fn explain_ok(rest: &[Option<String>]) -> bool {
 /// statement whose first word is DROP, TRUNCATE or ALTER, or a DELETE or UPDATE (also under
 /// a leading WITH) with no WHERE anywhere in it. Comments, strings and quoted names are
 /// ignored. Any one such statement in `sql` is enough.
-pub fn destructive(sql: &str) -> Option<&'static str> {
-    statements(sql).0.iter().find_map(|stmt| {
+pub fn destructive(sql: &str, kind: DbKind) -> Option<&'static str> {
+    let stmts = statements(sql, Reading::of(kind)).0;
+    stmts.iter().find_map(|stmt| {
         let words: Vec<&str> = stmt.iter().flatten().map(String::as_str).collect();
         let verb = match *words.first()? {
             "DROP" => return Some("DROP statement"),
@@ -108,6 +119,28 @@ pub fn destructive(sql: &str) -> Option<&'static str> {
     })
 }
 
+/// Words that make a statement write (or call code that may), or act on more than its rows.
+const WRITES: &[&str] = &[
+    "INSERT", "UPDATE", "DELETE", "MERGE", "INTO", "CALL", "COPY", "LOCK", "DO",
+];
+
+/// True when `sql` is a single `SELECT`, `WITH`, `VALUES` or `TABLE` statement without a
+/// write anywhere in it, in every reading of [`check`]: stopping it once enough rows are in
+/// loses nothing. Functions it calls are not looked into.
+pub fn stoppable(sql: &str, kind: DbKind) -> bool {
+    Reading::all(kind).into_iter().all(|r| {
+        let mut stmts = statements(sql, r).0.into_iter().filter(|s| !s.is_empty());
+        let (Some(s), None) = (stmts.next(), stmts.next()) else {
+            return false;
+        };
+        let mut words = s.iter().flatten();
+        matches!(
+            s[0].as_deref(),
+            Some("SELECT" | "WITH" | "VALUES" | "TABLE")
+        ) && !words.any(|w| WRITES.contains(&w.as_str()))
+    })
+}
+
 type Statements = (Vec<Vec<Option<String>>>, Vec<String>, Vec<usize>);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,7 +149,7 @@ pub enum TokenKind {
     Word,
     /// `"..."` or `` `...` `` identifier.
     Quoted,
-    /// `'...'` or Postgres `$tag$...$tag$`.
+    /// `'...'` or Postgres `$tag$...$tag$` (the `E` of `E'...'` is a word of its own).
     Str,
     LineComment,
     BlockComment,
@@ -135,12 +168,76 @@ pub struct Token {
     pub closed: bool,
 }
 
-/// Splits SQL into tokens; whitespace is dropped. Backslash is never an escape and block
-/// comments do not nest. Shared by the read-only check and completion.
-pub fn tokens(sql: &str) -> Vec<Token> {
+/// How backslash is read inside quotes. Ordered: each level escapes in more places.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Backslash {
+    /// Never (MySQL NO_BACKSLASH_ESCAPES; also how this file read everything before).
+    Never,
+    /// Only in Postgres `E'...'` (Postgres default).
+    EStrings,
+    /// In every `'...'` (Postgres with standard_conforming_strings off, MySQL ANSI_QUOTES).
+    Strings,
+    /// Also in `"..."`, which MySQL reads as a string (MySQL default).
+    All,
+}
+
+/// One way to lex SQL. `mysql`: `#` starts a comment, `--` does only before whitespace,
+/// the inside of `/*! ... */` is code and there are no `$tag$` strings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Reading {
+    mysql: bool,
+    backslash: Backslash,
+}
+
+impl Reading {
+    /// The server's default lexing, for splitting, highlighting and completion.
+    fn of(kind: DbKind) -> Self {
+        match kind {
+            DbKind::Postgres => Reading {
+                mysql: false,
+                backslash: Backslash::EStrings,
+            },
+            DbKind::Mysql => Reading {
+                mysql: true,
+                backslash: Backslash::All,
+            },
+        }
+    }
+
+    /// For the read-only check: every lexing a session of `kind` can be switched to by a
+    /// `SET` (sql_mode, standard_conforming_strings), plus the dialect-blind one the check
+    /// used before.
+    fn all(kind: DbKind) -> Vec<Self> {
+        let r = |mysql, backslash| Reading { mysql, backslash };
+        let mut out = vec![r(false, Backslash::Never)];
+        match kind {
+            DbKind::Postgres => {
+                out.extend([r(false, Backslash::EStrings), r(false, Backslash::Strings)])
+            }
+            DbKind::Mysql => out.extend([
+                r(true, Backslash::Never),
+                r(true, Backslash::Strings),
+                r(true, Backslash::All),
+            ]),
+        }
+        out
+    }
+}
+
+/// Splits SQL into tokens as a server of `kind` reads it by default; whitespace is dropped.
+/// Postgres: backslash escapes only in `E'...'`. MySQL: backslash escapes in `'...'` and
+/// `"..."`, `#` comments, `--` only before whitespace. A doubled quote stays inside its
+/// string or name. Block comments do not nest. Shared by the read-only check, statement
+/// splitting, completion, highlighting and cell editing.
+pub fn tokens(sql: &str, kind: DbKind) -> Vec<Token> {
+    lex(sql, Reading::of(kind))
+}
+
+fn lex(sql: &str, r: Reading) -> Vec<Token> {
     let b: Vec<char> = sql.chars().collect();
     let n = b.len();
     let at = |i: usize, c: char| b.get(i) == Some(&c);
+    let word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
     let mut out = Vec::new();
     let mut i = 0;
     while i < n {
@@ -150,11 +247,29 @@ pub fn tokens(sql: &str) -> Vec<Token> {
         let kind = if c.is_whitespace() {
             i += 1;
             continue;
-        } else if c == '-' && at(i + 1, '-') {
+        } else if (c == '-'
+            && at(i + 1, '-')
+            && (!r.mysql
+                || b.get(i + 2)
+                    .is_none_or(|c| c.is_whitespace() || c.is_control())))
+            || (c == '#' && r.mysql)
+        {
             while i < n && b[i] != '\n' {
                 i += 1;
             }
             TokenKind::LineComment
+        } else if r.mysql
+            && c == '/'
+            && at(i + 1, '*')
+            && (at(i + 2, '!') || at(i + 2, 'M') && at(i + 3, '!'))
+        {
+            // MySQL runs what is inside `/*! ... */`: only the opener is skipped, the `*/`
+            // reads as two symbols.
+            i += if at(i + 2, '!') { 3 } else { 4 };
+            while i < n && b[i].is_ascii_digit() {
+                i += 1;
+            }
+            TokenKind::Other
         } else if c == '/' && at(i + 1, '*') {
             i += 2;
             while i < n && !(b[i] == '*' && at(i + 1, '/')) {
@@ -167,9 +282,26 @@ pub fn tokens(sql: &str) -> Vec<Token> {
             i += 1;
             TokenKind::Semicolon
         } else if c == '\'' || c == '"' || c == '`' {
+            let e_string = i >= 1 && matches!(b[i - 1], 'e' | 'E') && (i < 2 || !word(b[i - 2]));
+            let escapes = match c {
+                '\'' => {
+                    r.backslash >= Backslash::Strings
+                        || (r.backslash == Backslash::EStrings && !r.mysql && e_string)
+                }
+                '"' => r.mysql && r.backslash == Backslash::All,
+                _ => false,
+            };
             i += 1;
-            while i < n && b[i] != c {
-                i += 1;
+            while i < n {
+                if escapes && b[i] == '\\' {
+                    i += 2;
+                } else if b[i] != c {
+                    i += 1;
+                } else if at(i + 1, c) {
+                    i += 2; // doubled quote
+                } else {
+                    break;
+                }
             }
             closed = i < n;
             i += 1;
@@ -179,11 +311,11 @@ pub fn tokens(sql: &str) -> Vec<Token> {
                 TokenKind::Quoted
             }
         } else if c.is_alphanumeric() || c == '_' {
-            while i < n && (b[i].is_alphanumeric() || b[i] == '_' || b[i] == '$') {
+            while i < n && word(b[i]) {
                 i += 1;
             }
             TokenKind::Word
-        } else if let Some(tag) = dollar_tag(&b[i..]) {
+        } else if let Some(tag) = dollar_tag(&b[i..]).filter(|_| !r.mysql) {
             // Postgres $tag$ ... $tag$ string.
             i += tag.len();
             while i < n && !b[i..].starts_with(&tag) {
@@ -210,15 +342,16 @@ pub fn tokens(sql: &str) -> Vec<Token> {
 /// word (uppercased), `None` for anything else. Comments are dropped.
 /// When the dialects disagree the tokenizer sees more statements, never fewer, so this
 /// errs on rejecting.
-/// Also returns the uppercased content of quoted identifiers; a Postgres `U&"..."`
+/// Also returns the uppercased content of quoted identifiers (MySQL `"..."` strings too);
+/// a Postgres `U&"..."`
 /// identifier (escapes could spell any name) comes back as `SET_CONFIG` so it is rejected.
 /// Last: the char index of each top-level `;`.
-fn statements(sql: &str) -> Statements {
+fn statements(sql: &str, reading: Reading) -> Statements {
     let b: Vec<char> = sql.chars().collect();
     let mut out = vec![Vec::new()];
     let mut idents = Vec::new();
     let mut splits = Vec::new();
-    for t in tokens(sql) {
+    for t in lex(sql, reading) {
         let text = || b[t.start..t.end].iter().collect::<String>();
         let tok = match t.kind {
             TokenKind::LineComment | TokenKind::BlockComment => continue,
@@ -229,12 +362,17 @@ fn statements(sql: &str) -> Statements {
             }
             TokenKind::Word => Some(text().to_uppercase()),
             TokenKind::Quoted => {
-                let unicode = b[t.start] == '"' && t.start >= 1 && b[t.start - 1] == '&';
-                let inner = &b[t.start + 1..if t.closed { t.end - 1 } else { t.end }];
+                let q = b[t.start];
+                let unicode = q == '"' && t.start >= 1 && b[t.start - 1] == '&';
+                let inner: String = b[t.start + 1..if t.closed { t.end - 1 } else { t.end }]
+                    .iter()
+                    .collect();
                 idents.push(if unicode {
                     "SET_CONFIG".to_string()
                 } else {
-                    inner.iter().collect::<String>().to_uppercase()
+                    inner
+                        .replace(&format!("{q}{q}"), &q.to_string())
+                        .to_uppercase()
                 });
                 None
             }
@@ -248,9 +386,9 @@ fn statements(sql: &str) -> Statements {
 /// The statement to run for a cursor at char index `cursor`: the one containing it, where a
 /// cursor right after a `;` still belongs to the statement that `;` ends. When that part has
 /// no tokens (blank or only comments), the nearest earlier statement with tokens is used.
-/// Trimmed, without its `;`. Same tokenizer as the read-only check.
-pub fn statement_at(sql: &str, cursor: usize) -> Option<String> {
-    let (stmts, _, splits) = statements(sql);
+/// Trimmed, without its `;`. Read as a server of `kind` reads it by default.
+pub fn statement_at(sql: &str, cursor: usize, kind: DbKind) -> Option<String> {
+    let (stmts, _, splits) = statements(sql, Reading::of(kind));
     let i = splits
         .iter()
         .position(|&s| cursor <= s + 1)
@@ -277,10 +415,11 @@ fn dollar_tag(s: &[char]) -> Option<Vec<char>> {
 #[cfg(test)]
 mod tests {
     use super::{check, destructive, statement_at};
+    use crate::config::DbKind::{self, Mysql, Postgres};
 
     #[test]
     fn destructive_statements() {
-        let d = |sql: &str| destructive(sql);
+        let d = |sql: &str| destructive(sql, Postgres);
         assert_eq!(d("drop database x"), Some("DROP statement"));
         assert_eq!(d("TRUNCATE shop.notes"), Some("TRUNCATE statement"));
         assert_eq!(d("alter table t add c int"), Some("ALTER statement"));
@@ -325,11 +464,138 @@ mod tests {
         }
     }
 
+    /// Allowed on Postgres.
     fn ok(sql: &str) {
-        assert!(check(sql).is_ok(), "should allow: {sql}");
+        assert!(check(sql, Postgres).is_ok(), "should allow: {sql}");
     }
+    /// Rejected on both.
     fn no(sql: &str) {
-        assert!(check(sql).is_err(), "should reject: {sql}");
+        for kind in [Postgres, Mysql] {
+            assert!(check(sql, kind).is_err(), "{kind:?} should reject: {sql}");
+        }
+    }
+    fn ok_on(kind: DbKind, sql: &str) {
+        assert!(check(sql, kind).is_ok(), "{kind:?} should allow: {sql}");
+    }
+    fn no_on(kind: DbKind, sql: &str) {
+        assert!(check(sql, kind).is_err(), "{kind:?} should reject: {sql}");
+    }
+
+    #[test]
+    fn backslash_cannot_smuggle_a_write() {
+        // Whether `\'` ends the string depends on the session (MySQL NO_BACKSLASH_ESCAPES,
+        // Postgres standard_conforming_strings, E'...'): every reading must pass.
+        for sql in [
+            // Literal backslash: the string ends after `\`, the DELETE runs.
+            r"select 'a\'; delete from t; --'",
+            // Escaping backslash: `\\` is one backslash, the string ends, the DELETE runs.
+            r"select 'a\\'; delete from t",
+            // Escaping backslash: `\'` then `'` ends the string; literal reads `''` inside.
+            r"select 'a\'' ; delete from t; -- '",
+            r"select 'a\'', 'b' ; delete from t; -- '",
+            // Postgres E'...': `''` and `\'` are both quotes inside it.
+            r"select E'a''\' ' ; delete from t; --'",
+            r"select e'\\' ; delete from t",
+        ] {
+            no(sql);
+        }
+        no_on(Postgres, r"select E'\'', '\'; delete from t; --'");
+        // MySQL `"..."` is a string with the same escapes.
+        no_on(Mysql, r#"select "a\"" ; delete from t; -- ""#);
+        no_on(Mysql, r#"select "a\"; delete from t; --""#);
+        // MySQL comments and quoting that Postgres does not have.
+        no_on(Mysql, "select 1 # '\n; delete from t; -- '");
+        no_on(Mysql, "select 1 --1; delete from t");
+        no_on(Mysql, "/*! delete from t */");
+        no_on(Mysql, "select 1 /*!50000 ; delete from t */");
+        no_on(Mysql, "select 1 $$; delete from t; $$");
+        // Harmless backslashes still pass.
+        for kind in [Postgres, Mysql] {
+            ok_on(kind, r"select 'a\'");
+            ok_on(kind, r"select 'a\'b'");
+            ok_on(kind, r"select 'C:\temp\', 'x'");
+            ok_on(kind, "select 'it''s; fine'");
+        }
+        ok_on(Postgres, r"select E'a\'b'");
+        // The price: a `;` after an escaped quote reads as a split in some reading.
+        no_on(Postgres, r"select E'a\'b; c'");
+        no_on(Mysql, r"select 'a\'b; c'");
+        ok_on(Mysql, "select 1 # comment\n, 2");
+        ok_on(Mysql, "select `a``b;c` from t");
+    }
+
+    #[test]
+    fn stoppable_statements() {
+        use super::stoppable;
+        for kind in [Postgres, Mysql] {
+            for sql in [
+                "select * from t",
+                "  -- c\n SELECT 1;",
+                "with x as (select 1) select * from x",
+                "values (1), (2)",
+                "table t",
+                "select 'insert', \"update\" from t",
+            ] {
+                assert!(stoppable(sql, kind), "{kind:?}: {sql}");
+            }
+            for sql in [
+                "update t set a = 1 returning *",
+                "insert into t select * from u returning id",
+                "delete from t returning *",
+                "with d as (delete from t returning *) select * from d",
+                "select * into t2 from t",
+                "select * from t for update",
+                "select 1; select 2",
+                "select * from t; delete from t",
+                "explain analyze select 1",
+                "show tables",
+                "call p()",
+                "",
+                // A split that some reading sees.
+                r"select 'a\'; delete from t; --'",
+            ] {
+                assert!(!stoppable(sql, kind), "{kind:?}: {sql}");
+            }
+        }
+    }
+
+    #[test]
+    fn dialect_reading() {
+        let one = |kind, sql: &str| assert_eq!(statement_at(sql, 0, kind).as_deref(), Some(sql));
+        one(Mysql, r"select 'a\'b; c'");
+        one(Mysql, r#"select "a\"b; c""#);
+        one(Mysql, r"select 'a\\', ';'");
+        one(Mysql, "select 1 # ;\n, 2");
+        one(Mysql, "select 1 -- ;\n, 2");
+        one(Postgres, r"select E'a\'b; c'");
+        one(Postgres, r"select e'a\\', ';'");
+        one(Postgres, "select 'it''s; fine'");
+        one(Postgres, "select $$ a\\'; $$");
+        // Postgres: backslash is literal outside E'...'.
+        assert_eq!(
+            statement_at(r"select 'a\'; select 2", 0, Postgres).as_deref(),
+            Some(r"select 'a\'")
+        );
+        assert_eq!(
+            statement_at(r"select we'a\'; select 2", 0, Postgres).as_deref(),
+            Some(r"select we'a\'")
+        );
+        // MySQL: `--` without a space, `$` and `/*!` are code.
+        assert_eq!(
+            statement_at("select 1 --1; select 2", 0, Mysql).as_deref(),
+            Some("select 1 --1")
+        );
+        assert_eq!(
+            statement_at("select 1, $$; select 2", 0, Mysql).as_deref(),
+            Some("select 1, $$")
+        );
+        assert_eq!(
+            statement_at("select 1 /*! ; */; select 2", 0, Mysql).as_deref(),
+            Some("select 1 /*!")
+        );
+        let sql = r"update t set a = '\' where id = 1 --'";
+        assert_eq!(destructive(sql, Mysql), Some("UPDATE without WHERE"));
+        assert_eq!(destructive(sql, Postgres), None);
     }
 
     #[test]
@@ -413,7 +679,7 @@ mod tests {
     /// `|` marks the cursor.
     fn at(marked: &str) -> Option<String> {
         let cursor = marked.chars().position(|c| c == '|').unwrap();
-        statement_at(&marked.replacen('|', "", 1), cursor)
+        statement_at(&marked.replacen('|', "", 1), cursor, Postgres)
     }
 
     #[test]
