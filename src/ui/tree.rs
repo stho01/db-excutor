@@ -26,15 +26,36 @@ impl Node {
         }
     }
 
-    /// Schemas and tables have children; columns, indexes and foreign keys do not.
+    /// Databases, schemas and tables have children; columns, indexes and foreign keys do not.
     pub fn expandable(&self) -> bool {
         self.name().is_some()
     }
 
     fn name(&self) -> Option<&str> {
         match &self.item {
-            SchemaNode::Schema { name } | SchemaNode::Table { name, .. } => Some(name),
+            SchemaNode::Database { name }
+            | SchemaNode::Schema { name }
+            | SchemaNode::Table { name, .. } => Some(name),
             _ => None,
+        }
+    }
+}
+
+/// What to load for a tree node.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Load {
+    /// The database list at the root (Postgres).
+    Databases,
+    /// Children of `path` from the connection to database `db`; `None`: the main
+    /// connection, in a tree without a database level (MySQL).
+    Node { db: Option<String>, path: NodePath },
+}
+
+impl Load {
+    pub fn root(db: Option<String>) -> Load {
+        Load::Node {
+            db,
+            path: NodePath::Root,
         }
     }
 }
@@ -51,8 +72,11 @@ const PLACEHOLDER: usize = usize::MAX;
 
 #[derive(Debug, Default)]
 pub struct Tree {
-    /// Schemas (Postgres) or databases (MySQL).
+    /// Databases (`db_level`, Postgres; schemas one level down) or MySQL databases, which
+    /// the driver lists as schemas.
     pub root: Children,
+    /// The root lists databases, each with its own connection.
+    pub db_level: bool,
     /// Index path of the selected node. A node that is gone resolves to its nearest ancestor.
     selected: Vec<usize>,
     /// First visible row.
@@ -152,10 +176,49 @@ impl Tree {
         Some(self.rows()[self.selected()?].path.clone())
     }
 
-    /// (schema, table) when a table or view is selected.
-    pub fn selected_table(&self) -> Option<(String, String)> {
+    /// (database, schema, table) when a table or view is selected.
+    pub fn selected_table(&self) -> Option<(Option<String>, String, String)> {
         match self.load_path(&self.selected_path()?)? {
-            NodePath::Table { schema, table } => Some((schema, table)),
+            Load::Node {
+                db,
+                path: NodePath::Table { schema, table },
+            } => Some((db, schema, table)),
+            _ => None,
+        }
+    }
+
+    /// The name of the selected database node.
+    pub fn selected_database(&self) -> Option<String> {
+        match &node(&self.root, &self.selected_path()?)?.item {
+            SchemaNode::Database { name } => Some(name.clone()),
+            _ => None,
+        }
+    }
+
+    /// Selects database `name` and expands it unless it is expanded already. Returns what
+    /// to load when its children were never loaded.
+    pub fn open_database(&mut self, name: &str) -> Option<Load> {
+        let i = position(&self.root, name)?;
+        self.selected = vec![i];
+        self.ensure_visible();
+        let n = node(&self.root, &[i])?;
+        if n.expanded { None } else { self.expand() }
+    }
+
+    /// Names of the loaded children of `at`'s node.
+    pub fn loaded_names(&self, at: &Load) -> Option<Vec<String>> {
+        let path = self.index_path(at)?;
+        let c = if path.is_empty() {
+            &self.root
+        } else {
+            &node(&self.root, &path)?.children
+        };
+        match c {
+            Children::Loaded(v) => Some(
+                v.iter()
+                    .filter_map(|n| n.name().map(str::to_string))
+                    .collect(),
+            ),
             _ => None,
         }
     }
@@ -190,29 +253,48 @@ impl Tree {
     }
 
     /// What to ask the driver for to load the children at `path`.
-    fn load_path(&self, path: &[usize]) -> Option<NodePath> {
+    fn load_path(&self, path: &[usize]) -> Option<Load> {
         let name = |p: &[usize]| node(&self.root, p)?.name().map(str::to_string);
-        match path {
-            [] => Some(NodePath::Root),
-            [_] => Some(NodePath::Schema(name(path)?)),
-            [s, _] => Some(NodePath::Table {
-                schema: name(&[*s])?,
-                table: name(path)?,
-            }),
+        // Below a database the levels are those of a tree without one.
+        let skip = usize::from(self.db_level);
+        let db = match path.first() {
+            None if self.db_level => return Some(Load::Databases),
+            Some(&d) if self.db_level => Some(name(&[d])?),
             _ => None,
-        }
+        };
+        let path = match path.len().checked_sub(skip)? {
+            0 => NodePath::Root,
+            1 => NodePath::Schema(name(path)?),
+            2 => NodePath::Table {
+                schema: name(&path[..path.len() - 1])?,
+                table: name(path)?,
+            },
+            _ => return None,
+        };
+        Some(Load::Node { db, path })
     }
 
     /// Inverse of `load_path`: finds the node by name, so results survive index shifts.
-    fn index_path(&self, at: &NodePath) -> Option<Vec<usize>> {
-        Some(match at {
+    fn index_path(&self, at: &Load) -> Option<Vec<usize>> {
+        let (mut out, path) = match at {
+            Load::Databases => return Some(vec![]),
+            Load::Node { db: Some(d), path } => (vec![position(&self.root, d)?], path),
+            Load::Node { db: None, path } => (vec![], path),
+        };
+        let names: Vec<&String> = match path {
             NodePath::Root => vec![],
-            NodePath::Schema(s) => vec![position(&self.root, s)?],
-            NodePath::Table { schema, table } => {
-                let s = position(&self.root, schema)?;
-                vec![s, position(&node(&self.root, &[s])?.children, table)?]
-            }
-        })
+            NodePath::Schema(s) => vec![s],
+            NodePath::Table { schema, table } => vec![schema, table],
+        };
+        for n in names {
+            let c = if out.is_empty() {
+                &self.root
+            } else {
+                &node(&self.root, &out)?.children
+            };
+            out.push(position(c, n)?);
+        }
+        Some(out)
     }
 
     fn children_mut(&mut self, path: &[usize]) -> Option<&mut Children> {
@@ -225,7 +307,7 @@ impl Tree {
 
     /// Expands the selected node, or moves into it when it is already expanded.
     /// Returns what to load when its children were never loaded.
-    pub fn expand(&mut self) -> Option<NodePath> {
+    pub fn expand(&mut self) -> Option<Load> {
         let path = self.selected_path()?;
         let n = node_mut(&mut self.root, &path).filter(|n| n.expandable())?;
         if n.expanded {
@@ -257,7 +339,7 @@ impl Tree {
         }
     }
 
-    pub fn toggle(&mut self) -> Option<NodePath> {
+    pub fn toggle(&mut self) -> Option<Load> {
         let path = self.selected_path()?;
         if node(&self.root, &path).is_some_and(|n| n.expanded) {
             self.collapse();
@@ -268,7 +350,7 @@ impl Tree {
     }
 
     /// Reloads the selected node, or the nearest expandable ancestor (the root at the top).
-    pub fn refresh(&mut self) -> Option<NodePath> {
+    pub fn refresh(&mut self) -> Option<Load> {
         let mut path = self.selected_path().unwrap_or_default();
         while !path.is_empty() && !node(&self.root, &path).is_some_and(Node::expandable) {
             path.pop();
@@ -287,7 +369,7 @@ impl Tree {
     /// Stores a driver result. `None` (an error) collapses the node so it can be retried.
     /// Children that were expanded before a reload stay expanded; returns what to load
     /// for them.
-    pub fn loaded(&mut self, at: &NodePath, items: Option<Vec<SchemaNode>>) -> Vec<NodePath> {
+    pub fn loaded(&mut self, at: &Load, items: Option<Vec<SchemaNode>>) -> Vec<Load> {
         let Some(path) = self.index_path(at) else {
             return Vec::new();
         };
@@ -362,7 +444,11 @@ pub mod tests {
             .map(|r| {
                 let name = match r.node.map(|n| &n.item) {
                     None => "…",
-                    Some(SchemaNode::Schema { name } | SchemaNode::Table { name, .. }) => name,
+                    Some(
+                        SchemaNode::Database { name }
+                        | SchemaNode::Schema { name }
+                        | SchemaNode::Table { name, .. },
+                    ) => name,
                     Some(SchemaNode::Column { name, .. }) => name,
                     Some(_) => "?",
                 };
@@ -375,13 +461,13 @@ pub mod tests {
     pub fn sample() -> Tree {
         let mut t = Tree::default();
         t.loaded(
-            &NodePath::Root,
+            &at(NodePath::Root),
             Some(vec![schema("public"), schema("shop")]),
         );
         t.move_by(1);
-        assert_eq!(t.expand(), Some(NodePath::Schema("shop".into())));
+        assert_eq!(t.expand(), Some(at(NodePath::Schema("shop".into()))));
         t.loaded(
-            &NodePath::Schema("shop".into()),
+            &at(NodePath::Schema("shop".into())),
             Some(vec![table("customers", false), table("orders_view", true)]),
         );
         t.move_by(1);
@@ -400,10 +486,8 @@ pub mod tests {
         assert_eq!(labels(&t), ["public", "shop", " customers", " orders_view"]);
         assert_eq!(t.selected(), Some(2));
 
-        let table_path = NodePath::Table {
-            schema: "shop".into(),
-            table: "customers".into(),
-        };
+        let table_path = table_path_of("customers");
+
         assert_eq!(t.expand(), Some(table_path.clone()));
         assert_eq!(labels(&t)[3], "  …");
         t.loaded(
@@ -472,7 +556,7 @@ pub mod tests {
         let tp = t.expand().unwrap();
         t.loaded(&tp, Some(vec![column("id", true)]));
         t.move_by(-1); // shop
-        let shop = NodePath::Schema("shop".into());
+        let shop = at(NodePath::Schema("shop".into()));
         assert_eq!(t.refresh(), Some(shop.clone()));
         // The old children stay visible while the reload runs.
         assert_eq!(labels(&t).len(), 5);
@@ -493,18 +577,71 @@ pub mod tests {
         assert_eq!(t.selected(), Some(1));
     }
 
-    fn table_path_of(name: &str) -> NodePath {
-        NodePath::Table {
+    fn at(path: NodePath) -> Load {
+        Load::Node { db: None, path }
+    }
+
+    fn table_path_of(name: &str) -> Load {
+        at(NodePath::Table {
             schema: "shop".into(),
             table: name.into(),
-        }
+        })
+    }
+
+    #[test]
+    fn database_level() {
+        let mut t = Tree {
+            db_level: true,
+            ..Tree::default()
+        };
+        assert_eq!(t.refresh(), Some(Load::Databases));
+        let db = |name: &str| SchemaNode::Database { name: name.into() };
+        t.loaded(&Load::Databases, Some(vec![db("postgres"), db("test")]));
+        assert_eq!(t.selected_database().as_deref(), Some("postgres"));
+        let test = Load::root(Some("test".into()));
+        assert_eq!(t.open_database("test"), Some(test.clone()));
+        assert_eq!(t.selected(), Some(1));
+        // Opening an expanded database again only selects it.
+        assert_eq!(t.open_database("test"), None);
+        t.loaded(&test, Some(vec![schema("public"), schema("shop")]));
+        assert_eq!(labels(&t), ["postgres", "test", " public", " shop"]);
+        assert_eq!(t.loaded_names(&test).unwrap(), ["public", "shop"]);
+        t.move_by(2);
+        let shop = Load::Node {
+            db: Some("test".into()),
+            path: NodePath::Schema("shop".into()),
+        };
+        assert_eq!(t.expand(), Some(shop.clone()));
+        t.loaded(&shop, Some(vec![table("customers", false)]));
+        t.move_by(1);
+        assert_eq!(
+            t.selected_table(),
+            Some((Some("test".into()), "shop".into(), "customers".into()))
+        );
+        assert_eq!(
+            t.expand(),
+            Some(Load::Node {
+                db: Some("test".into()),
+                path: NodePath::Table {
+                    schema: "shop".into(),
+                    table: "customers".into()
+                }
+            })
+        );
+        // A database that fails to load collapses so it can be retried.
+        t.select(0);
+        let pg = Load::root(Some("postgres".into()));
+        assert_eq!(t.expand(), Some(pg.clone()));
+        t.loaded(&pg, None);
+        assert_eq!(labels(&t)[..2], ["postgres", "test"]);
+        assert_eq!(t.expand(), Some(pg));
     }
 
     #[test]
     fn move_clamps_and_scrolls_into_view() {
         let mut t = Tree::default();
         t.loaded(
-            &NodePath::Root,
+            &at(NodePath::Root),
             Some((0..10).map(|i| schema(&format!("s{i}"))).collect()),
         );
         t.height = 3;

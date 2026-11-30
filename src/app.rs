@@ -22,7 +22,11 @@ use ratatui_textarea::{CursorMove, TextArea};
 use tokio::sync::mpsc;
 
 use crate::form::{self, Form};
-use crate::ui::{self, grid::Grid, tree::Tree};
+use crate::ui::{
+    self,
+    grid::Grid,
+    tree::{Load, Tree},
+};
 
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 /// How often the status bar's elapsed time is redrawn while a query runs.
@@ -39,8 +43,14 @@ pub enum AppMsg {
     },
     Children {
         generation: u64,
-        path: NodePath,
+        path: Load,
         result: Result<Vec<SchemaNode>, String>,
+    },
+    /// A connection to another database of the open connection, for browsing it.
+    DbConnected {
+        generation: u64,
+        database: String,
+        result: Result<Arc<dyn Driver>, String>,
     },
     Query {
         generation: u64,
@@ -68,12 +78,16 @@ pub enum AppMsg {
     /// Tables and columns of one schema for the completion cache.
     SchemaTables {
         generation: u64,
+        /// The current database when the load started.
+        database: Option<String>,
         schema: String,
         result: Result<BTreeMap<String, TableInfo>, String>,
     },
     /// `sqls` started (or not) for a connection.
     LspStarted {
         generation: u64,
+        /// `App::lsp_epoch` of the start; only the latest start counts.
+        epoch: u64,
         result: Result<Arc<Sqls>, String>,
     },
     /// LSP answer to completion request `seq`.
@@ -164,7 +178,14 @@ impl Panel {
 /// The open connection. Clone `driver` into a task to call it.
 pub struct Active {
     pub index: usize,
+    /// Runs the editor's queries and fills the completion cache: the connection to
+    /// `database`.
     pub driver: Arc<dyn Driver>,
+    /// Postgres: the current database. MySQL: `None` (one connection, no database level).
+    pub database: Option<String>,
+    /// Postgres: a connection per database opened in the tree, the current one included;
+    /// `None` while it is being opened. All are dropped (closed) with `Active`.
+    pub dbs: BTreeMap<String, Option<Arc<dyn Driver>>>,
 }
 
 #[derive(Default)]
@@ -266,6 +287,11 @@ pub struct App {
     pub connecting: Option<usize>,
     /// Bumped on every connect and disconnect.
     generation: u64,
+    /// Password of the open connection, for its connections to other databases. Memory
+    /// only; never shown, saved or logged.
+    password: String,
+    /// Database to make current once its connection is open (Enter on it).
+    switch_to: Option<String>,
     pub tree: Tree,
     pub status: Status,
     pub password_prompt: Option<PasswordPrompt>,
@@ -303,6 +329,9 @@ pub struct App {
     pub lsp: Option<Arc<Sqls>>,
     /// Failed LSP requests in a row; at `LSP_MAX_FAILURES` the LSP is stopped.
     lsp_failures: u32,
+    /// Bumped on every `sqls` start; `lsp_starting` until the latest one has answered.
+    lsp_epoch: u64,
+    lsp_starting: bool,
     /// The `sqls` program, if found (`DBXCTR_SQLS` or PATH).
     pub sqls: Option<PathBuf>,
     /// OS keyring; a fake in tests.
@@ -405,6 +434,8 @@ impl App {
             active: None,
             connecting: None,
             generation: 0,
+            password: String::new(),
+            switch_to: None,
             tree: Tree::default(),
             status: Status::None,
             password_prompt: None,
@@ -432,6 +463,8 @@ impl App {
             lsp_pending: None,
             lsp: None,
             lsp_failures: 0,
+            lsp_epoch: 0,
+            lsp_starting: false,
             sqls: lsp::find(),
             secrets: Arc::new(OsKeyring),
             keyring_warned: false,
@@ -770,6 +803,7 @@ impl App {
             return;
         }
         let driver = active.driver.clone();
+        let database = active.database.clone();
         let generation = self.generation;
         self.spawn(async move {
             let load = async {
@@ -796,6 +830,7 @@ impl App {
             let result = load.await.map_err(|e| format!("{e:#}"));
             AppMsg::SchemaTables {
                 generation,
+                database,
                 schema,
                 result,
             }
@@ -953,10 +988,16 @@ impl App {
 
     /// `s` in the schema tree: appends a SELECT for the selected table or view and runs it.
     fn select_table(&mut self) {
-        let (Some(active), Some((schema, table))) = (&self.active, self.tree.selected_table())
+        let (Some(active), Some((db, schema, table))) = (&self.active, self.tree.selected_table())
         else {
             return;
         };
+        // Queries go to the current database only.
+        if let Some(db) = db.filter(|d| active.database.as_ref() != Some(d)) {
+            self.status =
+                Status::Info(format!("{table} is in database {db} · Enter on {db} first"));
+            return;
+        }
         let kind = self.connections[active.index].kind;
         let sql = format!(
             "SELECT * FROM {}.{} LIMIT 100;",
@@ -1025,21 +1066,114 @@ impl App {
         });
     }
 
-    fn load_children(&self, path: NodePath) {
-        let Some(active) = &self.active else { return };
-        let driver = active.driver.clone();
+    /// Loads tree children in the background. A database without a connection gets one
+    /// first; its root loads when that is open.
+    fn load_children(&mut self, path: Load) {
+        let Some(active) = &mut self.active else {
+            return;
+        };
+        let driver = match &path {
+            Load::Node { db: Some(db), .. } => match active.dbs.get(db) {
+                Some(Some(d)) => d.clone(),
+                Some(None) => return,
+                None => {
+                    active.dbs.insert(db.clone(), None);
+                    let mut config = self.connections[active.index].clone();
+                    config.database = Some(db.clone());
+                    return self.open_database(config);
+                }
+            },
+            _ => active.driver.clone(),
+        };
+        // With a database configured, the root shows only that one.
+        let configured = self.connections[active.index].database.clone();
         let generation = self.generation;
         self.spawn(async move {
-            let result = driver
-                .list_children(&path)
-                .await
-                .map_err(|e| format!("{e:#}"));
+            let result = match &path {
+                Load::Databases => match configured {
+                    Some(d) => Ok(vec![d]),
+                    None => driver.list_databases().await,
+                }
+                .map(|v| {
+                    v.into_iter()
+                        .map(|name| SchemaNode::Database { name })
+                        .collect()
+                }),
+                Load::Node { path, .. } => driver.list_children(path).await,
+            };
             AppMsg::Children {
                 generation,
                 path,
+                result: result.map_err(|e| format!("{e:#}")),
+            }
+        });
+    }
+
+    /// Opens a browsing connection to `config.database`, with the settings (read-only
+    /// included) and password of the open connection.
+    fn open_database(&self, config: ConnectionConfig) {
+        let password = self.password.clone();
+        let generation = self.generation;
+        self.spawn(async move {
+            let result = db::connect(&config, &password)
+                .await
+                .map(Arc::from)
+                .map_err(|e| format!("{e:#}"));
+            AppMsg::DbConnected {
+                generation,
+                database: config.database.unwrap_or_default(),
                 result,
             }
         });
+    }
+
+    /// Enter on a database that is not current: makes it current once its connection is
+    /// open, and expands it.
+    fn switch_database(&mut self, db: String) {
+        if self.running.is_some() {
+            self.status = Status::Info("a query is running · switch database when it ends".into());
+            return;
+        }
+        if let Some(p) = self.tree.open_database(&db) {
+            self.load_children(p);
+        }
+        let open = self
+            .active
+            .as_ref()
+            .is_some_and(|a| matches!(a.dbs.get(&db), Some(Some(_))));
+        if open {
+            self.use_database(db);
+        } else {
+            self.switch_to = Some(db);
+        }
+    }
+
+    /// Makes the open connection to `db` the one for queries, the completion cache and sqls.
+    fn use_database(&mut self, db: String) {
+        if self.running.is_some() {
+            self.status = Status::Info("a query is running · switch database when it ends".into());
+            return;
+        }
+        let Some(active) = &mut self.active else {
+            return;
+        };
+        let Some(Some(driver)) = active.dbs.get(&db) else {
+            return;
+        };
+        active.driver = driver.clone();
+        active.database = Some(db.clone());
+        let mut config = self.connections[active.index].clone();
+        config.database = Some(db.clone());
+        self.status = Status::Info(format!("using database {db}"));
+        self.close_completion();
+        // Schema names now if the tree has them, else when its root arrives.
+        let names = self.tree.loaded_names(&Load::root(Some(db)));
+        self.reset_cache(names.unwrap_or_default());
+        if self.lsp.is_some() || self.lsp_starting {
+            self.stop_lsp();
+            let password = self.password.clone();
+            self.start_lsp(&config, &password);
+        }
     }
 
     pub fn panel_at(&self, x: u16, y: u16) -> Option<Panel> {
@@ -1160,7 +1294,23 @@ impl App {
                 match result {
                     Ok(driver) => {
                         self.status = Status::Info(format!("connected to {name}"));
-                        self.active = Some(Active { index, driver });
+                        let c = &self.connections[index];
+                        // Postgres: the root lists databases; the session's is current.
+                        let database = (c.kind == DbKind::Postgres).then(|| {
+                            c.database
+                                .clone()
+                                .unwrap_or_else(|| db::postgres::DEFAULT_DATABASE.into())
+                        });
+                        self.tree.db_level = database.is_some();
+                        self.active = Some(Active {
+                            index,
+                            dbs: database
+                                .iter()
+                                .map(|d| (d.clone(), Some(driver.clone())))
+                                .collect(),
+                            driver,
+                            database,
+                        });
                         if let Some(p) = self.tree.refresh() {
                             self.load_children(p);
                         }
@@ -1177,6 +1327,7 @@ impl App {
                     }
                     Err(e) => {
                         self.status = Status::Error(format!("{name}: {e}"));
+                        self.password.clear();
                         self.stop_lsp();
                     }
                 }
@@ -1219,7 +1370,8 @@ impl App {
                 result,
             } if generation == self.generation => match result {
                 Ok(items) => {
-                    if path == NodePath::Root {
+                    let current = self.active.as_ref().and_then(|a| a.database.clone());
+                    if path == Load::root(current.clone()) {
                         let names = items
                             .iter()
                             .filter_map(|n| match n {
@@ -1232,12 +1384,42 @@ impl App {
                     for p in self.tree.loaded(&path, Some(items)) {
                         self.load_children(p);
                     }
+                    // The current database opens by itself, as the schemas did before.
+                    if path == Load::Databases
+                        && let Some(p) = current.and_then(|d| self.tree.open_database(&d))
+                    {
+                        self.load_children(p);
+                    }
                 }
                 Err(e) => {
                     self.tree.loaded(&path, None);
                     self.status = Status::Error(e);
                 }
             },
+            AppMsg::DbConnected {
+                generation,
+                database,
+                result,
+            } if generation == self.generation => {
+                let Some(active) = &mut self.active else {
+                    return;
+                };
+                let switch = self.switch_to.take_if(|d| *d == database).is_some();
+                match result {
+                    Ok(driver) => {
+                        active.dbs.insert(database.clone(), Some(driver));
+                        self.load_children(Load::root(Some(database.clone())));
+                        if switch {
+                            self.use_database(database);
+                        }
+                    }
+                    Err(e) => {
+                        active.dbs.remove(&database);
+                        self.tree.loaded(&Load::root(Some(database.clone())), None);
+                        self.status = Status::Error(format!("{database}: {e}"));
+                    }
+                }
+            }
             AppMsg::Query {
                 generation,
                 result,
@@ -1261,9 +1443,12 @@ impl App {
             }
             AppMsg::SchemaTables {
                 generation,
+                database,
                 schema,
                 result,
-            } if generation == self.generation => {
+            } if generation == self.generation
+                && self.active.as_ref().is_some_and(|a| a.database == database) =>
+            {
                 self.cache_loading.remove(&schema);
                 match result {
                     Ok(tables) => {
@@ -1274,9 +1459,18 @@ impl App {
                     Err(e) => self.status = Status::Error(format!("completion: {e}")),
                 }
             }
-            AppMsg::LspStarted { generation, result } => {
+            AppMsg::LspStarted {
+                generation,
+                epoch,
+                result,
+            } => {
                 let current = generation == self.generation
+                    && self.lsp_starting
+                    && epoch == self.lsp_epoch
                     && (self.active.is_some() || self.connecting.is_some());
+                if current {
+                    self.lsp_starting = false;
+                }
                 match result {
                     Ok(l) if current => {
                         self.lsp = Some(l);
@@ -1315,6 +1509,7 @@ impl App {
             // A result for a connection that is gone.
             AppMsg::Connected { .. }
             | AppMsg::Children { .. }
+            | AppMsg::DbConnected { .. }
             | AppMsg::Query { .. }
             | AppMsg::SchemaTables { .. }
             | AppMsg::LspCompletion { .. } => {}
@@ -1992,7 +2187,13 @@ impl App {
                     self.load_children(p);
                 }
             }
-            (Panel::Schema, KeyCode::Enter) => self.tree_toggle(),
+            // On a database that is not current Enter switches to it; else open/close.
+            (Panel::Schema, KeyCode::Enter) => match self.tree.selected_database() {
+                Some(db) if self.active.as_ref().and_then(|a| a.database.as_ref()) != Some(&db) => {
+                    self.switch_database(db)
+                }
+                _ => self.tree_toggle(),
+            },
             (Panel::Schema, KeyCode::Char('r')) if self.active.is_some() => {
                 if let Some(p) = self.tree.refresh() {
                     self.load_children(p);
@@ -2263,16 +2464,8 @@ impl App {
         let config = self.connections[index].clone();
         self.status = Status::Info(format!("connecting to {}…", config.name));
         let generation = self.generation;
-        if let Some(program) = self.sqls.clone() {
-            let (config, password) = (config.clone(), password.clone());
-            self.spawn(async move {
-                let result = Sqls::start(&program, &config, &password)
-                    .await
-                    .map(Arc::new)
-                    .map_err(|e| format!("sqls: {e:#}"));
-                AppMsg::LspStarted { generation, result }
-            });
-        }
+        self.start_lsp(&config, &password);
+        self.password = password.clone();
         self.spawn(async move {
             let result = db::connect(&config, &password)
                 .await
@@ -2286,6 +2479,28 @@ impl App {
         });
     }
 
+    /// Starts `sqls` for `config` (its `database` is the `dbName`), if it is installed.
+    fn start_lsp(&mut self, config: &ConnectionConfig, password: &str) {
+        let Some(program) = self.sqls.clone() else {
+            return;
+        };
+        self.lsp_epoch += 1;
+        self.lsp_starting = true;
+        let (generation, epoch) = (self.generation, self.lsp_epoch);
+        let (config, password) = (config.clone(), password.to_string());
+        self.spawn(async move {
+            let result = Sqls::start(&program, &config, &password)
+                .await
+                .map(Arc::new)
+                .map_err(|e| format!("sqls: {e:#}"));
+            AppMsg::LspStarted {
+                generation,
+                epoch,
+                result,
+            }
+        });
+    }
+
     /// Drops the connection (or a connect in progress) and forgets the tree.
     fn disconnect(&mut self) {
         if self.active.is_some() || self.connecting.is_some() {
@@ -2293,7 +2508,10 @@ impl App {
         }
         self.cancel_query();
         self.generation += 1;
+        // Dropping `Active` closes every connection of it, browsing ones included.
         self.active = None;
+        self.password.clear();
+        self.switch_to = None;
         self.connecting = None;
         self.running = None;
         self.tree.clear();
@@ -2307,6 +2525,8 @@ impl App {
     fn stop_lsp(&mut self) {
         self.lsp_pending = None;
         self.lsp_failures = 0;
+        // A start still running is stopped when it answers.
+        self.lsp_starting = false;
         if let Some(l) = self.lsp.take() {
             tokio::spawn(async move { l.stop().await });
         }
@@ -2762,9 +2982,21 @@ pub mod tests {
     /// Answers `list_children` from a fixed schema: shop -> customers (view: totals).
     /// `execute`: "sleep" waits for `cancel`, "fail" errors, "update…" affects 2 rows,
     /// anything else returns one row [sql, NULL] in columns [sql, n].
+    /// Databases: postgres, test. `db`: the database it stands for; another than the
+    /// default adds a schema `<db>_only` to the root.
     #[derive(Default)]
     pub struct FakeDriver {
         cancelled: tokio::sync::Notify,
+        db: Option<String>,
+    }
+
+    impl FakeDriver {
+        fn on(db: &str) -> Arc<dyn Driver> {
+            Arc::new(FakeDriver {
+                db: Some(db.into()),
+                ..FakeDriver::default()
+            })
+        }
     }
 
     impl Driver for FakeDriver {
@@ -2792,11 +3024,17 @@ pub mod tests {
         fn list_children<'a>(&'a self, path: &'a NodePath) -> BoxFuture<'a, Vec<SchemaNode>> {
             Box::pin(async move {
                 Ok(match path {
-                    NodePath::Root => vec![schema("shop")],
+                    NodePath::Root => [schema("shop")]
+                        .into_iter()
+                        .chain(self.db.iter().map(|d| schema(&format!("{d}_only"))))
+                        .collect(),
                     NodePath::Schema(_) => vec![table("customers", false), table("totals", true)],
                     NodePath::Table { .. } => vec![column("id", true), column("name", false)],
                 })
             })
+        }
+        fn list_databases(&self) -> BoxFuture<'_, Vec<String>> {
+            Box::pin(async { Ok(vec!["postgres".into(), "test".into()]) })
         }
         /// Only "shop" has columns.
         fn schema_columns<'a>(
@@ -2866,7 +3104,8 @@ pub mod tests {
         app
     }
 
-    /// Connected to `FakeDriver` with the root loaded, drawn at 100x30.
+    /// Connected to `FakeDriver` without a database: postgres (current, expanded: shop)
+    /// and test, postgres selected. Drawn at 100x30.
     pub async fn connected_app() -> (App, mpsc::UnboundedReceiver<AppMsg>) {
         let (mut app, mut rx) = new_app();
         app.connections = vec![conn("a"), conn("b")];
@@ -2876,8 +3115,10 @@ pub mod tests {
             index: 0,
             result: Ok(Arc::new(FakeDriver::default())),
         });
-        let msg = next(&mut rx).await;
-        app.handle(msg);
+        for _ in 0..2 {
+            let msg = next(&mut rx).await; // the databases, then the schemas of postgres
+            app.handle(msg);
+        }
         draw(&mut app);
         (app, rx)
     }
@@ -3714,6 +3955,7 @@ pub mod tests {
     async fn s_selects_from_table() {
         let (mut app, mut rx) = connected_app().await;
         app.focus = Panel::Schema;
+        app.handle(key(KeyCode::Down)); // shop
         app.handle(key(KeyCode::Right));
         app.handle(next(&mut rx).await);
         app.handle(key(KeyCode::Char('s'))); // on the schema: nothing
@@ -4251,12 +4493,14 @@ pub mod tests {
         let (mut app, mut rx) = connected_app().await;
         assert!(matches!(app.status, Status::Info(ref s) if s == "connected to a"));
         app.handle(key(KeyCode::Char('2')));
+        app.handle(key(KeyCode::Right)); // postgres is open: into shop
         app.handle(key(KeyCode::Right));
         app.handle(next(&mut rx).await);
         app.handle(key(KeyCode::Down));
         app.handle(key(KeyCode::Enter));
         app.handle(next(&mut rx).await);
-        assert_eq!(app.tree.rows().len(), 5); // shop, customers, id, name, totals
+        // postgres, shop, customers, id, name, totals, test
+        assert_eq!(app.tree.rows().len(), 7);
 
         // A result from before a disconnect is dropped.
         app.handle(key(KeyCode::Char('r')));
@@ -4286,6 +4530,257 @@ pub mod tests {
         assert_eq!(app.focus, Panel::Schema);
     }
 
+    fn tree_labels(app: &App) -> Vec<String> {
+        app.tree
+            .rows()
+            .iter()
+            .map(|r| {
+                let name = match r.node.map(|n| &n.item) {
+                    Some(
+                        SchemaNode::Database { name }
+                        | SchemaNode::Schema { name }
+                        | SchemaNode::Table { name, .. }
+                        | SchemaNode::Column { name, .. },
+                    ) => name.as_str(),
+                    _ => "…",
+                };
+                format!("{}{name}", " ".repeat(r.depth))
+            })
+            .collect()
+    }
+
+    fn screen_text(app: &mut App) -> String {
+        let buf = render(app, 100, 30);
+        (0..30)
+            .map(|y| (0..100).map(|x| buf[(x, y)].symbol()).collect::<String>() + "\n")
+            .collect()
+    }
+
+    fn active(app: &App) -> &Active {
+        app.active.as_ref().unwrap()
+    }
+
+    /// Answers the next browsing connect with `FakeDriver::on(database)`.
+    async fn open_fake_db(app: &mut App, rx: &mut mpsc::UnboundedReceiver<AppMsg>) {
+        let AppMsg::DbConnected {
+            generation,
+            database,
+            ..
+        } = next(rx).await
+        else {
+            panic!("expected a browsing connect");
+        };
+        app.handle(AppMsg::DbConnected {
+            generation,
+            result: Ok(FakeDriver::on(&database)),
+            database,
+        });
+    }
+
+    #[tokio::test]
+    async fn without_database_all_databases_and_the_current_one_open() {
+        let (mut app, _rx) = connected_app().await;
+        assert_eq!(tree_labels(&app), ["postgres", " shop", "test"]);
+        assert_eq!(app.tree.selected(), Some(0));
+        assert_eq!(active(&app).database.as_deref(), Some("postgres"));
+        assert_eq!(active(&app).dbs.len(), 1, "no connection before an expand");
+        assert_eq!(app.cache.schemas, ["shop"]);
+        app.status = Status::None;
+        let s = screen_text(&mut app);
+        assert!(s.contains("▾ postgres (current)"), "{s}");
+        assert!(s.contains("▸ test "), "{s}");
+        assert!(s.contains("a/postgres (postgres, read-only)"), "{s}");
+    }
+
+    #[tokio::test]
+    async fn with_database_only_that_one_at_the_root() {
+        let (mut app, mut rx) = new_app();
+        app.connections = vec![ConnectionConfig {
+            database: Some("test".into()),
+            ..conn("a")
+        }];
+        app.handle(AppMsg::Connected {
+            generation: 0,
+            index: 0,
+            result: Ok(FakeDriver::on("test")),
+        });
+        for _ in 0..2 {
+            app.handle(next(&mut rx).await);
+        }
+        assert_eq!(tree_labels(&app), ["test", " shop", " test_only"]);
+        assert_eq!(active(&app).database.as_deref(), Some("test"));
+        assert_eq!(app.cache.schemas, ["shop", "test_only"]);
+    }
+
+    #[tokio::test]
+    async fn expanding_another_database_opens_a_connection_lazily() {
+        let (mut app, mut rx) = connected_app().await;
+        app.focus = Panel::Schema;
+        app.tree.select(2); // test
+        app.handle(key(KeyCode::Right));
+        assert_eq!(tree_labels(&app)[3], " …");
+        assert!(matches!(active(&app).dbs.get("test"), Some(None)));
+        open_fake_db(&mut app, &mut rx).await;
+        app.handle(next(&mut rx).await);
+        assert_eq!(
+            tree_labels(&app),
+            ["postgres", " shop", "test", " shop", " test_only"]
+        );
+        // Browsing only: queries and completion stay on postgres.
+        let a = active(&app);
+        assert_eq!(a.database.as_deref(), Some("postgres"));
+        assert!(Arc::ptr_eq(&a.driver, a.dbs["postgres"].as_ref().unwrap()));
+        assert_eq!(app.cache.schemas, ["shop"]);
+        // Its tables load through its own connection.
+        app.tree.select(4);
+        app.handle(key(KeyCode::Right));
+        app.handle(next(&mut rx).await);
+        assert_eq!(tree_labels(&app)[5], "  customers");
+        // `s` there does not run on the current database.
+        app.handle(key(KeyCode::Down));
+        app.handle(key(KeyCode::Char('s')));
+        assert!(app.editor.is_empty() && app.running.is_none());
+        assert!(matches!(app.status, Status::Info(ref s) if s.contains("in database test")));
+    }
+
+    #[tokio::test]
+    async fn a_database_that_cannot_be_opened_shows_an_error() {
+        let (mut app, mut rx) = connected_app().await;
+        app.focus = Panel::Schema;
+        app.tree.select(2);
+        app.handle(key(KeyCode::Right));
+        let AppMsg::DbConnected { generation, .. } = next(&mut rx).await else {
+            panic!("expected a browsing connect");
+        };
+        app.handle(AppMsg::DbConnected {
+            generation,
+            database: "test".into(),
+            result: Err("permission denied for database \"test\"".into()),
+        });
+        assert!(
+            matches!(app.status, Status::Error(ref e) if e.starts_with("test: permission denied"))
+        );
+        assert_eq!(tree_labels(&app), ["postgres", " shop", "test"]);
+        assert!(!active(&app).dbs.contains_key("test"));
+        // Right tries again.
+        app.handle(key(KeyCode::Right));
+        assert!(matches!(active(&app).dbs.get("test"), Some(None)));
+    }
+
+    #[tokio::test]
+    async fn enter_on_a_database_switches_to_it() {
+        let (mut app, mut rx) = connected_app().await;
+        app.handle(rx.recv().await.unwrap()); // public
+        // Refused while a query runs; nothing opens.
+        app.editor.insert_str("sleep");
+        app.handle(key(KeyCode::F(5)));
+        app.focus = Panel::Schema;
+        app.tree.select(2);
+        app.handle(key(KeyCode::Enter));
+        assert!(matches!(app.status, Status::Info(ref s) if s.contains("a query is running")));
+        assert_eq!(active(&app).database.as_deref(), Some("postgres"));
+        assert_eq!(tree_labels(&app).len(), 3);
+        app.handle(ctrl('c'));
+        while app.running.is_some() {
+            app.handle(next(&mut rx).await);
+        }
+
+        // Enter: opens the connection, then makes it current.
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(app.switch_to.as_deref(), Some("test"));
+        open_fake_db(&mut app, &mut rx).await;
+        let a = active(&app);
+        assert_eq!(a.database.as_deref(), Some("test"));
+        assert!(Arc::ptr_eq(&a.driver, a.dbs["test"].as_ref().unwrap()));
+        assert!(matches!(app.status, Status::Info(ref s) if s == "using database test"));
+        // The cache was reset; it gets the schema names when the root arrives.
+        assert!(app.cache.schemas.is_empty() && app.cache.tables.is_empty());
+        app.handle(next(&mut rx).await);
+        assert_eq!(app.cache.schemas, ["shop", "test_only"]);
+        // A cache load from postgres that ends late is dropped.
+        app.handle(AppMsg::SchemaTables {
+            generation: app.generation,
+            database: Some("postgres".into()),
+            schema: "old".into(),
+            result: Ok(BTreeMap::new()),
+        });
+        assert!(!app.cache.tables.contains_key("old"));
+        app.status = Status::None;
+        let s = screen_text(&mut app);
+        assert!(s.contains("▾ test (current)") && !s.contains("postgres (current)"));
+        assert!(s.contains("a/test (postgres, read-only)"), "{s}");
+
+        // Enter on the current database only closes and opens it.
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(tree_labels(&app), ["postgres", " shop", "test"]);
+        assert_eq!(active(&app).database.as_deref(), Some("test"));
+        // Back to postgres: its connection is open, so at once.
+        app.tree.select(0);
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(active(&app).database.as_deref(), Some("postgres"));
+        assert!(app.switch_to.is_none());
+        assert_eq!(app.cache.schemas, ["shop"]);
+    }
+
+    #[tokio::test]
+    async fn switching_restarts_sqls_and_ignores_older_starts() {
+        let (mut app, mut rx) = connected_app().await;
+        with_fake_lsp(&mut app);
+        app.sqls = Some(PathBuf::from("no/such/dir/sqls"));
+        app.active
+            .as_mut()
+            .unwrap()
+            .dbs
+            .insert("test".into(), Some(FakeDriver::on("test")));
+        let epoch = app.lsp_epoch;
+        app.use_database("test".into());
+        assert!(app.lsp.is_none() && app.lsp_starting);
+        assert_eq!(app.lsp_epoch, epoch + 1);
+        app.handle(AppMsg::LspStarted {
+            generation: app.generation,
+            epoch,
+            result: Err("old start".into()),
+        });
+        assert!(app.lsp_starting, "an older start does not count");
+        pump(&mut app, &mut rx, |a| !a.lsp_starting).await;
+        assert!(
+            matches!(app.status, Status::Info(ref s) if s.contains("built-in completion only"))
+        );
+    }
+
+    #[tokio::test]
+    async fn disconnect_closes_every_database_connection() {
+        let (mut app, mut rx) = connected_app().await;
+        let test = FakeDriver::on("test");
+        let weak = [Arc::downgrade(&test), Arc::downgrade(&active(&app).driver)];
+        app.handle(AppMsg::DbConnected {
+            generation: app.generation,
+            database: "test".into(),
+            result: Ok(test),
+        });
+        // The cache load of public and the schemas of test; their tasks are done.
+        for _ in 0..2 {
+            app.handle(rx.recv().await.unwrap());
+        }
+        assert_eq!(active(&app).dbs.len(), 2);
+        let old = app.generation;
+        app.focus = Panel::Connections;
+        app.handle(key(KeyCode::Char('d')));
+        assert!(
+            weak.iter().all(|w| w.upgrade().is_none()),
+            "a connection is still open"
+        );
+        // One that finishes opening after the disconnect is closed too.
+        let late = FakeDriver::on("test");
+        let w = Arc::downgrade(&late);
+        app.handle(AppMsg::DbConnected {
+            generation: old,
+            database: "test".into(),
+            result: Ok(late),
+        });
+        assert!(w.upgrade().is_none());
+    }
+
     #[tokio::test]
     async fn rows_hit_and_click_toggles() {
         // 100x30: Connections rows start at y=1, Schema border at y=12, rows from y=13.
@@ -4294,28 +4789,38 @@ pub mod tests {
         assert_eq!(app.row_at(Panel::Connections, 5, 2), Some(1));
         assert_eq!(app.row_at(Panel::Connections, 5, 3), None);
         assert_eq!(app.row_at(Panel::Connections, 0, 1), None); // border
+        // postgres, shop, test
         assert_eq!(app.row_at(Panel::Schema, 5, 13), Some(0));
-        assert_eq!(app.row_at(Panel::Schema, 5, 14), None);
+        assert_eq!(app.row_at(Panel::Schema, 5, 15), Some(2));
+        assert_eq!(app.row_at(Panel::Schema, 5, 16), None);
 
         app.handle(click(5, 2));
         assert_eq!(app.conn_list.selected(), Some(1));
         assert_eq!(app.focus, Panel::Connections);
 
-        // Click on the arrow of "shop" expands it; the second click of a double-click
-        // does not collapse it again.
-        app.handle(click(1, 13));
-        app.handle(click(1, 13));
+        // Click on the arrow of "shop" (depth 1) expands it; the second click of a
+        // double-click does not collapse it again.
+        app.handle(click(3, 14));
+        app.handle(click(3, 14));
         assert_eq!(app.focus, Panel::Schema);
         app.handle(next(&mut rx).await);
-        assert_eq!(app.tree.rows().len(), 3);
-        // Click on an unselected row selects, a click on the selected row toggles.
-        app.handle(click(10, 14));
-        assert_eq!(app.tree.selected(), Some(1));
-        assert_eq!(app.tree.rows().len(), 3);
-        app.last_click = None;
-        app.handle(click(10, 14));
-        app.handle(next(&mut rx).await);
         assert_eq!(app.tree.rows().len(), 5);
+        // Click on an unselected row selects, a click on the selected row toggles.
+        app.handle(click(10, 15));
+        assert_eq!(app.tree.selected(), Some(2));
+        assert_eq!(app.tree.rows().len(), 5);
+        app.last_click = None;
+        app.handle(click(10, 15));
+        app.handle(next(&mut rx).await);
+        assert_eq!(app.tree.rows().len(), 7);
+        // A click on a database that is not current only expands it (no switch).
+        app.last_click = None;
+        app.handle(click(1, 19));
+        assert_eq!(app.tree.selected_database().as_deref(), Some("test"));
+        let a = app.active.as_ref().unwrap();
+        assert_eq!(a.database.as_deref(), Some("postgres"));
+        assert!(matches!(a.dbs.get("test"), Some(None)), "opening");
+        assert!(app.switch_to.is_none());
     }
 
     fn grouped(names: &[(&str, Option<&str>)]) -> Vec<ConnectionConfig> {
@@ -4614,7 +5119,7 @@ pub mod tests {
     async fn wheel_scrolls_panel_under_pointer() {
         let (mut app, _rx) = connected_app().await;
         app.tree.loaded(
-            &NodePath::Root,
+            &Load::Databases,
             Some((0..40).map(|i| schema(&format!("s{i}"))).collect()),
         );
         draw(&mut app);
@@ -5257,18 +5762,23 @@ pub mod tests {
             app.connect(0, "test".into());
             let connected = next(&mut rx).await;
             app.handle(connected);
-            for name in ["", "shop", "customers"] {
-                if !name.is_empty() {
-                    let rows = app.tree.rows();
-                    let i = rows.iter().position(|r| {
-                        r.node.is_some_and(|n| matches!(&n.item,
-                            SchemaNode::Schema { name: s } | SchemaNode::Table { name: s, .. } if s == name))
-                    });
-                    drop(rows);
-                    app.tree
-                        .select(i.unwrap_or_else(|| panic!("{kind:?}: no {name}")));
-                    app.handle(key(KeyCode::Right));
-                }
+            // Postgres: the database list, then the configured database opens by itself.
+            while !tree_labels(&app).iter().any(|l| l.trim() == "shop") {
+                app.handle(next(&mut rx).await);
+            }
+            if kind == DbKind::Postgres {
+                assert_eq!(tree_labels(&app)[0], "test", "only the configured database");
+            }
+            for name in ["shop", "customers"] {
+                let rows = app.tree.rows();
+                let i = rows.iter().position(|r| {
+                    r.node.is_some_and(|n| matches!(&n.item,
+                        SchemaNode::Schema { name: s } | SchemaNode::Table { name: s, .. } if s == name))
+                });
+                drop(rows);
+                app.tree
+                    .select(i.unwrap_or_else(|| panic!("{kind:?}: no {name}")));
+                app.handle(key(KeyCode::Right));
                 let msg = next(&mut rx).await;
                 app.handle(msg);
                 if let Status::Error(e) = &app.status {
@@ -5338,6 +5848,145 @@ pub mod tests {
             assert_eq!(g.columns, ["n"], "{kind:?}");
             assert_eq!(g.rows, [vec![s("2")]], "{kind:?}");
         }
+    }
+
+    /// Handles messages until `done`, failing on an error in the status bar.
+    async fn real_pump(
+        app: &mut App,
+        rx: &mut mpsc::UnboundedReceiver<AppMsg>,
+        what: &str,
+        done: impl Fn(&App) -> bool,
+    ) {
+        let deadline = Instant::now() + Duration::from_secs(15);
+        while !done(app) {
+            let msg = tokio::time::timeout_at(deadline.into(), rx.recv())
+                .await
+                .unwrap_or_else(|_| panic!("timed out: {what}"))
+                .unwrap();
+            app.handle(msg);
+            if let Status::Error(e) = &app.status {
+                panic!("{what}: {e}");
+            }
+        }
+    }
+
+    fn first_cell(app: &App) -> Option<String> {
+        match &app.results.as_ref()?.outcome {
+            Outcome::Rows(g) => g.rows.first()?.first()?.clone(),
+            Outcome::Error(e) => Some(format!("error: {e}")),
+            Outcome::Affected(n) => Some(format!("affected {n}")),
+        }
+    }
+
+    /// Runs `sql` from the editor and waits for its result.
+    async fn real_run(
+        app: &mut App,
+        rx: &mut mpsc::UnboundedReceiver<AppMsg>,
+        sql: &str,
+    ) -> String {
+        app.editor = TextArea::default();
+        app.editor.insert_str(sql);
+        app.results = None;
+        app.execute(sql.into());
+        let deadline = Instant::now() + Duration::from_secs(15);
+        while app.running.is_some() {
+            let msg = tokio::time::timeout_at(deadline.into(), rx.recv())
+                .await
+                .expect("query timed out")
+                .unwrap();
+            app.handle(msg);
+        }
+        first_cell(app).unwrap_or_default()
+    }
+
+    /// Postgres without a database: databases listed, `test` browsed through a second
+    /// connection, then made current; read-only still holds on both layers there.
+    #[tokio::test]
+    #[ignore]
+    async fn real_postgres_databases_browse_and_switch() {
+        let (mut app, mut rx) = new_app();
+        app.connections = vec![ConnectionConfig {
+            port: 55432,
+            user: "test".into(),
+            database: None,
+            read_only: true,
+            tls: TlsMode::Prefer,
+            ..conn("docker")
+        }];
+        app.focus = Panel::Schema;
+        app.connect(0, "test".into());
+        real_pump(&mut app, &mut rx, "connect", |a| {
+            tree_labels(a).iter().any(|l| l == " public")
+        })
+        .await;
+        let labels = tree_labels(&app);
+        let dbs: Vec<&String> = labels.iter().filter(|l| !l.starts_with(' ')).collect();
+        assert!(dbs.contains(&&"postgres".to_string()) && dbs.contains(&&"test".to_string()));
+        assert!(!dbs.iter().any(|d| d.starts_with("template")), "{dbs:?}");
+        assert_eq!(
+            labels[0], "postgres",
+            "sorted, current one open: {labels:?}"
+        );
+        assert_eq!(active(&app).database.as_deref(), Some("postgres"));
+
+        // Expand test: its schemas through a second connection, postgres stays current.
+        let test = labels.iter().position(|l| l == "test").unwrap();
+        app.tree.select(test);
+        app.handle(key(KeyCode::Right));
+        real_pump(&mut app, &mut rx, "expand test", |a| {
+            tree_labels(a).iter().any(|l| l == " shop")
+        })
+        .await;
+        assert_eq!(active(&app).dbs.len(), 2);
+        assert_eq!(
+            real_run(&mut app, &mut rx, "select current_database()").await,
+            "postgres"
+        );
+
+        // Enter switches.
+        app.tree.select(test);
+        app.handle(key(KeyCode::Enter));
+        assert_eq!(active(&app).database.as_deref(), Some("test"));
+        assert_eq!(
+            real_run(&mut app, &mut rx, "select current_database()").await,
+            "test"
+        );
+        // Completion offers the tables of test.
+        app.focus = Panel::Editor;
+        app.editor = TextArea::default();
+        app.editor.insert_str("select * from shop.cus");
+        app.update_completion(true, true);
+        real_pump(&mut app, &mut rx, "completion", |a| a.completion.is_some()).await;
+        let labels = popup_labels(&app);
+        assert!(labels.contains(&"customers".to_string()), "{labels:?}");
+
+        // Read-only on the switched session: the client check rejects writes and the
+        // SELECT that would switch the server layer off; the server session is read-only.
+        let insert = "INSERT INTO shop.notes (body) VALUES ('ro')";
+        let r = real_run(&mut app, &mut rx, insert).await;
+        assert!(r.starts_with("error: read-only connection"), "{r}");
+        let off = "SELECT set_config('default_transaction_read_only','off',false)";
+        let r = real_run(&mut app, &mut rx, off).await;
+        assert!(r.starts_with("error: read-only connection"), "{r}");
+        let ro = "SELECT current_setting('transaction_read_only')";
+        assert_eq!(real_run(&mut app, &mut rx, ro).await, "on");
+        let r = real_run(
+            &mut app,
+            &mut rx,
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = 'test' AND pid = pg_backend_pid()",
+        )
+        .await;
+        assert_eq!(r, "1");
+
+        // Disconnect closes both connections.
+        let weak: Vec<_> = active(&app)
+            .dbs
+            .values()
+            .map(|d| Arc::downgrade(d.as_ref().unwrap()))
+            .collect();
+        app.disconnect();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(weak.iter().all(|w| w.upgrade().is_none()));
     }
 
     fn rects(app: &App) -> [Rect; 4] {
@@ -5427,6 +6076,7 @@ pub mod tests {
     async fn clicks_hit_rows_and_cells_after_a_resize() {
         let (mut app, mut rx) = connected_app().await;
         app.focus = Panel::Schema;
+        app.handle(key(KeyCode::Down)); // shop
         app.handle(key(KeyCode::Enter));
         app.handle(next(&mut rx).await);
         app.results = Some(Results {

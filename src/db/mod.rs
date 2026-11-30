@@ -44,6 +44,10 @@ pub enum NodePath {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SchemaNode {
+    /// A Postgres database; its children come from a connection to it.
+    Database {
+        name: String,
+    },
     Schema {
         name: String,
     },
@@ -77,6 +81,9 @@ pub trait Driver: Send + Sync {
     /// Lazy schema tree: Root -> schemas, Schema -> tables/views,
     /// Table -> columns, then indexes, then foreign keys. System schemas are hidden.
     fn list_children<'a>(&'a self, path: &'a NodePath) -> BoxFuture<'a, Vec<SchemaNode>>;
+    /// Databases this user can connect to, sorted by name. Postgres: no templates, only
+    /// `datallowconn` and with CONNECT privilege. MySQL: the same list as `Root`.
+    fn list_databases(&self) -> BoxFuture<'_, Vec<String>>;
     /// All tables and views of a schema with their column names in column order.
     fn schema_columns<'a>(
         &'a self,

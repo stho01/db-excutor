@@ -185,3 +185,14 @@ Updated by the orchestrator at the end of every phase. Plan: [PLAN.md](PLAN.md).
 - 2026-11-30: Release `v0.1.2` (the two updater fixes). `db-xctr --update` run on the owner's
   real installation from PowerShell 7: 0.1.1 -> 0.1.2, version and Installed apps entry updated.
   Known: the copy that ran the update stays as `db-xctr.exe.old-<pid>` until the next install.
+- 2026-11-30: Database level in the Schema panel (Postgres). Root = databases; the current one
+  is marked, shown in the status bar (`name/db`) and opened after connect; expanding another
+  opens a browsing connection; Enter switches (queries, completion cache, sqls). New
+  `Driver::list_databases`. MySQL unchanged. Checks run by orchestrator: fmt, clippy, 163 unit
+  tests, 13 ignored/integration tests (incl. browse + switch on a read-only connection against
+  the real Postgres); screenshot 21 viewed. Scenes (21) and the LSP video were run by the
+  subagent only. Limits: one server connection per expanded database until disconnect; a
+  dropped browsing connection only shows on its next load; without a database the app still
+  connects to `postgres` first, so a user who may not connect there cannot connect at all;
+  sqls restart on switch tested with a fake only; with the extra level column types are cut
+  earlier in the default panel width.

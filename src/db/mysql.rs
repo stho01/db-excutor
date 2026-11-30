@@ -183,6 +183,13 @@ impl Driver for MyDriver {
         })
     }
 
+    fn list_databases(&self) -> BoxFuture<'_, Vec<String>> {
+        Box::pin(async move {
+            let rows = self.rows(&children_sql(&NodePath::Root)[0]).await?;
+            Ok(rows.iter().map(|r| super::text(&r[0])).collect())
+        })
+    }
+
     fn schema_columns<'a>(
         &'a self,
         schema: &'a str,

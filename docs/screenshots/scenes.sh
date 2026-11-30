@@ -6,7 +6,7 @@ source "$(dirname "$0")/lib.sh"  # builds, config, helpers
 
 # docker-pg has no env password on purpose: its connect shows the prompt.
 $T new-session -d -s s -x $COLS -y $ROWS \
-  "env DBXCTR_PASSWORD_DOCKER_MYSQL_RO=test DBXCTR_PASSWORD_DOCKER_PG_PROD=test $BIN; echo EXITED \$?; sleep 600"
+  "env DBXCTR_PASSWORD_DOCKER_MYSQL_RO=test DBXCTR_PASSWORD_DOCKER_PG_PROD=test DBXCTR_PASSWORD_DOCKER_PG_ALL=test $BIN; echo EXITED \$?; sleep 600"
 $T set -g status off
 
 # 01 connection list
@@ -30,7 +30,7 @@ read -r x y < <(pos '▸ shop'); click "$x" "$y"
 wait_for '▸ orders'
 read -r x y < <(pos '▸ orders'); click "$x" "$y"
 wait_for 'orders_customer_idx'
-wait_for 'customer_id integer not null'
+wait_for 'customer_id integer not'  # cut at the panel edge, one level deeper
 wait_for 'id integer not null PK'
 wait_for 'customer_totals view'
 shot 03-schema-tree
@@ -135,7 +135,7 @@ clear_editor
 typ 'delete from shop.notes'
 keys F5
 # A dialog would leave the F8 message in the status bar; the run replaces it.
-wait_for ' UNSAFE  docker-pg \(postgres\)'
+wait_for ' UNSAFE  docker-pg/test \(postgres\)'
 wait_for '1 row affected'
 if screen | grep -q 'Destructive statement'; then echo 'unsafe mode asked' >&2; exit 1; fi
 shot 17-unsafe-mode
@@ -314,6 +314,35 @@ shot 15-help
 keys Escape
 gone 'jump to panel'
 
+# 21 a connection without a database: every database at the root, postgres current and
+# open; Enter on test makes it current (second connection) and opens it.
+keys 1
+keys -N 20 Down  # docker-pg-all, the last row
+keys Enter
+wait_for '● docker-pg-all'
+keys 2
+wait_for '▾ postgres \(current\)'
+wait_for '▸ test'
+keys Down Down Enter  # past public, onto test
+wait_for '▾ test \(current\)'
+wait_for 'using database test'
+wait_for '▸ shop'
+read -r x y < <(pos '▸ shop'); click "$x" "$y"
+wait_for '▸ customers'
+keys 3
+clear_editor
+paste 'select current_database();'
+keys F5
+wait_for ' 1 rows · [0-9]+ ms '
+wait_for '│ test +│'
+leave_editor
+keys 2
+wait_for 'docker-pg-all/test \(postgres\)'
+shot 21-databases
+# Back to docker-pg-prod for scene 20.
+keys 1 Up Up Enter
+wait_for ' PROD  connected to docker-pg-prod'
+
 # 20 resized panels (last scene, sizes not restored): a 40-row result, then the
 # Editor/Results border dragged up with the mouse and the left column widened with
 # Shift-F7, so more rows show and the index and foreign-key lines are not clipped.
@@ -332,7 +361,7 @@ if screen | grep -q 'row22'; then echo 'row22 fits before the resize' >&2; exit 
 read -r x y < <(pos '[4] Results')
 drag "$((x + 6))" "$((y - 1))" "$((x + 6))" 4
 wait_for 'row22'
-keys -N 27 S-F7
+keys -N 29 S-F7  # the tree is one level deeper than the old 27
 wait_for 'FOREIGN KEY \(customer_id\) REFERENCES shop\.customers\(id\)'
 wait_for 'orders_customer_idx \(customer_id\)'
 shot 20-resized-panels

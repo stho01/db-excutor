@@ -163,10 +163,14 @@
 <path d="M340.5 126V135.5M340.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 126V135.5M1087.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 145V154.5M16.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="159" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">▾</text>
+<text x="39" y="159" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">browse</text>
 <path d="M331.5 145V154.5M331.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 145V154.5M340.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 145V154.5M1087.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 164V173.5M16.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="57" y="178" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg-all</text>
+<text x="183" y="178" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">postgres</text>
 <path d="M331.5 164V173.5M331.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 164V173.5M340.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 164V173.5M1087.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -406,8 +410,9 @@
 <path d="M1074 268.5H1078.5M1078.5 268.5H1083" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 268.5V278M1083 268.5H1087.5" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 278V287.5M16.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="21" y="292" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
-<text x="39" y="292" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">public</text>
+<text x="21" y="292" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
+<text x="39" y="292" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">test</text>
+<text x="84" y="292" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8cc265">(current)</text>
 <path d="M331.5 278V287.5M331.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 278V287.5M340.5 287.5V297" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="354" y="292" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">id</text>
@@ -422,8 +427,8 @@
 <path d="M745.5 278V287.5M745.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 278V287.5M1087.5 287.5V297" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 297V306.5M16.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="21" y="311" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
-<text x="39" y="311" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">shop</text>
+<text x="39" y="311" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
+<text x="57" y="311" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">public</text>
 <path d="M196.5 306.5V316M196.5 306.5H201" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="201" y="311" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Export</text>
 <text x="264" y="311" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">result</text>
@@ -490,16 +495,16 @@
 <path d="M907.5 306.5V316M903 306.5H907.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 297V306.5M1087.5 306.5V316" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 316V325.5M16.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="39" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
-<text x="57" y="330" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#42b3c2" font-style="italic">customer_totals</text>
+<text x="39" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
+<text x="57" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">shop</text>
 <path d="M196.5 316V325.5M196.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="201" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">&gt;</text>
-<text x="219" y="330" textLength="261" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">./result-20261126-173426.csv▏</text>
+<text x="219" y="330" textLength="261" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">./result-20261130-073241.csv▏</text>
 <path d="M907.5 316V325.5M907.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 316V325.5M1087.5 325.5V335" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 335V344.5M16.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="39" y="349" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
-<text x="57" y="349" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customers</text>
+<text x="57" y="349" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
+<text x="75" y="349" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#42b3c2" font-style="italic">customer_tota</text>
 <path d="M196.5 335V344.5M196.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="201" y="349" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">Enter:</text>
 <text x="264" y="349" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676">write</text>
@@ -510,8 +515,8 @@
 <path d="M907.5 335V344.5M907.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 335V344.5M1087.5 344.5V354" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 354V363.5M16.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="39" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
-<text x="57" y="368" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">notes</text>
+<text x="57" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
+<text x="75" y="368" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customers</text>
 <path d="M196.5 354V363.5M196.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="201" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">[</text>
 <text x="219" y="368" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">Export</text>
@@ -522,9 +527,8 @@
 <path d="M907.5 354V363.5M907.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 354V363.5M1087.5 363.5V373" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 373V382.5M16.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<rect x="21" y="373" width="90" height="19" fill="#444444"/>
-<text x="39" y="387" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
-<text x="57" y="387" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders</text>
+<text x="57" y="387" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
+<text x="75" y="387" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">notes</text>
 <path d="M196.5 373V382.5M196.5 382.5H201" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M201 382.5H205.5M205.5 382.5H210" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M210 382.5H214.5M214.5 382.5H219" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -607,59 +611,61 @@
 <path d="M907.5 373V382.5M903 382.5H907.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 373V382.5M1087.5 382.5V392" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 392V401.5M16.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="406" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">id</text>
-<text x="102" y="406" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">integer</text>
-<text x="174" y="406" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
-<text x="210" y="406" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
-<text x="255" y="406" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d18f52" font-weight="bold">PK</text>
+<rect x="21" y="392" width="108" height="19" fill="#444444"/>
+<text x="57" y="406" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
+<text x="75" y="406" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders</text>
 <path d="M331.5 392V401.5M331.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 392V401.5M340.5 401.5V411" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 392V401.5M1087.5 401.5V411" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 411V420.5M16.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="425" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customer_id</text>
-<text x="183" y="425" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">integer</text>
-<text x="255" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
-<text x="291" y="425" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
+<text x="93" y="425" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">id</text>
+<text x="120" y="425" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">integer</text>
+<text x="192" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
+<text x="228" y="425" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
+<text x="273" y="425" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d18f52" font-weight="bold">PK</text>
 <path d="M331.5 411V420.5M331.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 411V420.5M340.5 420.5V430" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 411V420.5M1087.5 420.5V430" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 430V439.5M16.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="444" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">total</text>
-<text x="129" y="444" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#767676">numeric(10,2)</text>
-<text x="255" y="444" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
-<text x="291" y="444" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
+<text x="93" y="444" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customer_id</text>
+<text x="201" y="444" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">integer</text>
+<text x="273" y="444" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
+<text x="309" y="444" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">nu</text>
 <path d="M331.5 430V439.5M331.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 430V439.5M340.5 439.5V449" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 430V439.5M1087.5 439.5V449" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 449V458.5M16.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="463" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">note</text>
-<text x="120" y="463" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">text</text>
+<text x="93" y="463" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">total</text>
+<text x="147" y="463" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#767676">numeric(10,2)</text>
+<text x="273" y="463" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
+<text x="309" y="463" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">nu</text>
 <path d="M331.5 449V458.5M331.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 449V458.5M340.5 458.5V468" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 449V458.5M1087.5 458.5V468" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 468V477.5M16.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="482" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">ix</text>
-<text x="102" y="482" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_customer_idx</text>
-<text x="282" y="482" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676">(cust</text>
+<text x="93" y="482" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">note</text>
+<text x="138" y="482" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">text</text>
 <path d="M331.5 468V477.5M331.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 468V477.5M340.5 477.5V487" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 468V477.5M1087.5 477.5V487" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 487V496.5M16.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="501" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">ix</text>
-<text x="102" y="501" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_pkey</text>
-<text x="210" y="501" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">(id)</text>
-<text x="255" y="501" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">unique</text>
+<text x="93" y="501" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">ix</text>
+<text x="120" y="501" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_customer_idx</text>
+<text x="300" y="501" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">(cu</text>
 <path d="M331.5 487V496.5M331.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 487V496.5M340.5 496.5V506" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 487V496.5M1087.5 496.5V506" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 506V515.5M16.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="520" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0">fk</text>
-<text x="102" y="520" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_customer_id_fkey</text>
-<text x="318" y="520" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">F</text>
+<text x="93" y="520" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">ix</text>
+<text x="120" y="520" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_pkey</text>
+<text x="228" y="520" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">(id)</text>
+<text x="273" y="520" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">unique</text>
 <path d="M331.5 506V515.5M331.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 506V515.5M340.5 515.5V525" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 506V515.5M1087.5 515.5V525" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 525V534.5M16.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="93" y="539" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0">fk</text>
+<text x="120" y="539" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_customer_id_fkey</text>
 <path d="M331.5 525V534.5M331.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 525V534.5M340.5 534.5V544" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 525V534.5M1087.5 534.5V544" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -719,7 +725,7 @@
 <text x="354" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">3</text>
 <text x="372" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">rows</text>
 <text x="417" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">·</text>
-<text x="435" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">1</text>
+<text x="435" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">2</text>
 <text x="453" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">ms</text>
 <path d="M480 629.5H484.5M484.5 629.5H489" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M489 629.5H493.5M493.5 629.5H498" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -789,24 +795,24 @@
 <path d="M1065 629.5H1069.5M1069.5 629.5H1074" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1074 629.5H1078.5M1078.5 629.5H1083" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 620V629.5M1083 629.5H1087.5" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="21" y="653" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg</text>
-<text x="111" y="653" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(postgres)</text>
-<text x="210" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
-<text x="228" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">Enter:</text>
-<text x="291" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">view</text>
-<text x="336" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">cell</text>
-<text x="381" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="399" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">y/Y:</text>
-<text x="444" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">copy</text>
-<text x="489" y="653" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">cell/row</text>
-<text x="570" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="588" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">e:</text>
-<text x="615" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">export</text>
-<text x="678" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">CSV</text>
-<text x="714" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="732" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">F2:</text>
-<text x="768" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">history</text>
-<text x="840" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="858" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">?:</text>
-<text x="885" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">help</text>
+<text x="21" y="653" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg/test</text>
+<text x="156" y="653" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(postgres)</text>
+<text x="255" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="273" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">Enter:</text>
+<text x="336" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">view</text>
+<text x="381" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">cell</text>
+<text x="426" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="444" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">y/Y:</text>
+<text x="489" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">copy</text>
+<text x="534" y="653" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">cell/row</text>
+<text x="615" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="633" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">e:</text>
+<text x="660" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">export</text>
+<text x="723" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">CSV</text>
+<text x="759" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="777" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">F2:</text>
+<text x="813" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">history</text>
+<text x="885" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="903" y="653" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#767676">?:</text>
+<text x="930" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">help</text>
 </g></svg>

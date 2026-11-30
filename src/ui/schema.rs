@@ -29,6 +29,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
     tree.offset = tree.offset.min(tree.rows().len().saturating_sub(height));
     let selected = tree.selected();
     let focused = app.focus == Panel::Schema;
+    let current = app.active.as_ref().and_then(|a| a.database.as_deref());
     let lines: Vec<Line> = tree
         .rows()
         .iter()
@@ -36,7 +37,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
         .skip(tree.offset)
         .take(height)
         .map(|(i, r)| {
-            let line = row_line(r);
+            let line = row_line(r, current);
             if selected == Some(i) {
                 line.style(selected_style(focused))
             } else {
@@ -48,7 +49,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &mut App) {
 }
 
 /// Two columns per depth level, then the arrow (or blanks for a leaf), then the label.
-fn row_line(r: &Row) -> Line<'static> {
+/// `current`: the database the editor's queries go to, marked.
+fn row_line(r: &Row, current: Option<&str>) -> Line<'static> {
     let mut spans = vec![Span::raw("  ".repeat(r.depth))];
     let Some(n) = r.node else {
         spans.push("  loading…".dark_gray());
@@ -60,6 +62,13 @@ fn row_line(r: &Row) -> Line<'static> {
         (true, true) => "▾ ",
     }));
     match n.item.clone() {
+        SchemaNode::Database { name } => {
+            let here = current == Some(name.as_str());
+            spans.push(name.bold());
+            if here {
+                spans.push(" (current)".green());
+            }
+        }
         SchemaNode::Schema { name } => spans.push(name.bold()),
         SchemaNode::Table { name, view: false } => spans.push(name.into()),
         SchemaNode::Table { name, view: true } => {

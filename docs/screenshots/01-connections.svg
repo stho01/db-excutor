@@ -153,10 +153,14 @@
 <path d="M340.5 126V135.5M340.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 126V135.5M1087.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 145V154.5M16.5 154.5V164" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="159" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">▾</text>
+<text x="39" y="159" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">browse</text>
 <path d="M331.5 145V154.5M331.5 154.5V164" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 145V154.5M340.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 145V154.5M1087.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 164V173.5M16.5 173.5V183" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="57" y="178" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg-all</text>
+<text x="183" y="178" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">postgres</text>
 <path d="M331.5 164V173.5M331.5 173.5V183" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M340.5 164V173.5M340.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 164V173.5M1087.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>

@@ -314,6 +314,23 @@ async fn cancel_running_query() {
     }
 }
 
+#[tokio::test]
+#[ignore]
+async fn list_databases() {
+    let d = connect(DbKind::Postgres, true).await;
+    let dbs = d.list_databases().await.unwrap();
+    assert!(
+        dbs.contains(&"postgres".into()) && dbs.contains(&"test".into()),
+        "{dbs:?}"
+    );
+    assert!(!dbs.iter().any(|d| d.starts_with("template")), "{dbs:?}");
+    let mut sorted = dbs.clone();
+    sorted.sort();
+    assert_eq!(dbs, sorted);
+    let d = connect(DbKind::Mysql, true).await;
+    assert!(d.list_databases().await.unwrap().contains(&"shop".into()));
+}
+
 /// Without a database name Postgres would use one named like the user; we ask for `postgres`.
 #[tokio::test]
 #[ignore]

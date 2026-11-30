@@ -15,9 +15,9 @@ emulator.
 
 | Image | Shows |
 |-------|-------|
-| `01-connections` | Connection list in groups (`docker-pg` under `local`, `docker-mysql-ro` under `test`, `docker-pg-prod` in red under `prod`: the same Postgres again, writable), nothing connected; `docker-mysql-ro` has the `ro` marker |
+| `01-connections` | Connection list in groups (`docker-pg` under `local`, `docker-mysql-ro` under `test`, `docker-pg-prod` in red under `prod`: the same Postgres again, writable; `docker-pg-all` under `browse`: the same Postgres without a database), nothing connected; `docker-mysql-ro` has the `ro` marker |
 | `02-password-prompt` | Masked password prompt for `docker-pg`; the status bar has the "keyring unavailable" note (no Secret Service in the container) |
-| `03-schema-tree` | Postgres schema `shop` and table `orders` expanded by mouse clicks: columns with types and PK, indexes, foreign key, the view |
+| `03-schema-tree` | The configured database `test` (current) at the root, its schema `shop` and table `orders` expanded by mouse clicks: columns with types and PK, indexes, foreign key, the view |
 | `04-query-results` | Multi-line JOIN, 3 result rows with NULL cells, a cell selected by a mouse click, row count and time in the footer |
 | `05-complete-columns` | Completion of columns after the alias `c.`; the selected `email` as dim ghost text after the cursor |
 | `06-complete-tables` | Completion of tables and the view after `from shop.`, with the selected one as ghost text |
@@ -34,6 +34,7 @@ emulator.
 | `17-unsafe-mode` | F8 turned unsafe mode on: red `UNSAFE` in the status bar, and `delete from shop.notes` (no WHERE) ran with no confirmation, removing only a throwaway row the script inserted just before; then F8 back to safe mode |
 | `18-prod-confirm` | `delete from shop.notes` on `docker-pg-prod`: red `PROD` in the status bar and the dialog that wants the connection name typed, partly typed. Before the shot the script inserts a throwaway row (the INSERT asks y/n), types a wrong name and checks the delete did not run, and checks the dialog still comes in unsafe mode; after it, Esc, then it deletes the throwaway row (y/n) and checks `shop.notes` is empty |
 | `19-groups-collapsed` | Groups `local` and `test` folded by mouse clicks: `▸ local (1)`, `▸ test (1)` with the connected dot of the hidden `docker-mysql-ro`; then unfolded with Right |
+| `21-databases` | `docker-pg-all` (no database): `postgres` and `test` at the root, `postgres` opened at connect; Enter on `test` made it current through a second connection, `select current_database()` returns `test` and the status bar shows `docker-pg-all/test`; then the script reconnects to `docker-pg-prod` for `20` |
 | `20-resized-panels` | Panels resized (last scene): a 40-row result, the Editor/Results border dragged up with the mouse (SGR press, motion with the button held, release) so Results shows 25 rows instead of 17, and the left column widened with Shift-F7 so the index and foreign-key lines of `orders` are no longer clipped |
 
 Before the help shot the script also checks editor keys as tmux sends them, without a

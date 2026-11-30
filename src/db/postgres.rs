@@ -251,6 +251,18 @@ impl Driver for PgDriver {
         })
     }
 
+    fn list_databases(&self) -> BoxFuture<'_, Vec<String>> {
+        Box::pin(async move {
+            let rows = self
+                .rows(
+                    "SELECT datname FROM pg_database WHERE NOT datistemplate AND datallowconn \
+                     AND has_database_privilege(datname, 'CONNECT') ORDER BY 1",
+                )
+                .await?;
+            Ok(rows.iter().map(|r| super::text(&r[0])).collect())
+        })
+    }
+
     fn schema_columns<'a>(
         &'a self,
         schema: &'a str,

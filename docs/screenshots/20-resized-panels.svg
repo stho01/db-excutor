@@ -77,14 +77,14 @@
 <path d="M786 21.5H790.5M790.5 21.5H795" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M795 21.5H799.5M799.5 21.5H804" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M804 21.5H808.5M808.5 21.5H813" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 21.5V31M813 21.5H817.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 21.5V31M826.5 21.5H831" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="831" y="26" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">[3]</text>
-<text x="867" y="26" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">Editor</text>
-<path d="M921 21.5H925.5M925.5 21.5H930" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M930 21.5H934.5M934.5 21.5H939" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M939 21.5H943.5M943.5 21.5H948" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M948 21.5H952.5M952.5 21.5H957" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M813 21.5H817.5M817.5 21.5H822" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M822 21.5H826.5M826.5 21.5H831" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M831 21.5H835.5M835.5 21.5H840" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M840 21.5H844.5M844.5 21.5H849" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 21.5V31M849 21.5H853.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 21.5V31M862.5 21.5H867" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="867" y="26" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">[3]</text>
+<text x="903" y="26" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8cc265" font-weight="bold">Editor</text>
 <path d="M957 21.5H961.5M961.5 21.5H966" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M966 21.5H970.5M970.5 21.5H975" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M975 21.5H979.5M979.5 21.5H984" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -103,10 +103,9 @@
 <path d="M16.5 31V40.5M16.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="21" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">▾</text>
 <text x="39" y="45" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">local</text>
-<path d="M817.5 31V40.5M817.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 31V40.5M826.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="831" y="45" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0" font-weight="bold">om</text>
-<text x="858" y="45" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">generate_series(</text>
+<path d="M853.5 31V40.5M853.5 40.5V50" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 31V40.5M862.5 40.5V50" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="867" y="45" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">enerate_series(</text>
 <text x="1002" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#c162de">1</text>
 <text x="1011" y="45" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">,</text>
 <text x="1029" y="45" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">40</text>
@@ -117,25 +116,21 @@
 <path d="M16.5 50V59.5M16.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="57" y="64" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg</text>
 <text x="147" y="64" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">postgres</text>
-<path d="M817.5 50V59.5M817.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 50V59.5M826.5 59.5V69" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 50V59.5M853.5 59.5V69" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 50V59.5M862.5 59.5V69" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 50V59.5M1087.5 59.5V69" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 69V78.5M16.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="21" y="83" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">▾</text>
 <text x="39" y="83" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">test</text>
-<path d="M817.5 69V78.5M817.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 69V78.5M826.5 78.5V88" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 69V78.5M853.5 78.5V88" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 69V78.5M862.5 78.5V88" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 69V78.5M1087.5 78.5V88" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 88V97.5M16.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="57" y="102" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-mysql-ro</text>
 <text x="201" y="102" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676">mysql</text>
 <text x="255" y="102" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d18f52">ro</text>
-<path d="M817.5 88V97.5M817.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 88V97.5M826.5 97.5H831" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M831 97.5H835.5M835.5 97.5H840" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M840 97.5H844.5M844.5 97.5H849" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M849 97.5H853.5M853.5 97.5H858" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M858 97.5H862.5M862.5 97.5H867" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 88V97.5M853.5 97.5V107" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 88V97.5M862.5 97.5H867" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M867 97.5H871.5M871.5 97.5H876" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M876 97.5H880.5M880.5 97.5H885" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M885 97.5H889.5M889.5 97.5H894" stroke="#8cc265" stroke-width="2" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -164,14 +159,10 @@
 <path d="M16.5 107V116.5M16.5 116.5V126" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="21" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#e05561" font-weight="bold">▾</text>
 <text x="39" y="121" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#e05561" font-weight="bold">prod</text>
-<path d="M817.5 107V116.5M817.5 116.5V126" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 116.5V126M826.5 116.5H831" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="831" y="121" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">[4]</text>
-<text x="867" y="121" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Results</text>
-<path d="M930 116.5H934.5M934.5 116.5H939" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M939 116.5H943.5M943.5 116.5H948" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M948 116.5H952.5M952.5 116.5H957" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M957 116.5H961.5M961.5 116.5H966" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 107V116.5M853.5 116.5V126" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 116.5V126M862.5 116.5H867" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="867" y="121" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">[4]</text>
+<text x="903" y="121" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">Results</text>
 <path d="M966 116.5H970.5M970.5 116.5H975" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M975 116.5H979.5M979.5 116.5H984" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M984 116.5H988.5M988.5 116.5H993" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -194,54 +185,58 @@
 <text x="57" y="140" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#e05561">docker-pg-prod</text>
 <rect x="183" y="126" width="81" height="19" fill="#444444"/>
 <text x="192" y="140" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">postgres</text>
-<rect x="264" y="126" width="549" height="19" fill="#444444"/>
-<path d="M817.5 126V135.5M817.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 126V135.5M826.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="140" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">label</text>
-<path d="M898.5 126V135.5M898.5 135.5V145" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="140" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">square</text>
-<path d="M979.5 126V135.5M979.5 135.5V145" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<rect x="264" y="126" width="585" height="19" fill="#444444"/>
+<path d="M853.5 126V135.5M853.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 126V135.5M862.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="140" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">label</text>
+<path d="M934.5 126V135.5M934.5 135.5V145" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="140" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">square</text>
+<path d="M1015.5 126V135.5M1015.5 135.5V145" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 126V135.5M1087.5 135.5V145" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 145V154.5M16.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 145V154.5M817.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 145V154.5M826.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<rect x="831" y="145" width="63" height="19" fill="#444444"/>
-<text x="840" y="159" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row1</text>
-<path d="M898.5 145V154.5M898.5 154.5V164" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="159" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">1</text>
-<path d="M979.5 145V154.5M979.5 154.5V164" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="159" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">▾</text>
+<text x="39" y="159" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676" font-weight="bold">browse</text>
+<path d="M853.5 145V154.5M853.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 145V154.5M862.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<rect x="867" y="145" width="63" height="19" fill="#444444"/>
+<text x="876" y="159" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row1</text>
+<path d="M934.5 145V154.5M934.5 154.5V164" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="159" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">1</text>
+<path d="M1015.5 145V154.5M1015.5 154.5V164" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 145V154.5M1087.5 154.5V164" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 164V173.5M16.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 164V173.5M817.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 164V173.5M826.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="178" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row2</text>
-<path d="M898.5 164V173.5M898.5 173.5V183" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="178" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">4</text>
-<path d="M979.5 164V173.5M979.5 173.5V183" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="57" y="178" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg-all</text>
+<text x="183" y="178" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">postgres</text>
+<path d="M853.5 164V173.5M853.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 164V173.5M862.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="178" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row2</text>
+<path d="M934.5 164V173.5M934.5 173.5V183" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="178" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">4</text>
+<path d="M1015.5 164V173.5M1015.5 173.5V183" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 164V173.5M1087.5 173.5V183" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 183V192.5M16.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 183V192.5M817.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 183V192.5M826.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="197" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row3</text>
-<path d="M898.5 183V192.5M898.5 192.5V202" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="197" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">9</text>
-<path d="M979.5 183V192.5M979.5 192.5V202" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 183V192.5M853.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 183V192.5M862.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="197" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row3</text>
+<path d="M934.5 183V192.5M934.5 192.5V202" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="197" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">9</text>
+<path d="M1015.5 183V192.5M1015.5 192.5V202" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 183V192.5M1087.5 192.5V202" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 202V211.5M16.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 202V211.5M817.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 202V211.5M826.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="216" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row4</text>
-<path d="M898.5 202V211.5M898.5 211.5V221" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="216" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">16</text>
-<path d="M979.5 202V211.5M979.5 211.5V221" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 202V211.5M853.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 202V211.5M862.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="216" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row4</text>
+<path d="M934.5 202V211.5M934.5 211.5V221" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="216" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">16</text>
+<path d="M1015.5 202V211.5M1015.5 211.5V221" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 202V211.5M1087.5 211.5V221" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 221V230.5M16.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 221V230.5M817.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 221V230.5M826.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="235" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row5</text>
-<path d="M898.5 221V230.5M898.5 230.5V240" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="235" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">25</text>
-<path d="M979.5 221V230.5M979.5 230.5V240" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 221V230.5M853.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 221V230.5M862.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="235" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row5</text>
+<path d="M934.5 221V230.5M934.5 230.5V240" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="235" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">25</text>
+<path d="M1015.5 221V230.5M1015.5 230.5V240" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 221V230.5M1087.5 230.5V240" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 240V249.5M16.5 249.5H21" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M21 249.5H25.5M25.5 249.5H30" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -332,12 +327,16 @@
 <path d="M786 249.5H790.5M790.5 249.5H795" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M795 249.5H799.5M799.5 249.5H804" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M804 249.5H808.5M808.5 249.5H813" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 240V249.5M813 249.5H817.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 240V249.5M826.5 249.5V259" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="254" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row6</text>
-<path d="M898.5 240V249.5M898.5 249.5V259" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="254" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">36</text>
-<path d="M979.5 240V249.5M979.5 249.5V259" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M813 249.5H817.5M817.5 249.5H822" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M822 249.5H826.5M826.5 249.5H831" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M831 249.5H835.5M835.5 249.5H840" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M840 249.5H844.5M844.5 249.5H849" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 240V249.5M849 249.5H853.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 240V249.5M862.5 249.5V259" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="254" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row6</text>
+<path d="M934.5 240V249.5M934.5 249.5V259" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="254" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">36</text>
+<path d="M1015.5 240V249.5M1015.5 249.5V259" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 240V249.5M1087.5 249.5V259" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 268.5V278M16.5 268.5H21" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <text x="21" y="273" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">[2]</text>
@@ -420,199 +419,206 @@
 <path d="M786 268.5H790.5M790.5 268.5H795" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M795 268.5H799.5M799.5 268.5H804" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M804 268.5H808.5M808.5 268.5H813" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 268.5V278M813 268.5H817.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 259V268.5M826.5 268.5V278" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="273" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row7</text>
-<path d="M898.5 259V268.5M898.5 268.5V278" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="273" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">49</text>
-<path d="M979.5 259V268.5M979.5 268.5V278" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M813 268.5H817.5M817.5 268.5H822" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M822 268.5H826.5M826.5 268.5H831" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M831 268.5H835.5M835.5 268.5H840" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M840 268.5H844.5M844.5 268.5H849" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 268.5V278M849 268.5H853.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 259V268.5M862.5 268.5V278" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="273" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row7</text>
+<path d="M934.5 259V268.5M934.5 268.5V278" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="273" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">49</text>
+<path d="M1015.5 259V268.5M1015.5 268.5V278" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 259V268.5M1087.5 268.5V278" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 278V287.5M16.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="21" y="292" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
-<text x="39" y="292" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">public</text>
-<path d="M817.5 278V287.5M817.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 278V287.5M826.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="292" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row8</text>
-<path d="M898.5 278V287.5M898.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="292" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">64</text>
-<path d="M979.5 278V287.5M979.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="21" y="292" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
+<text x="39" y="292" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">test</text>
+<text x="84" y="292" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#8cc265">(current)</text>
+<path d="M853.5 278V287.5M853.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 278V287.5M862.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="292" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row8</text>
+<path d="M934.5 278V287.5M934.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="292" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">64</text>
+<path d="M1015.5 278V287.5M1015.5 287.5V297" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 278V287.5M1087.5 287.5V297" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 297V306.5M16.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="21" y="311" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
-<text x="39" y="311" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">shop</text>
-<path d="M817.5 297V306.5M817.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 297V306.5M826.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="311" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row9</text>
-<path d="M898.5 297V306.5M898.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="311" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">81</text>
-<path d="M979.5 297V306.5M979.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="39" y="311" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
+<text x="57" y="311" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">public</text>
+<path d="M853.5 297V306.5M853.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 297V306.5M862.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="311" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row9</text>
+<path d="M934.5 297V306.5M934.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="311" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">81</text>
+<path d="M1015.5 297V306.5M1015.5 306.5V316" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 297V306.5M1087.5 306.5V316" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 316V325.5M16.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="39" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
-<text x="57" y="330" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#42b3c2" font-style="italic">customer_totals</text>
-<text x="201" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">view</text>
-<path d="M817.5 316V325.5M817.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 316V325.5M826.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="330" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row10</text>
-<path d="M898.5 316V325.5M898.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="330" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">100</text>
-<path d="M979.5 316V325.5M979.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="39" y="330" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
+<text x="57" y="330" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4" font-weight="bold">shop</text>
+<path d="M853.5 316V325.5M853.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 316V325.5M862.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="330" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row10</text>
+<path d="M934.5 316V325.5M934.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="330" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">100</text>
+<path d="M1015.5 316V325.5M1015.5 325.5V335" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 316V325.5M1087.5 325.5V335" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 335V344.5M16.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="39" y="349" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
-<text x="57" y="349" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customers</text>
-<path d="M817.5 335V344.5M817.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 335V344.5M826.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="349" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row11</text>
-<path d="M898.5 335V344.5M898.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="349" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">121</text>
-<path d="M979.5 335V344.5M979.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="57" y="349" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
+<text x="75" y="349" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#42b3c2" font-style="italic">customer_totals</text>
+<text x="219" y="349" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">view</text>
+<path d="M853.5 335V344.5M853.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 335V344.5M862.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="349" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row11</text>
+<path d="M934.5 335V344.5M934.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="349" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">121</text>
+<path d="M1015.5 335V344.5M1015.5 344.5V354" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 335V344.5M1087.5 344.5V354" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 354V363.5M16.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="39" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
-<text x="57" y="368" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">notes</text>
-<path d="M817.5 354V363.5M817.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 354V363.5M826.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="368" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row12</text>
-<path d="M898.5 354V363.5M898.5 363.5V373" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="368" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">144</text>
-<path d="M979.5 354V363.5M979.5 363.5V373" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="57" y="368" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
+<text x="75" y="368" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customers</text>
+<path d="M853.5 354V363.5M853.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 354V363.5M862.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="368" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row12</text>
+<path d="M934.5 354V363.5M934.5 363.5V373" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="368" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">144</text>
+<path d="M1015.5 354V363.5M1015.5 363.5V373" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 354V363.5M1087.5 363.5V373" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 373V382.5M16.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<rect x="21" y="373" width="90" height="19" fill="#444444"/>
-<text x="39" y="387" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
-<text x="57" y="387" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders</text>
-<path d="M817.5 373V382.5M817.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 373V382.5M826.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="387" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row13</text>
-<path d="M898.5 373V382.5M898.5 382.5V392" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="387" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">169</text>
-<path d="M979.5 373V382.5M979.5 382.5V392" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="57" y="387" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▸</text>
+<text x="75" y="387" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">notes</text>
+<path d="M853.5 373V382.5M853.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 373V382.5M862.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="387" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row13</text>
+<path d="M934.5 373V382.5M934.5 382.5V392" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="387" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">169</text>
+<path d="M1015.5 373V382.5M1015.5 382.5V392" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 373V382.5M1087.5 382.5V392" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 392V401.5M16.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="406" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">id</text>
-<text x="102" y="406" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">integer</text>
-<text x="174" y="406" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
-<text x="210" y="406" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
-<text x="255" y="406" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d18f52" font-weight="bold">PK</text>
-<path d="M817.5 392V401.5M817.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 392V401.5M826.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="406" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row14</text>
-<path d="M898.5 392V401.5M898.5 401.5V411" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="406" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">196</text>
-<path d="M979.5 392V401.5M979.5 401.5V411" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<rect x="21" y="392" width="108" height="19" fill="#444444"/>
+<text x="57" y="406" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">▾</text>
+<text x="75" y="406" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders</text>
+<path d="M853.5 392V401.5M853.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 392V401.5M862.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="406" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row14</text>
+<path d="M934.5 392V401.5M934.5 401.5V411" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="406" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">196</text>
+<path d="M1015.5 392V401.5M1015.5 401.5V411" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 392V401.5M1087.5 401.5V411" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 411V420.5M16.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="425" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customer_id</text>
-<text x="183" y="425" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">integer</text>
-<text x="255" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
-<text x="291" y="425" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
-<path d="M817.5 411V420.5M817.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 411V420.5M826.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="425" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row15</text>
-<path d="M898.5 411V420.5M898.5 420.5V430" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">225</text>
-<path d="M979.5 411V420.5M979.5 420.5V430" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="93" y="425" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">id</text>
+<text x="120" y="425" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">integer</text>
+<text x="192" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
+<text x="228" y="425" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
+<text x="273" y="425" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d18f52" font-weight="bold">PK</text>
+<path d="M853.5 411V420.5M853.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 411V420.5M862.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="425" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row15</text>
+<path d="M934.5 411V420.5M934.5 420.5V430" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="425" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">225</text>
+<path d="M1015.5 411V420.5M1015.5 420.5V430" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 411V420.5M1087.5 420.5V430" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 430V439.5M16.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="444" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">total</text>
-<text x="129" y="444" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#767676">numeric(10,2)</text>
-<text x="255" y="444" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
-<text x="291" y="444" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
-<path d="M817.5 430V439.5M817.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 430V439.5M826.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="444" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row16</text>
-<path d="M898.5 430V439.5M898.5 439.5V449" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="444" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">256</text>
-<path d="M979.5 430V439.5M979.5 439.5V449" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="93" y="444" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">customer_id</text>
+<text x="201" y="444" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">integer</text>
+<text x="273" y="444" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
+<text x="309" y="444" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
+<path d="M853.5 430V439.5M853.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 430V439.5M862.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="444" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row16</text>
+<path d="M934.5 430V439.5M934.5 439.5V449" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="444" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">256</text>
+<path d="M1015.5 430V439.5M1015.5 439.5V449" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 430V439.5M1087.5 439.5V449" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 449V458.5M16.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="463" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">note</text>
-<text x="120" y="463" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">text</text>
-<path d="M817.5 449V458.5M817.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 449V458.5M826.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="463" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row17</text>
-<path d="M898.5 449V458.5M898.5 458.5V468" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="463" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">289</text>
-<path d="M979.5 449V458.5M979.5 458.5V468" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="93" y="463" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">total</text>
+<text x="147" y="463" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#767676">numeric(10,2)</text>
+<text x="273" y="463" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">not</text>
+<text x="309" y="463" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">null</text>
+<path d="M853.5 449V458.5M853.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 449V458.5M862.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="463" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row17</text>
+<path d="M934.5 449V458.5M934.5 458.5V468" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="463" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">289</text>
+<path d="M1015.5 449V458.5M1015.5 458.5V468" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 449V458.5M1087.5 458.5V468" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 468V477.5M16.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="482" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">ix</text>
-<text x="102" y="482" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_customer_idx</text>
-<text x="282" y="482" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#767676">(customer_id)</text>
-<path d="M817.5 468V477.5M817.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 468V477.5M826.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="482" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row18</text>
-<path d="M898.5 468V477.5M898.5 477.5V487" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="482" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">324</text>
-<path d="M979.5 468V477.5M979.5 477.5V487" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="93" y="482" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">note</text>
+<text x="138" y="482" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">text</text>
+<path d="M853.5 468V477.5M853.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 468V477.5M862.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="482" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row18</text>
+<path d="M934.5 468V477.5M934.5 477.5V487" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="482" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">324</text>
+<path d="M1015.5 468V477.5M1015.5 477.5V487" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 468V477.5M1087.5 477.5V487" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 487V496.5M16.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="501" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">ix</text>
-<text x="102" y="501" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_pkey</text>
-<text x="210" y="501" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">(id)</text>
-<text x="255" y="501" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">unique</text>
-<path d="M817.5 487V496.5M817.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 487V496.5M826.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="501" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row19</text>
-<path d="M898.5 487V496.5M898.5 496.5V506" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="501" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">361</text>
-<path d="M979.5 487V496.5M979.5 496.5V506" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="93" y="501" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">ix</text>
+<text x="120" y="501" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_customer_idx</text>
+<text x="300" y="501" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#767676">(customer_id)</text>
+<path d="M853.5 487V496.5M853.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 487V496.5M862.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="501" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row19</text>
+<path d="M934.5 487V496.5M934.5 496.5V506" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="501" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">361</text>
+<path d="M1015.5 487V496.5M1015.5 496.5V506" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 487V496.5M1087.5 496.5V506" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 506V515.5M16.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="75" y="520" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0">fk</text>
-<text x="102" y="520" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_customer_id_fkey</text>
-<text x="318" y="520" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">FOREIGN</text>
-<text x="390" y="520" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">KEY</text>
-<text x="426" y="520" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#767676">(customer_id)</text>
-<text x="552" y="520" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#767676">REFERENCES</text>
-<text x="651" y="520" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#767676">shop.customers(id)</text>
-<path d="M817.5 506V515.5M817.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 506V515.5M826.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="520" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row20</text>
-<path d="M898.5 506V515.5M898.5 515.5V525" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="520" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">400</text>
-<path d="M979.5 506V515.5M979.5 515.5V525" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="93" y="520" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c162de">ix</text>
+<text x="120" y="520" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_pkey</text>
+<text x="228" y="520" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">(id)</text>
+<text x="273" y="520" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">unique</text>
+<path d="M853.5 506V515.5M853.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 506V515.5M862.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="520" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row20</text>
+<path d="M934.5 506V515.5M934.5 515.5V525" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="520" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">400</text>
+<path d="M1015.5 506V515.5M1015.5 515.5V525" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 506V515.5M1087.5 515.5V525" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 525V534.5M16.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 525V534.5M817.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 525V534.5M826.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="539" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row21</text>
-<path d="M898.5 525V534.5M898.5 534.5V544" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="539" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">441</text>
-<path d="M979.5 525V534.5M979.5 534.5V544" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="93" y="539" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4aa5f0">fk</text>
+<text x="120" y="539" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">orders_customer_id_fkey</text>
+<text x="336" y="539" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">FOREIGN</text>
+<text x="408" y="539" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">KEY</text>
+<text x="444" y="539" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#767676">(customer_id)</text>
+<text x="570" y="539" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#767676">REFERENCES</text>
+<text x="669" y="539" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#767676">shop.customers(id)</text>
+<path d="M853.5 525V534.5M853.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 525V534.5M862.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="539" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row21</text>
+<path d="M934.5 525V534.5M934.5 534.5V544" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="539" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">441</text>
+<path d="M1015.5 525V534.5M1015.5 534.5V544" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 525V534.5M1087.5 534.5V544" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 544V553.5M16.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 544V553.5M817.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 544V553.5M826.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="558" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row22</text>
-<path d="M898.5 544V553.5M898.5 553.5V563" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="558" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">484</text>
-<path d="M979.5 544V553.5M979.5 553.5V563" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 544V553.5M853.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 544V553.5M862.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="558" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row22</text>
+<path d="M934.5 544V553.5M934.5 553.5V563" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="558" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">484</text>
+<path d="M1015.5 544V553.5M1015.5 553.5V563" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 544V553.5M1087.5 553.5V563" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 563V572.5M16.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 563V572.5M817.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 563V572.5M826.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="577" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row23</text>
-<path d="M898.5 563V572.5M898.5 572.5V582" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="577" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">529</text>
-<path d="M979.5 563V572.5M979.5 572.5V582" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 563V572.5M853.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 563V572.5M862.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="577" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row23</text>
+<path d="M934.5 563V572.5M934.5 572.5V582" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="577" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">529</text>
+<path d="M1015.5 563V572.5M1015.5 572.5V582" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 563V572.5M1087.5 572.5V582" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 582V591.5M16.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 582V591.5M817.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 582V591.5M826.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="596" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row24</text>
-<path d="M898.5 582V591.5M898.5 591.5V601" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="596" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">576</text>
-<path d="M979.5 582V591.5M979.5 591.5V601" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 582V591.5M853.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 582V591.5M862.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="596" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row24</text>
+<path d="M934.5 582V591.5M934.5 591.5V601" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="596" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">576</text>
+<path d="M1015.5 582V591.5M1015.5 591.5V601" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 582V591.5M1087.5 591.5V601" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 601V610.5M16.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 601V610.5M817.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 601V610.5M826.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="615" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row25</text>
-<path d="M898.5 601V610.5M898.5 610.5V620" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="912" y="615" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">625</text>
-<path d="M979.5 601V610.5M979.5 610.5V620" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 601V610.5M853.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 601V610.5M862.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="615" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">row25</text>
+<path d="M934.5 601V610.5M934.5 610.5V620" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="948" y="615" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">625</text>
+<path d="M1015.5 601V610.5M1015.5 610.5V620" stroke="#767676" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1087.5 601V610.5M1087.5 610.5V620" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M16.5 620V629.5M16.5 629.5H21" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M21 629.5H25.5M25.5 629.5H30" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -703,17 +709,17 @@
 <path d="M786 629.5H790.5M790.5 629.5H795" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M795 629.5H799.5M799.5 629.5H804" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M804 629.5H808.5M808.5 629.5H813" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M817.5 620V629.5M813 629.5H817.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M826.5 620V629.5M826.5 629.5H831" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<text x="840" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">40</text>
-<text x="867" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">rows</text>
-<text x="912" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
-<text x="930" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">1</text>
-<text x="948" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">ms</text>
-<path d="M975 629.5H979.5M979.5 629.5H984" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M984 629.5H988.5M988.5 629.5H993" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M993 629.5H997.5M997.5 629.5H1002" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
-<path d="M1002 629.5H1006.5M1006.5 629.5H1011" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M813 629.5H817.5M817.5 629.5H822" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M822 629.5H826.5M826.5 629.5H831" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M831 629.5H835.5M835.5 629.5H840" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M840 629.5H844.5M844.5 629.5H849" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M853.5 620V629.5M849 629.5H853.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<path d="M862.5 620V629.5M862.5 629.5H867" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
+<text x="876" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">40</text>
+<text x="903" y="634" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">rows</text>
+<text x="948" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="966" y="634" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">2</text>
+<text x="984" y="634" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">ms</text>
 <path d="M1011 629.5H1015.5M1015.5 629.5H1020" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1020 629.5H1024.5M1024.5 629.5H1029" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <path d="M1029 629.5H1033.5M1033.5 629.5H1038" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
@@ -725,22 +731,21 @@
 <path d="M1087.5 620V629.5M1083 629.5H1087.5" stroke="#d4d4d4" stroke-width="1" shape-rendering="crispEdges" stroke-linecap="square" fill="none"/>
 <rect x="12" y="639" width="54" height="19" fill="#e05561"/>
 <text x="21" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ffffff" font-weight="bold">PROD</text>
-<text x="75" y="653" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg-prod</text>
-<text x="210" y="653" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(postgres)</text>
-<text x="309" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
-<text x="327" y="653" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#767676">F5/Ctrl-R:</text>
-<text x="426" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">run</text>
-<text x="462" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="480" y="653" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#767676">Ctrl-Space:</text>
-<text x="588" y="653" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">complete</text>
-<text x="669" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="687" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">F2:</text>
-<text x="723" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">history</text>
-<text x="795" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="813" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">Esc:</text>
-<text x="858" y="653" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676">leave</text>
-<text x="912" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">editor</text>
-<text x="975" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
-<text x="993" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">Ctrl-Q:</text>
-<text x="1065" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">qui</text>
+<text x="75" y="653" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">docker-pg-prod/test</text>
+<text x="255" y="653" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">(postgres)</text>
+<text x="354" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#d4d4d4">·</text>
+<text x="372" y="653" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#767676">F5/Ctrl-R:</text>
+<text x="471" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">run</text>
+<text x="507" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="525" y="653" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#767676">Ctrl-Space:</text>
+<text x="633" y="653" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#767676">complete</text>
+<text x="714" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="732" y="653" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#767676">F2:</text>
+<text x="768" y="653" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#767676">history</text>
+<text x="840" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="858" y="653" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#767676">Esc:</text>
+<text x="903" y="653" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#767676">leave</text>
+<text x="957" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">editor</text>
+<text x="1020" y="653" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#767676">·</text>
+<text x="1038" y="653" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#767676">Ctrl-Q</text>
 </g></svg>

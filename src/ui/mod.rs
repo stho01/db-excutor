@@ -31,7 +31,7 @@ fn status_hints(app: &App) -> &'static str {
             "Enter: connect/fold group · a/e/x: add/edit/delete · d: disconnect · F2: history · ?: help"
         }
         Panel::Schema => {
-            "Enter: open · r: reload · s: select rows · F2: history · ?: help · q: quit"
+            "Enter: open/use database · r: reload · s: select rows · F2: history · ?: help · q: quit"
         }
     }
 }
@@ -57,6 +57,7 @@ const HELP: &[&str] = &[
     "  Ctrl-T test · Enter save · Esc close",
     "  password: Tab = save in keyring",
     "Schema: Enter Right/Left open/close",
+    "Enter on db  use it for queries",
     "r            reload schema node",
     "s            SELECT * from table, run",
     "History: type to filter, Enter inserts",
@@ -394,7 +395,14 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &mut App) {
             Some(a) => {
                 let c = &app.connections[a.index];
                 let ro = if c.read_only { ", read-only" } else { "" };
-                format!("{} ({:?}{ro})", c.name, c.kind).to_lowercase()
+                // The current database next to the connection name.
+                let db = a
+                    .database
+                    .as_ref()
+                    .map(|d| format!("/{d}"))
+                    .unwrap_or_default();
+                let kind = format!("{:?}", c.kind).to_lowercase();
+                format!("{}{db} ({kind}{ro})", c.name)
             }
             None => "not connected".into(),
         },
@@ -763,7 +771,7 @@ mod tests {
                 if let Status::Error(e) = &app.status {
                     assert_eq!(error_needs_popup(e, app.status_width), e.len() > 10);
                 } else {
-                    assert!(bar.contains("a (postgres, read-only)"), "{bar}");
+                    assert!(bar.contains("a/postgres (postgres, read-only)"), "{bar}");
                 }
                 // Header "▾ PROD" and the name "a" red, "b" (no group) not.
                 let row = |y: u16| (1..12).map(|x| buf[(x, y)].symbol()).collect::<String>();
@@ -850,6 +858,7 @@ mod tests {
     async fn renders_populated_tree() {
         let (mut app, mut rx) = connected_app().await;
         app.focus = Panel::Schema;
+        app.tree.move_by(1); // shop, in the current database postgres
         app.handle(crate::app::AppMsg::Input(
             ratatui::crossterm::event::Event::Key(KeyCode::Enter.into()),
         ));
@@ -869,30 +878,34 @@ mod tests {
                 .trim_end()
                 .to_string()
         };
-        let tree: Vec<String> = lines[13..18].iter().map(cells).collect();
+        let tree: Vec<String> = lines[13..20].iter().map(cells).collect();
         assert_eq!(
             tree,
             [
-                "▾ shop",
-                "  ▾ customers",
-                "      loading…",
-                "  ▸ totals view",
+                "▾ postgres (current)",
+                "  ▾ shop",
+                "    ▾ customers",
+                "        loading…",
+                "    ▸ totals view",
+                "▸ test",
                 ""
             ]
         );
         app.handle(next(&mut rx).await);
         let lines = screen(&mut app);
-        let tree: Vec<String> = lines[13..18].iter().map(cells).collect();
+        let tree: Vec<String> = lines[14..19].iter().map(cells).collect();
         assert!(
-            tree[2].starts_with("      id integer not null PK"),
+            // " PK" is past the 28 columns read here, one level deeper than before.
+            tree[2].starts_with("        id integer not null"),
             "{}",
             tree[2]
         );
-        assert!(tree[3].starts_with("      name integer"), "{}", tree[3]);
+        assert!(tree[3].starts_with("        name integer"), "{}", tree[3]);
         assert!(!tree[3].contains("not null"));
-        assert!(tree[4].starts_with("  ▸ totals view"));
+        assert!(tree[4].starts_with("    ▸ totals view"));
         assert!(
-            lines[29].contains("a (postgres, read-only)") || lines[29].contains("connected to a")
+            lines[29].contains("a/postgres (postgres, read-only)")
+                || lines[29].contains("connected to a")
         );
     }
 }

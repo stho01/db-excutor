@@ -20,7 +20,8 @@ and a status bar with key hints at the bottom.
 
 - Saved connections for PostgreSQL and MySQL, added, edited and deleted inside the app.
 - Read-only connections (a guardrail, see below).
-- Schema tree loaded lazily: schemas, tables and views, columns, indexes, foreign keys.
+- Schema tree loaded lazily: databases (Postgres), schemas, tables and views, columns, indexes,
+  foreign keys. A Postgres connection without a database lists every database it can connect to.
 - Multi-line SQL editor with syntax colouring. Runs the selection, or the statement under the cursor.
 - Scrollable result grid, cell viewer, copy of a cell or row, CSV export.
 - Running queries can be cancelled. Results are capped at 1000 rows.
@@ -200,11 +201,19 @@ fields (kind, read-only, TLS, save password), Enter saves, Ctrl-T tests, Esc can
 
 ### Schema
 
+Postgres: the root lists databases. With a database in the connection only that one,
+without one every database you can connect to (no templates). The current database, the one
+queries, completion and `sqls` use, is marked `(current)`, shown after the connection name in
+the status bar and opened at connect. Expanding another database opens a second connection to
+it (same settings, read-only included) for browsing; Enter on it makes it current (not while a
+query runs). Every such connection is closed on disconnect. MySQL lists databases at the root
+as before.
+
 | Key | Action |
 |-----|--------|
 | Up / Down, `k` / `j` | Move |
 | Right / Left | Expand / collapse |
-| Enter | Toggle |
+| Enter | Toggle; on a Postgres database that is not current: make it current and expand it |
 | `r` | Reload the selected node |
 | `s` | Run `SELECT * ... LIMIT 100` on the selected table |
 

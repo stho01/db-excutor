@@ -40,6 +40,15 @@ port = 5432
 user = "test"
 database = "test"
 group = "prod"
+
+# No database: the Schema panel lists every database of the server.
+[[connection]]
+name = "docker-pg-all"
+kind = "postgres"
+host = "postgres"
+port = 5432
+user = "test"
+group = "browse"
 EOF
 
 T="tmux -f /dev/null -L shots"

@@ -17,6 +17,7 @@ Goals are in [GOALS.md](GOALS.md). Status is in [PROGRESS.md](PROGRESS.md).
 | Completion | Built-in schema-aware engine first, `sqls` LSP as optional second source | Built-in needs no install and reuses the loaded schema; LSP is used when `sqls` is on PATH |
 | Tests | Unit tests + integration tests against Postgres and MySQL in Docker | `docker compose up` gives both databases with seed data |
 | Distribution (2026-11-30) | GitHub releases at `stho01/db-excutor`; Windows install and update by `install.ps1` (PowerShell), `db-xctr --update` hands over to it | The owner chose GitHub releases. A script needs no new dependency: an in-process updater would need an HTTP and a zip crate |
+| Database level (2026-11-30) | Postgres: the Schema panel root lists databases (all connectable ones, or only the configured one); one extra connection per expanded database; Enter makes a database current | Asked for by the owner. A Postgres session cannot change database, so browsing and switching need their own connections |
 
 Not used: `sqlx` (dynamic result sets need a type-by-type decoder), an ORM, a plugin system.
 
